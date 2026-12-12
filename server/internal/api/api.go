@@ -53,9 +53,7 @@ func registerHealth(a huma.API, d Deps) {
 		Errors:      []int{http.StatusServiceUnavailable},
 		Tags:        []string{"System"},
 	}, func(ctx context.Context, _ *struct{}) (*HealthOutput, error) {
-		pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		defer cancel()
-		if err := d.DB.Ping(pingCtx); err != nil {
+		if err := CheckDB(ctx, d.DB); err != nil {
 			return nil, huma.Error503ServiceUnavailable("database unavailable")
 		}
 		out := &HealthOutput{}
@@ -63,4 +61,11 @@ func registerHealth(a huma.API, d Deps) {
 		out.Body.Version = d.Version
 		return out, nil
 	})
+}
+
+// CheckDB pings the database with a short timeout.
+func CheckDB(ctx context.Context, db Pinger) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	return db.Ping(ctx)
 }

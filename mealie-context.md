@@ -1,0 +1,93 @@
+# Mealie (Go + Svelte) — Deployment Context
+
+## Purpose
+
+How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab. It follows `homelab-devops-context.md`. This file records only what is specific to Mealie and where it differs from the Tapbox defaults.
+
+## Service summary
+
+| Item | Value |
+| --- | --- |
+| Service | `mealie` (one image: Go API plus the embedded Svelte UI) |
+| Image | `10.0.2.166:5000/goatcheese/mealie` (`:latest` and `:vX.Y.Z`) |
+| Host | Voltron, one Dockhand stack from the root `docker-compose.yml` |
+| Port | `9000` (check that it is free on Voltron first) |
+| Database | pg18 on Unraid, database `mealie`, role `mealie` |
+| Files | `/mnt/tower/appdata/mealie/data` mounted at `/mnt/data` |
+| Health | `GET /health` (also `GET /api/v1/health`) |
+| Browser access | Cloudflare Tunnel, for example `mealie.euphoriatech.xyz` → `http://10.0.2.166:9000` |
+| Source | `server/` (Go), `web/` (SvelteKit). The old Python app in `mealie/` and `frontend/` is reference only |
+
+## Environment variables (set in Dockhand)
+
+| Variable | Required | Example |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | `postgresql://mealie:PW@10.0.2.8:5432/mealie?sslmode=disable` |
+| `BASE_URL` | Yes | `https://mealie.euphoriatech.xyz` |
+| `PORT` | No, set in compose | `9000` |
+| `DATA_DIR` | No, set in compose | `/mnt/data` |
+| `LOG_LEVEL` | No | `info` |
+| `LOG_FORMAT` | No, set in compose | `json` |
+
+The compose file uses `${VAR:?...}` for the required ones, so the stack refuses to start without them.
+
+## Pipeline
+
+- Push to any branch: Woodpecker runs `go vet`, `go build` and `go test -short` in `server/`, and `npm ci`, lint, `svelte-check` and the unit tests in `web/`.
+- Tag `vX.Y.Z`: Woodpecker builds `server/Dockerfile` (context is the repository root) with `plugins/docker` and pushes to the registry.
+- The image build runs `svelte-check`, `go vet` and `go test -short`, so a failing check stops the image.
+- `go test -short` skips the database tests, because they start PostgreSQL with testcontainers and Woodpecker has no Docker socket. Run `make test` on the dev machine to include them.
+- Migrations run on container start. Look for `applied migration` in the logs.
+
+## Bring-up checklist
+
+1. **[dev]** Put the repository in Gitea (push a mirror of `mealie-next`), then activate it in Woodpecker and mark it **Trusted**.
+2. **[Unraid]** Create the database and role in pg18:
+
+    ```sql
+    CREATE DATABASE mealie;
+    CREATE USER mealie WITH PASSWORD '...';
+    GRANT ALL PRIVILEGES ON DATABASE mealie TO mealie;
+    \c mealie
+    GRANT ALL ON SCHEMA public TO mealie;
+    ```
+
+    The first migration creates the `pg_trgm` and `unaccent` extensions. Both are trusted extensions, so the `mealie` role can create them with the grants above.
+3. **[Unraid]** Create the data directory:
+
+    ```bash
+    mkdir -p /mnt/user/appdata/mealie/data
+    chown -R 99:100 /mnt/user/appdata/mealie/data
+    chmod -R 775 /mnt/user/appdata/mealie/data
+    ```
+
+4. **[Voltron]** Check that port 9000 is free: `docker ps --format 'table {{.Names}}\t{{.Ports}}'`. If it is not, change both sides of the port mapping and `PORT` in `docker-compose.yml`.
+5. **[dev]** Push to Gitea and confirm the Woodpecker checks are green.
+6. **[dev]** Tag and push: `git tag v0.1.0; git push origin v0.1.0`. Confirm the image: `curl -s http://10.0.2.166:5000/v2/goatcheese/mealie/tags/list`.
+7. **Dockhand:** create the `mealie` stack from `docker-compose.yml`, set `DATABASE_URL` and `BASE_URL`, and deploy.
+8. **Cloudflare:** add the tunnel route to `http://10.0.2.166:9000`.
+9. **[Voltron]** Post-deploy ritual:
+
+    ```bash
+    docker logs -f mealie            # 30 seconds or more; expect "applied migration" and "starting mealie"
+    curl -s http://10.0.2.166:9000/health
+    docker exec mealie id            # expect uid=1000
+    docker exec mealie sh -c 'touch /mnt/data/test && rm /mnt/data/test && echo OK || echo FAIL'
+    ```
+
+## Where Mealie differs from the Tapbox defaults
+
+| Tapbox default | Mealie | Why |
+| --- | --- | --- |
+| No router library | Stdlib `http.ServeMux`, with Huma on top for the API | Huma generates the OpenAPI spec that types the Svelte client. It uses the stdlib mux through its `humago` adapter |
+| SvelteKit `adapter-node` as its own service | `adapter-static` SPA embedded in the Go binary | One image and one stack, the same as upstream Mealie. No SvelteKit server, so no `PROTOCOL_HEADER` or `BODY_SIZE_LIMIT` settings |
+| Custom components, no UI kit | shadcn-svelte (components copied into the repo) | Chosen for this project |
+| `MIGRATIONS_DIR` with `.sql` files on disk | goose with the `.sql` files embedded from `server/db/migrations` | The embed is in `server/db`, so it does not need a parent folder. Migrations still run on start and are tracked |
+| Two-stage Alpine Dockerfile | Three stages: Node (UI), Go, Alpine runtime | The Go binary embeds the UI build |
+| Runtime image has only the binary | Runtime has `vips`, `poppler-utils` and `yt-dlp` | Image processing, PDF import and video recipes |
+
+## Open items
+
+- Confirm port 9000 on Voltron.
+- Choose the tunnel hostname.
+- The registry image has not been built yet. The first tag build is the first full test of `server/Dockerfile`.

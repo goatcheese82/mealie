@@ -6,12 +6,12 @@ This folder holds the Go rewrite of the Mealie backend. It serves the API under 
 
 - Go 1.27
 - Docker, for PostgreSQL and the database tests
-- Node 22 and pnpm 10, to build the UI
+- Node 22 and npm, to build the UI
 
 ## Develop
 
 ```sh
-make db-up      # start PostgreSQL 18 on localhost:5432
+make db-up      # start PostgreSQL 18 on localhost:5432 (compose.dev.yaml)
 make run        # start the server on :9000
 ```
 
@@ -19,26 +19,26 @@ In a second terminal, start the UI with hot reload. Vite sends `/api` requests t
 
 ```sh
 cd ../web
-pnpm install
-pnpm dev
+npm install
+npm run dev
 ```
 
 ## Configuration
 
 | Variable | Default | Use |
 | --- | --- | --- |
-| `MEALIE_ADDRESS` | `:9000` | Address the HTTP server listens on |
-| `MEALIE_BASE_URL` | `http://localhost:9000` | Public URL of the instance |
-| `MEALIE_DATABASE_URL` | `postgres://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string |
-| `MEALIE_DATA_DIR` | `./data` | Folder for images, assets and backups |
-| `MEALIE_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
-| `MEALIE_LOG_FORMAT` | `text` | `text` or `json` |
+| `PORT` | `9000` | Port the HTTP server listens on |
+| `BASE_URL` | `http://localhost:9000` | Public URL of the instance |
+| `DATABASE_URL` | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string |
+| `DATA_DIR` | `./data` (`/mnt/data` in the image) | Folder for images, assets and backups |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `LOG_FORMAT` | `text` | `text` or `json` |
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `cmd/mealie` | Server entry point. `mealie healthcheck` checks a running server |
+| `cmd/mealie` | Server entry point |
 | `cmd/openapi` | Writes the OpenAPI spec to stdout |
 | `db/migrations` | goose SQL migrations, applied at startup |
 | `db/queries` | SQL queries for sqlc |
@@ -67,10 +67,13 @@ make test-short   # skip the tests that need Docker
 make check        # gofmt, vet and all tests
 ```
 
-## Build
+## Build and deploy
 
 ```sh
-make build                                         # bin/mealie, with the UI embedded
-docker build -f server/Dockerfile -t mealie-next .  # run from the repository root
-docker compose --profile app up --build            # PostgreSQL and the app
+make build                                                       # bin/mealie, with the UI embedded
+docker build -f server/Dockerfile -t mealie .                     # from the repository root
 ```
+
+Deploys follow the homelab flow. Woodpecker (`.woodpecker.yml`) runs the checks on every push. A `vX.Y.Z` tag builds the image and pushes it to `10.0.2.166:5000/goatcheese/mealie`. Dockhand runs it from the root `docker-compose.yml`. See `mealie-context.md` in the repository root for the full bring-up checklist.
+
+Endpoints for operations: `GET /health` (Docker health check) and `GET /api/v1/health`.
