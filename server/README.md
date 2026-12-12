@@ -105,28 +105,68 @@ tags.slug IN ["dinner", "quick"] AND (totalSeconds <= 1800 OR NOT locked = true)
 
 The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
 
+## Import from Mealie
+
+`mealie-import` copies a backup of Mealie 3.33 (the Python application) into this server. Make the backup in Mealie under Settings, Backups, and download the zip file.
+
+```sh
+go run ./cmd/mealie-import -dry-run backup.zip   # checks all, keeps nothing
+go run ./cmd/mealie-import backup.zip
+```
+
+It reads `DATABASE_URL` and `DATA_DIR`, the same as the server. In the Docker image it is `/mealie-import`.
+
+What it copies:
+
+- groups, households and users. People sign in with their Mealie email address and password
+- labels, tags, categories, tools, units and foods, with aliases, on-hand marks and substitutions
+- recipes: ingredients, steps with the ingredients they name, notes, nutrition, extras, settings, tags, categories and tools
+- the image of each recipe, converted to this server's three sizes, and the attached files
+- an image in a step. Mealie stores it as an HTML tag that points at an attached file. It becomes a Markdown image that points at the copied file
+
+The ids of Mealie stay, except for ingredient lines, notes and attached files, which have numbers in Mealie.
+
+Rules:
+
+- **The database must be empty.** Run the import before the first person makes an account on `/setup`. The import refuses a database that has a group. To start again, make the database empty and delete `DATA_DIR/recipes`.
+- All rows are written in one transaction. An error leaves the database empty and names the row. The files are copied after the rows. A file that cannot be copied gives a warning, and the import goes on.
+- The backup must be from Mealie 3.33 (database version `a136609cde0f`). Update Mealie first, then make the backup. `-any-version` reads another version, and data can be missing then.
+- The image conversion needs the libvips tools. Without them the import stops before it writes, unless you give `-no-images`.
+- A backup holds the secret keys of the Mealie instance and the password hashes of its users. Delete the copy that you gave to the import when it is done.
+
+What it changes:
+
+- A username here has only letters, digits, dots, underscores and hyphens. Other characters become a hyphen. The email address signs in as before.
+- A recipe is in the household of its owner, as in Mealie. A recipe without an owner goes to the oldest household of its group.
+- A quantity of 0 becomes "no quantity", which is what 0 means in Mealie.
+- Users of LDAP and OIDC are copied without a password. They cannot sign in until this server has those sign-in methods.
+
+Not copied in this version: ratings and favorites, last-made dates, comments, timeline events, share links, cookbooks, meal plans, shopping lists, recipe actions, webhooks, notifiers, invites, API tokens, AI providers and profile pictures. The report at the end counts the rows of each. The plan is to add each kind with its feature, and to run the import one more time on an empty database at the cutover.
+
 ## Layout
 
-| Path                | Contents                                                              |
-| ------------------- | --------------------------------------------------------------------- |
-| `cmd/mealie`        | Server entry point                                                    |
-| `cmd/openapi`       | Writes the OpenAPI spec to stdout                                     |
-| `db/migrations`     | goose SQL migrations, applied at startup                              |
-| `db/queries`        | SQL queries for sqlc                                                  |
-| `internal/api`      | API operations (Huma)                                                 |
-| `internal/server`   | Router and middleware (standard library ServeMux)                     |
-| `internal/auth`     | Passwords, sessions, API tokens, invites and resets                   |
-| `internal/mail`     | SMTP sender                                                           |
-| `internal/slug`     | URL slugs for group and household names                               |
-| `internal/catalog`  | Tags, categories, tools, labels, units and foods                      |
-| `internal/seed`     | Starter foods, labels and units in 42 languages (Mealie's seed files) |
-| `internal/recipes`  | Recipes: content, permissions, search, sort and paging                |
-| `internal/media`    | Recipe images (libvips tools) and attached files on disk              |
-| `internal/filter`   | The filter language of list endpoints                                 |
-| `internal/store`    | Code that sqlc generates. Do not edit                                 |
-| `internal/database` | Connection pool and migrations, including River's tables              |
-| `internal/web`      | Serves the embedded UI build                                          |
-| `internal/testdb`   | Starts PostgreSQL in a container for tests                            |
+| Path                    | Contents                                                              |
+| ----------------------- | --------------------------------------------------------------------- |
+| `cmd/mealie`            | Server entry point                                                    |
+| `cmd/mealie-import`     | Copies a Mealie 3.33 backup into this server                          |
+| `cmd/openapi`           | Writes the OpenAPI spec to stdout                                     |
+| `db/migrations`         | goose SQL migrations, applied at startup                              |
+| `db/queries`            | SQL queries for sqlc                                                  |
+| `internal/api`          | API operations (Huma)                                                 |
+| `internal/server`       | Router and middleware (standard library ServeMux)                     |
+| `internal/auth`         | Passwords, sessions, API tokens, invites and resets                   |
+| `internal/mail`         | SMTP sender                                                           |
+| `internal/slug`         | URL slugs for group and household names                               |
+| `internal/catalog`      | Tags, categories, tools, labels, units and foods                      |
+| `internal/seed`         | Starter foods, labels and units in 42 languages (Mealie's seed files) |
+| `internal/recipes`      | Recipes: content, permissions, search, sort and paging                |
+| `internal/media`        | Recipe images (libvips tools) and attached files on disk              |
+| `internal/mealieimport` | Reads a Mealie 3.33 backup for `cmd/mealie-import`                    |
+| `internal/filter`       | The filter language of list endpoints                                 |
+| `internal/store`        | Code that sqlc generates. Do not edit                                 |
+| `internal/database`     | Connection pool and migrations, including River's tables              |
+| `internal/web`          | Serves the embedded UI build                                          |
+| `internal/testdb`       | Starts PostgreSQL in a container for tests                            |
 
 ## Generated code
 

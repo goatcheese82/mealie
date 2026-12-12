@@ -389,13 +389,17 @@ func (b *builder) addUsers() {
 		}
 
 		old := trim(u.Username)
-		username := old
+		username, reason := old, ""
 		if !usernamePattern.MatchString(username) {
 			username = cleanUsername(old, email)
+			reason = "a username here has only letters, digits, dots, underscores and hyphens"
 		}
-		username = usernames.take(uuid.Nil, username, true, dashed(64))
+		if unique := usernames.take(uuid.Nil, username, true, dashed(64)); unique != username {
+			username = unique
+			reason = "another user has that username"
+		}
 		if username != old {
-			b.warn("User %q: the username %q is now %q, because a username here has only letters, digits, dots, underscores and hyphens. The email address signs in as before.", label, old, username)
+			b.warn("User %q: the username %q is now %q, because %s. The email address signs in as before.", label, old, username, reason)
 		}
 
 		method := "password"

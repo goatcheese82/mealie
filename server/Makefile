@@ -10,9 +10,10 @@ LDFLAGS := -s -w -X github.com/goatcheese82/mealie/server/internal/version.Versi
 run:
 	go run ./cmd/mealie
 
-## build: build the server binary with the embedded web UI
+## build: build the server binary with the embedded web UI, and mealie-import
 build: web
 	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o bin/mealie ./cmd/mealie
+	CGO_ENABLED=0 go build -ldflags "-s -w" -o bin/mealie-import ./cmd/mealie-import
 
 ## web: build the Svelte UI into internal/web/dist
 web:

@@ -272,7 +272,8 @@ func TestBuild(t *testing.T) {
 			t.Errorf("carl: %+v", carl)
 		}
 		for _, want := range [][]string{
-			{"Anna@Example.com", `"Anna Maria" is now "Anna-Maria"`}, {"Anna@Example.com", "LDAP"},
+			{"Anna@Example.com", `"Anna Maria" is now "Anna-Maria"`, "only letters"}, {"Anna@Example.com", "LDAP"},
+			{"carl@example.com", `"BEN" is now "BEN-2"`, "another user has that username"},
 			{"Two users have the email address", "anna@example.com"}, {"nomail", "no email address"},
 			{"carl@example.com", "first household"}, {"carl@example.com", "Forgot password"},
 		} {
