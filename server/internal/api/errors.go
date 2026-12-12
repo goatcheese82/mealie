@@ -3,16 +3,29 @@ package api
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
+	"github.com/goatcheese82/mealie/server/internal/filter"
+	"github.com/goatcheese82/mealie/server/internal/recipes"
 )
 
 // fail maps a service error to an HTTP error. It logs every error that becomes a 500.
 func (h *handlers) fail(ctx context.Context, op string, err error) error {
+	var (
+		badFilter *filter.Error
+		badRecipe *recipes.InvalidError
+	)
 	switch {
+	case errors.As(err, &badFilter):
+		return huma.Error422UnprocessableEntity("The filter is not valid: " + badFilter.Msg + " (position " + strconv.Itoa(badFilter.Pos+1) + ").")
+	case errors.As(err, &badRecipe):
+		return huma.Error422UnprocessableEntity(badRecipe.Msg)
+	case errors.Is(err, recipes.ErrForbidden):
+		return huma.Error403Forbidden("You don't have permission to change this recipe.")
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		return huma.Error401Unauthorized("Wrong email, username or password.")
 	case errors.Is(err, auth.ErrUnauthenticated):
@@ -39,13 +52,13 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error409Conflict("That name is already in use.")
 	case errors.Is(err, catalog.ErrNameTaken):
 		return huma.Error409Conflict("That name is already in use.")
-	case errors.Is(err, catalog.ErrBadReference):
+	case errors.Is(err, catalog.ErrBadReference), errors.Is(err, recipes.ErrBadReference):
 		return huma.Error422UnprocessableEntity("A referenced item does not exist.")
-	case errors.Is(err, catalog.ErrBadCursor):
+	case errors.Is(err, catalog.ErrBadCursor), errors.Is(err, recipes.ErrBadCursor):
 		return huma.Error422UnprocessableEntity("The cursor is not valid.")
 	case errors.Is(err, catalog.ErrBadLocale):
 		return huma.Error422UnprocessableEntity("There is no starter data for that language.")
-	case errors.Is(err, auth.ErrNotFound), errors.Is(err, catalog.ErrNotFound):
+	case errors.Is(err, auth.ErrNotFound), errors.Is(err, catalog.ErrNotFound), errors.Is(err, recipes.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
 	}
 	h.Log.ErrorContext(ctx, "request failed", "op", op, "error", err)

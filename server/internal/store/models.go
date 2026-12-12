@@ -50,14 +50,15 @@ type Group struct {
 }
 
 type Household struct {
-	ID             uuid.UUID
-	GroupID        uuid.UUID
-	Name           string
-	Slug           string
-	Private        bool
-	FirstDayOfWeek int16
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID              uuid.UUID
+	GroupID         uuid.UUID
+	Name            string
+	Slug            string
+	Private         bool
+	FirstDayOfWeek  int16
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	LockRecipeEdits bool
 }
 
 type HouseholdFood struct {
@@ -106,6 +107,91 @@ type PasswordReset struct {
 	ExpiresAt time.Time
 	UsedAt    *time.Time
 	CreatedAt time.Time
+}
+
+type Recipe struct {
+	ID              uuid.UUID
+	GroupID         uuid.UUID
+	HouseholdID     uuid.UUID
+	UserID          *uuid.UUID
+	Name            string
+	Slug            string
+	Description     string
+	PrepTime        string
+	PerformTime     string
+	TotalTime       string
+	PrepSeconds     *int32
+	PerformSeconds  *int32
+	TotalSeconds    *int32
+	Servings        float64
+	YieldQuantity   float64
+	YieldText       string
+	SourceUrl       string
+	Nutrition       []byte
+	Extras          []byte
+	IsPublic        bool
+	ShowNutrition   bool
+	ShowAssets      bool
+	LandscapeView   bool
+	DisableComments bool
+	Locked          bool
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type RecipeCategory struct {
+	RecipeID   uuid.UUID
+	CategoryID uuid.UUID
+	GroupID    uuid.UUID
+}
+
+type RecipeIngredient struct {
+	ID                 uuid.UUID
+	RecipeID           uuid.UUID
+	GroupID            uuid.UUID
+	Position           int32
+	Title              string
+	Quantity           *float64
+	UnitID             *uuid.UUID
+	FoodID             *uuid.UUID
+	Note               string
+	OriginalText       string
+	ReferencedRecipeID *uuid.UUID
+}
+
+type RecipeInstruction struct {
+	ID              uuid.UUID
+	RecipeID        uuid.UUID
+	Position        int32
+	Title           string
+	Summary         string
+	Text            string
+	DurationSeconds *int32
+}
+
+type RecipeInstructionIngredient struct {
+	InstructionID uuid.UUID
+	IngredientID  uuid.UUID
+}
+
+type RecipeNote struct {
+	ID       uuid.UUID
+	RecipeID uuid.UUID
+	Position int32
+	Title    string
+	Text     string
+}
+
+type RecipeTag struct {
+	RecipeID uuid.UUID
+	TagID    uuid.UUID
+	GroupID  uuid.UUID
+}
+
+type RecipeTool struct {
+	RecipeID uuid.UUID
+	ToolID   uuid.UUID
+	GroupID  uuid.UUID
 }
 
 type Session struct {

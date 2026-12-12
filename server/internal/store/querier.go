@@ -20,6 +20,7 @@ type Querier interface {
 	CreateInvite(ctx context.Context, arg CreateInviteParams) (CreateInviteRow, error)
 	CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
+	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
 	CreateTool(ctx context.Context, arg CreateToolParams) (Tool, error)
@@ -31,6 +32,13 @@ type Querier interface {
 	DeleteFood(ctx context.Context, arg DeleteFoodParams) (int64, error)
 	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
 	DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error)
+	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
+	DeleteRecipeCategories(ctx context.Context, recipeID uuid.UUID) error
+	DeleteRecipeIngredients(ctx context.Context, recipeID uuid.UUID) error
+	DeleteRecipeInstructions(ctx context.Context, recipeID uuid.UUID) error
+	DeleteRecipeNotes(ctx context.Context, recipeID uuid.UUID) error
+	DeleteRecipeTags(ctx context.Context, recipeID uuid.UUID) error
+	DeleteRecipeTools(ctx context.Context, recipeID uuid.UUID) error
 	DeleteSession(ctx context.Context, tokenHash []byte) error
 	DeleteTag(ctx context.Context, arg DeleteTagParams) (int64, error)
 	DeleteTool(ctx context.Context, arg DeleteToolParams) (int64, error)
@@ -44,6 +52,8 @@ type Querier interface {
 	GetGroup(ctx context.Context, id uuid.UUID) (Group, error)
 	GetHousehold(ctx context.Context, arg GetHouseholdParams) (Household, error)
 	GetLabel(ctx context.Context, arg GetLabelParams) (Label, error)
+	GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, error)
+	GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams) (Recipe, error)
 	// Returns the user behind a live session.
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
 	GetTag(ctx context.Context, arg GetTagParams) (Tag, error)
@@ -53,6 +63,14 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	// Matches an email or a username, without regard to case.
 	GetUserByLogin(ctx context.Context, login string) (User, error)
+	HouseholdLocksRecipeEdits(ctx context.Context, arg HouseholdLocksRecipeEditsParams) (bool, error)
+	InsertRecipeCategories(ctx context.Context, arg InsertRecipeCategoriesParams) error
+	InsertRecipeIngredients(ctx context.Context, arg InsertRecipeIngredientsParams) error
+	InsertRecipeInstructionLinks(ctx context.Context, rows []byte) error
+	InsertRecipeInstructions(ctx context.Context, arg InsertRecipeInstructionsParams) error
+	InsertRecipeNotes(ctx context.Context, arg InsertRecipeNotesParams) error
+	InsertRecipeTags(ctx context.Context, arg InsertRecipeTagsParams) error
+	InsertRecipeTools(ctx context.Context, arg InsertRecipeToolsParams) error
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ListAPITokensRow, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
@@ -61,13 +79,29 @@ type Querier interface {
 	ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
+	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
+	ListRecipeIngredientIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)
+	ListRecipeIngredients(ctx context.Context, recipeID uuid.UUID) ([]ListRecipeIngredientsRow, error)
+	ListRecipeInstructionIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)
+	ListRecipeInstructionLinks(ctx context.Context, recipeID uuid.UUID) ([]RecipeInstructionIngredient, error)
+	ListRecipeInstructions(ctx context.Context, recipeID uuid.UUID) ([]RecipeInstruction, error)
+	ListRecipeNotes(ctx context.Context, recipeID uuid.UUID) ([]RecipeNote, error)
+	// The slugs in the group that are @slug or @slug with a number suffix.
+	ListRecipeSlugs(ctx context.Context, arg ListRecipeSlugsParams) ([]string, error)
+	ListRecipeTags(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeTagsRow, error)
+	ListRecipeTools(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeToolsRow, error)
+	ListRecipesByIDs(ctx context.Context, arg ListRecipesByIDsParams) ([]Recipe, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 	ListTags(ctx context.Context, arg ListTagsParams) ([]ListTagsRow, error)
 	ListTools(ctx context.Context, arg ListToolsParams) ([]ListToolsRow, error)
 	ListUnits(ctx context.Context, arg ListUnitsParams) ([]ListUnitsRow, error)
 	ListUsers(ctx context.Context) ([]User, error)
+	// Serializes writers of one recipe.
+	LockRecipeForUpdate(ctx context.Context, arg LockRecipeForUpdateParams) (Recipe, error)
 	// Serializes first-run setup within a transaction.
 	LockSetup(ctx context.Context) error
+	// True when a chain of sub-recipe links leads from one of @starts to @target.
+	RecipeReaches(ctx context.Context, arg RecipeReachesParams) (bool, error)
 	// Counts a failed login and locks the account when it reaches max_attempts.
 	RecordFailedLogin(ctx context.Context, arg RecordFailedLoginParams) (RecordFailedLoginRow, error)
 	ResetFailedLogins(ctx context.Context, id uuid.UUID) error
@@ -89,6 +123,7 @@ type Querier interface {
 	UpdateHousehold(ctx context.Context, arg UpdateHouseholdParams) (Household, error)
 	UpdateLabel(ctx context.Context, arg UpdateLabelParams) (Label, error)
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
+	UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Recipe, error)
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
 	UpdateTool(ctx context.Context, arg UpdateToolParams) (Tool, error)
 	UpdateUnit(ctx context.Context, arg UpdateUnitParams) (Unit, error)

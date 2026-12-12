@@ -20,8 +20,9 @@ SELECT * FROM households WHERE group_id = $1 ORDER BY name;
 
 -- name: UpdateHousehold :one
 UPDATE households
-SET name = $3, private = $4, first_day_of_week = $5, updated_at = now()
-WHERE id = $1 AND group_id = $2
+SET name = @name, private = @private, first_day_of_week = @first_day_of_week,
+    lock_recipe_edits = @lock_recipe_edits, updated_at = now()
+WHERE id = @id AND group_id = @group_id
 RETURNING *;
 
 -- name: LockSetup :exec

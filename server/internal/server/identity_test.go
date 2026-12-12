@@ -23,6 +23,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/mail"
+	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/testdb"
 )
@@ -151,7 +152,7 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 		LockoutDuration: time.Hour, InviteTTL: time.Hour, ResetTTL: time.Hour, AllowSignup: allowSignup,
 	}, log)
 	srv := httptest.NewServer(New(log, api.Deps{
-		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalog.NewService(pool),
+		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalog.NewService(pool), Recipes: recipes.NewService(pool),
 		EmailEnabled: true, Log: log,
 	}, ui))
 	t.Cleanup(srv.Close)

@@ -50,11 +50,12 @@ type MemberOut struct {
 
 // HouseholdOut is a household and its settings.
 type HouseholdOut struct {
-	ID             uuid.UUID `json:"id"`
-	Name           string    `json:"name"`
-	Slug           string    `json:"slug"`
-	Private        bool      `json:"private" doc:"Hide the household's recipes from other households in the group"`
-	FirstDayOfWeek int       `json:"firstDayOfWeek" minimum:"0" maximum:"6" doc:"0 is Sunday"`
+	ID              uuid.UUID `json:"id"`
+	Name            string    `json:"name"`
+	Slug            string    `json:"slug"`
+	Private         bool      `json:"private" doc:"No public pages for the household's recipes. Other households in the group can always read them."`
+	LockRecipeEdits bool      `json:"lockRecipeEdits" doc:"Members of other households cannot edit the household's recipes"`
+	FirstDayOfWeek  int       `json:"firstDayOfWeek" minimum:"0" maximum:"6" doc:"0 is Sunday"`
 }
 
 func permissionsOf(u store.User) Permissions {
@@ -69,7 +70,7 @@ func memberOut(u store.User) MemberOut {
 }
 
 func householdOut(h store.Household) HouseholdOut {
-	return HouseholdOut{ID: h.ID, Name: h.Name, Slug: h.Slug, Private: h.Private, FirstDayOfWeek: int(h.FirstDayOfWeek)}
+	return HouseholdOut{ID: h.ID, Name: h.Name, Slug: h.Slug, Private: h.Private, LockRecipeEdits: h.LockRecipeEdits, FirstDayOfWeek: int(h.FirstDayOfWeek)}
 }
 
 func (h *handlers) userOut(ctx context.Context, u store.User) (UserOut, error) {

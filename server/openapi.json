@@ -537,11 +537,15 @@
           "id": {
             "type": "string"
           },
+          "lockRecipeEdits": {
+            "description": "Members of other households cannot edit the household's recipes",
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
           "private": {
-            "description": "Hide the household's recipes from other households in the group",
+            "description": "No public pages for the household's recipes. Other households in the group can always read them.",
             "type": "boolean"
           },
           "slug": {
@@ -553,7 +557,67 @@
           "name",
           "slug",
           "private",
+          "lockRecipeEdits",
           "firstDayOfWeek"
+        ],
+        "type": "object"
+      },
+      "IngredientFoodOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "labelId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pluralName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pluralName"
+        ],
+        "type": "object"
+      },
+      "IngredientUnitOut": {
+        "additionalProperties": false,
+        "properties": {
+          "abbreviation": {
+            "type": "string"
+          },
+          "fraction": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pluralAbbreviation": {
+            "type": "string"
+          },
+          "pluralName": {
+            "type": "string"
+          },
+          "useAbbreviation": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pluralName",
+          "abbreviation",
+          "pluralAbbreviation",
+          "useAbbreviation",
+          "fraction"
         ],
         "type": "object"
       },
@@ -769,6 +833,56 @@
         ],
         "type": "object"
       },
+      "Nutrition": {
+        "additionalProperties": false,
+        "properties": {
+          "calories": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "carbohydrateContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "cholesterolContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "fatContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "fiberContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "proteinContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "saturatedFatContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "sodiumContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "sugarContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "transFatContent": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "unsaturatedFatContent": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OnHandInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -890,6 +1004,34 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/OrganizerOut"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Cursor of the next page. Absent on the last page.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageRecipeSummaryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PageRecipeSummaryOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeSummaryOut"
             },
             "type": "array"
           },
@@ -1050,6 +1192,667 @@
         "required": [
           "email",
           "username"
+        ],
+        "type": "object"
+      },
+      "RecipeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RecipeBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "categoryIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "description": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "extras": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientBody"
+            },
+            "maxItems": 500,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "instructions": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeInstructionBody"
+            },
+            "maxItems": 500,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeNoteBody"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "performSeconds": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "performTime": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "prepSeconds": {
+            "description": "Leave out to let the server read prepTime",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "prepTime": {
+            "description": "Free text, for example \"20 minutes\"",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "servings": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/RecipeSettings",
+            "description": "Leave out for the defaults on a new recipe, or to keep the saved settings"
+          },
+          "sourceUrl": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "tagIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "toolIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "totalSeconds": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "totalTime": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "yieldQuantity": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "yieldText": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "RecipeIngredientBody": {
+        "additionalProperties": false,
+        "properties": {
+          "foodId": {
+            "type": "string"
+          },
+          "id": {
+            "description": "Send the id of a saved line to keep it. You can also send a new UUID and name it in a step's ingredientIds: the server keeps the link and gives the line its own id.",
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "originalText": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "quantity": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "recipeId": {
+            "description": "Another recipe used as this ingredient",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RecipeIngredientOut": {
+        "additionalProperties": false,
+        "properties": {
+          "food": {
+            "$ref": "#/components/schemas/IngredientFoodOut"
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "originalText": {
+            "description": "The line before it was split into quantity, unit and food",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "double",
+            "type": "number"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/RecipeRefOut",
+            "description": "Another recipe used as this ingredient"
+          },
+          "title": {
+            "description": "A section heading shown above this line",
+            "type": "string"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/IngredientUnitOut"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "note",
+          "originalText"
+        ],
+        "type": "object"
+      },
+      "RecipeInstructionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "durationSeconds": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "description": "Send the id of a saved step to keep it",
+            "type": "string"
+          },
+          "ingredientIds": {
+            "description": "Ids from this request's ingredients",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "summary": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RecipeInstructionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "durationSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ingredientIds": {
+            "description": "The ingredients this step uses",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "text": {
+            "description": "Markdown",
+            "type": "string"
+          },
+          "title": {
+            "description": "A section heading shown above this step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "text",
+          "ingredientIds"
+        ],
+        "type": "object"
+      },
+      "RecipeNoteBody": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RecipeNoteOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "description": "Markdown",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text"
+        ],
+        "type": "object"
+      },
+      "RecipeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RecipeOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "canDelete": {
+            "description": "True when you can delete this recipe",
+            "type": "boolean"
+          },
+          "canEdit": {
+            "description": "True when you can edit this recipe",
+            "type": "boolean"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizerOut"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "extras": {
+            "additionalProperties": {},
+            "description": "Free-form data for integrations",
+            "type": "object"
+          },
+          "householdId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientOut"
+            },
+            "type": "array"
+          },
+          "instructions": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeInstructionOut"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeNoteOut"
+            },
+            "type": "array"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "ownerId": {
+            "description": "Absent when the owner's account is deleted",
+            "type": "string"
+          },
+          "performSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "performTime": {
+            "type": "string"
+          },
+          "prepSeconds": {
+            "description": "The time in seconds, when it is known",
+            "format": "int32",
+            "type": "integer"
+          },
+          "prepTime": {
+            "description": "The time as the cook wrote it",
+            "type": "string"
+          },
+          "servings": {
+            "description": "0 when not set",
+            "format": "double",
+            "type": "number"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/RecipeSettings"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizerOut"
+            },
+            "type": "array"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizerOut"
+            },
+            "type": "array"
+          },
+          "totalSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalTime": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "yieldQuantity": {
+            "description": "The 24 of \"24 cookies\". 0 when not set.",
+            "format": "double",
+            "type": "number"
+          },
+          "yieldText": {
+            "description": "The \"cookies\" of \"24 cookies\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nutrition",
+          "extras",
+          "settings",
+          "ingredients",
+          "instructions",
+          "notes",
+          "canEdit",
+          "canDelete",
+          "id",
+          "name",
+          "slug",
+          "description",
+          "householdId",
+          "prepTime",
+          "performTime",
+          "totalTime",
+          "servings",
+          "yieldQuantity",
+          "yieldText",
+          "sourceUrl",
+          "tags",
+          "categories",
+          "tools",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "RecipeRefOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "RecipeSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "disableComments": {
+            "type": "boolean"
+          },
+          "landscapeView": {
+            "type": "boolean"
+          },
+          "locked": {
+            "description": "Only the owner and admins can edit. Only they can change this setting.",
+            "type": "boolean"
+          },
+          "public": {
+            "description": "People outside the group can view the recipe, when the household allows public pages",
+            "type": "boolean"
+          },
+          "showAssets": {
+            "type": "boolean"
+          },
+          "showNutrition": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "public",
+          "showNutrition",
+          "showAssets",
+          "landscapeView",
+          "disableComments",
+          "locked"
+        ],
+        "type": "object"
+      },
+      "RecipeSummaryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizerOut"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "householdId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ownerId": {
+            "description": "Absent when the owner's account is deleted",
+            "type": "string"
+          },
+          "performSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "performTime": {
+            "type": "string"
+          },
+          "prepSeconds": {
+            "description": "The time in seconds, when it is known",
+            "format": "int32",
+            "type": "integer"
+          },
+          "prepTime": {
+            "description": "The time as the cook wrote it",
+            "type": "string"
+          },
+          "servings": {
+            "description": "0 when not set",
+            "format": "double",
+            "type": "number"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizerOut"
+            },
+            "type": "array"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizerOut"
+            },
+            "type": "array"
+          },
+          "totalSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalTime": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "yieldQuantity": {
+            "description": "The 24 of \"24 cookies\". 0 when not set.",
+            "format": "double",
+            "type": "number"
+          },
+          "yieldText": {
+            "description": "The \"cookies\" of \"24 cookies\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "description",
+          "householdId",
+          "prepTime",
+          "performTime",
+          "totalTime",
+          "servings",
+          "yieldQuantity",
+          "yieldText",
+          "sourceUrl",
+          "tags",
+          "categories",
+          "tools",
+          "createdAt",
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -1543,6 +2346,9 @@
             "minimum": 0,
             "type": "integer"
           },
+          "lockRecipeEdits": {
+            "type": "boolean"
+          },
           "name": {
             "maxLength": 64,
             "minLength": 1,
@@ -1555,6 +2361,7 @@
         "required": [
           "name",
           "private",
+          "lockRecipeEdits",
           "firstDayOfWeek"
         ],
         "type": "object"
@@ -4897,6 +5704,564 @@
         "summary": "Delete an API token",
         "tags": [
           "Me"
+        ]
+      }
+    },
+    "/api/v1/recipes": {
+      "get": {
+        "description": "Lists the recipes of every household in your group.",
+        "operationId": "list-recipes",
+        "parameters": [
+          {
+            "description": "Search text. Every word must be in the name, the description or the ingredients.",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Search text. Every word must be in the name, the description or the ingredients.",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, \u003c, \u003c=, \u003e, \u003e=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN [\"dinner\", \"quick\"] AND totalSeconds \u003c= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.",
+            "explode": false,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "maxLength": 2000,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default: relevance when there is search text, name otherwise",
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "description": "Default: relevance when there is search text, name otherwise",
+              "enum": [
+                "relevance",
+                "name",
+                "createdAt",
+                "updatedAt",
+                "random"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Not used by relevance and random",
+            "explode": false,
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "default": "asc",
+              "description": "Not used by relevance and random",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Makes a random order repeatable. The cursor remembers it for the next pages.",
+            "explode": false,
+            "in": "query",
+            "name": "seed",
+            "schema": {
+              "description": "Makes a random order repeatable. The cursor remembers it for the next pages.",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "description": "Page size",
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "nextCursor of the previous page. Send the same sort and order with it.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "nextCursor of the previous page. Send the same sort and order with it.",
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageRecipeSummaryOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "List recipes",
+        "tags": [
+          "Recipes"
+        ]
+      },
+      "post": {
+        "description": "You own the new recipe, and it belongs to your household. Only name is required.",
+        "operationId": "create-recipe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Create a recipe",
+        "tags": [
+          "Recipes"
+        ]
+      }
+    },
+    "/api/v1/recipes/slug/{slug}": {
+      "get": {
+        "description": "A slug changes when the recipe's name changes. The id does not.",
+        "operationId": "get-recipe-by-slug",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Get a recipe by its slug",
+        "tags": [
+          "Recipes"
+        ]
+      }
+    },
+    "/api/v1/recipes/{id}": {
+      "delete": {
+        "description": "Only the owner and admins can delete a recipe.",
+        "operationId": "delete-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a recipe",
+        "tags": [
+          "Recipes"
+        ]
+      },
+      "get": {
+        "operationId": "get-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Get a recipe",
+        "tags": [
+          "Recipes"
+        ]
+      },
+      "put": {
+        "description": "The owner and admins can always edit. Other members of the group can edit a recipe that is not locked, unless they are in another household and the recipe's household keeps its recipes to itself.",
+        "operationId": "update-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Replace a recipe",
+        "tags": [
+          "Recipes"
         ]
       }
     },
