@@ -268,7 +268,7 @@ func TestIdentity(t *testing.T) {
 
 	t.Run("permissions", func(t *testing.T) {
 		ann.want(403, "POST", "/api/v1/households/self/invites", map[string]any{}, nil)
-		ann.want(403, "PUT", "/api/v1/households/self", map[string]any{"name": "Mine", "private": false, "firstDayOfWeek": 0}, nil)
+		ann.want(403, "PUT", "/api/v1/households/self", map[string]any{"name": "Mine", "private": false, "lockRecipeEdits": true, "firstDayOfWeek": 0}, nil)
 		ann.want(403, "POST", "/api/v1/groups/self/households", map[string]string{"name": "Mine"}, nil)
 		ann.want(403, "GET", "/api/v1/admin/users", nil, nil)
 		admin.want(403, "PUT", "/api/v1/households/self/members/"+adminMe.ID+"/permissions", map[string]bool{"manageHousehold": true, "invite": false, "organize": true}, nil)

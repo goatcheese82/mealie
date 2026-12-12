@@ -54,6 +54,34 @@ npm run dev
 
 Every list endpoint takes `q` (search), `limit` (1 to 200, default 50) and `cursor`, and returns `{"items": [...], "nextCursor": "..."}`. Send `nextCursor` back as `cursor` for the next page. The last page has no `nextCursor`. Search ignores case and accents; exact matches come first, then names that start with the text, then other matches.
 
+## Recipes
+
+Every member of a group can read all of the group's recipes. The owner and admins can always edit and delete a recipe. Other members can edit a recipe that is not locked, unless they are in another household and the recipe's household has "Only members of this household can edit our recipes" on (the default).
+
+`PUT /api/v1/recipes/{id}` replaces the whole recipe: a list that the body leaves out is empty on the saved recipe. Ingredients and steps keep their ids when the body sends them. A step names its ingredients by id. For a new ingredient, send any new UUID as its id and use the same UUID in the step: the server keeps the link and gives the ingredient its own id.
+
+The times are free text ("1 hour 30 minutes", "overnight"). The server also stores each time in seconds when it can read the text, or when the body sends the seconds.
+
+`GET /api/v1/recipes` also takes:
+
+- `q`: every word must be in the name, the description or an ingredient (its note, its original text or its food).
+- `sort`: `relevance`, `name`, `createdAt`, `updatedAt` or `random`, with `order` `asc` or `desc`. A `seed` makes a random order repeatable.
+- `filter`: an expression in the filter language below.
+
+### Filter language
+
+```
+tags.slug IN ["dinner", "quick"] AND (totalSeconds <= 1800 OR NOT locked = true)
+```
+
+- Conditions join with `AND`, `OR` and `NOT`, and group with parentheses.
+- Operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `IN`, `NOT IN`, `CONTAINS ALL`, `IS NULL`, `IS NOT NULL`.
+- Values: quoted text, numbers, `true`, `false`, bare words such as a UUID or a date (`2026-01-31`), and `$NOW` with an optional offset (`$NOW-30d`; units `s`, `m`, `h`, `d`, `w`, `M`, `y`).
+- `LIKE` ignores case and accents. `%` matches any text and `_` one character.
+- On a field with many values, such as `tags.id`, a comparison is true when one value passes. `!=`, `NOT IN` and `NOT LIKE` are true when no value matches. `CONTAINS ALL` needs every value in the list.
+
+The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
+
 ## Layout
 
 | Path                | Contents                                                              |
@@ -69,6 +97,8 @@ Every list endpoint takes `q` (search), `limit` (1 to 200, default 50) and `curs
 | `internal/slug`     | URL slugs for group and household names                               |
 | `internal/catalog`  | Tags, categories, tools, labels, units and foods                      |
 | `internal/seed`     | Starter foods, labels and units in 42 languages (Mealie's seed files) |
+| `internal/recipes`  | Recipes: content, permissions, search, sort and paging                |
+| `internal/filter`   | The filter language of list endpoints                                 |
 | `internal/store`    | Code that sqlc generates. Do not edit                                 |
 | `internal/database` | Connection pool and migrations, including River's tables              |
 | `internal/web`      | Serves the embedded UI build                                          |

@@ -13,16 +13,21 @@
 
 	const links = [
 		{ href: resolve('/(app)'), label: m.nav_home },
+		{ href: resolve('/(app)/recipes'), label: m.nav_recipes },
 		{ href: resolve('/(app)/data'), label: m.nav_data },
 		{ href: resolve('/(app)/household'), label: m.nav_household },
 		{ href: resolve('/(app)/profile'), label: m.nav_profile },
 		{ href: resolve('/(app)/profile/tokens'), label: m.nav_tokens }
 	];
 
-	// A link is current on its own page. Data is also current on its sub-pages.
-	const dataHref = resolve('/(app)/data');
+	// A link is current on its own page. Recipes and Data are also current on their sub-pages.
+	const sections: Record<string, string[]> = {
+		[resolve('/(app)/recipes')]: [resolve('/(app)/recipes') + '/', '/recipe/'],
+		[resolve('/(app)/data')]: [resolve('/(app)/data') + '/']
+	};
 	const isCurrent = (href: string) =>
-		page.url.pathname === href || (href === dataHref && page.url.pathname.startsWith(href + '/'));
+		page.url.pathname === href ||
+		(sections[href] ?? []).some((prefix) => page.url.pathname.startsWith(prefix));
 
 	async function signOut() {
 		await api.POST('/api/v1/auth/logout');
