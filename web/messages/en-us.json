@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"app_name": "Mealie",
+	"home_tagline": "Your recipes, meal plans and shopping lists.",
+	"status_label": "Server status",
+	"status_checking": "Checking…",
+	"status_ok": "Running version {version}",
+	"status_error": "The server does not answer."
+}
