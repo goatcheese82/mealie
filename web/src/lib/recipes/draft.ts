@@ -1,4 +1,9 @@
 import type { components } from '#lib/api/schema.js';
+import {
+	substitutionBodies,
+	substitutionDrafts,
+	type SubstitutionDraft
+} from '#lib/data/substitutions.js';
 import { parseQuantity, quantityInput } from './quantity.js';
 
 export type Recipe = components['schemas']['RecipeOut'];
@@ -38,6 +43,8 @@ export type IngredientDraft = {
 	note: string;
 	originalText: string;
 	recipe: Option | null;
+	/** What can replace the ingredient in this recipe only. */
+	substitutions: SubstitutionDraft[];
 };
 
 /** A step in the editor. */
@@ -87,7 +94,8 @@ export function blankIngredient(note = ''): IngredientDraft {
 		food: null,
 		note,
 		originalText: note,
-		recipe: null
+		recipe: null,
+		substitutions: []
 	};
 }
 
@@ -157,7 +165,8 @@ export function recipeDraft(r: Recipe): RecipeDraft {
 			food: i.food ?? null,
 			note: i.note,
 			originalText: i.originalText,
-			recipe: i.recipe ? option(i.recipe) : null
+			recipe: i.recipe ? option(i.recipe) : null,
+			substitutions: substitutionDrafts(i.substitutions)
 		})),
 		steps: r.instructions.map((s) => ({
 			key: s.id,
@@ -241,7 +250,8 @@ export function recipeBody(d: RecipeDraft, saved?: Recipe): RecipeBody {
 				foodId: i.food?.id,
 				note,
 				originalText: i.originalText,
-				recipeId: i.recipe?.id
+				recipeId: i.recipe?.id,
+				substitutions: substitutionBodies(i.substitutions)
 			};
 		}),
 		instructions: d.steps

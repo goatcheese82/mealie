@@ -54,6 +54,14 @@ npm run dev
 
 Every list endpoint takes `q` (search), `limit` (1 to 200, default 50) and `cursor`, and returns `{"items": [...], "nextCursor": "..."}`. Send `nextCursor` back as `cursor` for the next page. The last page has no `nextCursor`. Search ignores case and accents; exact matches come first, then names that start with the text, then other matches.
 
+## Substitutions and merges
+
+A food has a list of substitutions that hold in every recipe. An ingredient line has its own list that holds in its recipe only. Each substitution names another food, a note or both. A recipe gives both lists: `ingredients[].substitutions` for the line and `ingredients[].food.substitutions` for the food. Change the food's list with `PUT /api/v1/foods/{id}`.
+
+`POST /api/v1/foods/{id}/merge` and `POST /api/v1/units/{id}/merge` take `{"intoId": "..."}`. A merge moves every use of the item in the path to the item in the body: recipe lines, and for foods also on-hand marks and substitutions. The names of the merged item become aliases of the item that stays, so that search and the ingredient parser still find them. Then the merged item is deleted. A merge cannot be undone.
+
+Tags, categories and tools give `recipeCount`, the number of recipes in the group that use them.
+
 ## Recipes
 
 Every member of a group can read all of the group's recipes. The owner and admins can always edit and delete a recipe. Other members can edit a recipe that is not locked, unless they are in another household and the recipe's household has "Only members of this household can edit our recipes" on (the default).

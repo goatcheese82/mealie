@@ -87,7 +87,12 @@
 				</form>
 			{:else}
 				<div class="flex flex-wrap items-center gap-3">
-					<span class="min-w-0 flex-1 font-medium">{item.name}</span>
+					<div class="min-w-0 flex-1 basis-full sm:basis-0">
+						<span class="font-medium">{item.name}</span>
+						<span class="text-sm text-muted-foreground">
+							· {m.data_recipe_count({ count: item.recipeCount })}
+						</span>
+					</div>
 					{#if kind === 'tools'}
 						<label class="flex items-center gap-2 text-sm">
 							<input

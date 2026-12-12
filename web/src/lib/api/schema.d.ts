@@ -1277,6 +1277,11 @@ export interface components {
             recipeCount: number;
             slug: string;
         };
+        OrganizerRefOut: {
+            id: string;
+            name: string;
+            slug: string;
+        };
         PageFoodOut: {
             /**
              * Format: uri
@@ -1493,7 +1498,7 @@ export interface components {
             canDelete: boolean;
             /** @description True when you can edit this recipe */
             canEdit: boolean;
-            categories: components["schemas"]["OrganizerOut"][];
+            categories: components["schemas"]["OrganizerRefOut"][];
             /** Format: date-time */
             createdAt: string;
             description: string;
@@ -1528,8 +1533,8 @@ export interface components {
             settings: components["schemas"]["RecipeSettings"];
             slug: string;
             sourceUrl: string;
-            tags: components["schemas"]["OrganizerOut"][];
-            tools: components["schemas"]["OrganizerOut"][];
+            tags: components["schemas"]["OrganizerRefOut"][];
+            tools: components["schemas"]["OrganizerRefOut"][];
             /** Format: int32 */
             totalSeconds?: number;
             totalTime: string;
@@ -1559,7 +1564,7 @@ export interface components {
             showNutrition: boolean;
         };
         RecipeSummaryOut: {
-            categories: components["schemas"]["OrganizerOut"][];
+            categories: components["schemas"]["OrganizerRefOut"][];
             /** Format: date-time */
             createdAt: string;
             description: string;
@@ -1585,8 +1590,8 @@ export interface components {
             servings: number;
             slug: string;
             sourceUrl: string;
-            tags: components["schemas"]["OrganizerOut"][];
-            tools: components["schemas"]["OrganizerOut"][];
+            tags: components["schemas"]["OrganizerRefOut"][];
+            tools: components["schemas"]["OrganizerRefOut"][];
             /** Format: int32 */
             totalSeconds?: number;
             totalTime: string;

@@ -3,6 +3,8 @@
 	import Field from '#lib/components/ui/field.svelte';
 	import Picker from '#lib/components/ui/picker.svelte';
 	import Textarea from '#lib/components/ui/textarea.svelte';
+	import { substitutionList } from '#lib/data/substitutions.js';
+	import SubstitutionsEditor from '#lib/data/SubstitutionsEditor.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { blankIngredient, splitLines, type IngredientDraft, type Option } from './draft.js';
 	import { createFood, createUnit, searchFoods, searchUnits } from './lookups.js';
@@ -20,7 +22,7 @@
 
 	let pasting = $state(false);
 	let pasted = $state('');
-	// Rows that show the fields few lines need: a heading and a recipe.
+	// Rows that show the fields few lines need: a heading, a recipe and substitutions.
 	let expanded = $state<Record<string, boolean>>({});
 
 	function addPasted() {
@@ -33,7 +35,7 @@
 <ol class="grid gap-3">
 	{#each ingredients as ing, i (ing.key)}
 		{@const name = m.recipe_ingredient_n({ n: i + 1 })}
-		{@const more = expanded[ing.key] || !!ing.title || !!ing.recipe}
+		{@const more = expanded[ing.key] || !!ing.title || !!ing.recipe || ing.substitutions.length > 0}
 		<li>
 			<fieldset class="grid gap-2 rounded-lg border p-3">
 				<legend class="sr-only">{name}</legend>
@@ -93,6 +95,21 @@
 						onremove={() => (ingredients = ingredients.filter((x) => x.key !== ing.key))}
 					/>
 				</div>
+				{#if more}
+					<SubstitutionsEditor
+						bind:substitutions={ing.substitutions}
+						hint={m.substitutions_line_hint()}
+						except={ing.food?.id}
+					/>
+					{#if ing.food && ing.food.substitutions.length > 0}
+						<p class="text-xs text-muted-foreground">
+							{m.substitution_from_food({
+								food: ing.food.name,
+								list: substitutionList(ing.food.substitutions)
+							})}
+						</p>
+					{/if}
+				{/if}
 			</fieldset>
 		</li>
 	{/each}

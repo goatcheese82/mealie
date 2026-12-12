@@ -12,7 +12,8 @@ function unit(u: IngredientUnit): IngredientUnit {
 }
 
 function food(f: IngredientFood): IngredientFood {
-	return { id: f.id, name: f.name, pluralName: f.pluralName, labelId: f.labelId };
+	const { id, name, pluralName, labelId, substitutions } = f;
+	return { id, name, pluralName, labelId, substitutions };
 }
 
 export async function searchUnits(q: string): Promise<IngredientUnit[]> {

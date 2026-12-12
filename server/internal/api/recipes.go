@@ -40,27 +40,27 @@ type Nutrition struct {
 
 // RecipeSummaryOut is a recipe as lists show it.
 type RecipeSummaryOut struct {
-	ID             uuid.UUID      `json:"id"`
-	Name           string         `json:"name"`
-	Slug           string         `json:"slug"`
-	Description    string         `json:"description"`
-	HouseholdID    uuid.UUID      `json:"householdId"`
-	OwnerID        *uuid.UUID     `json:"ownerId,omitempty" doc:"Absent when the owner's account is deleted"`
-	PrepTime       string         `json:"prepTime" doc:"The time as the cook wrote it"`
-	PerformTime    string         `json:"performTime"`
-	TotalTime      string         `json:"totalTime"`
-	PrepSeconds    *int32         `json:"prepSeconds,omitempty" doc:"The time in seconds, when it is known"`
-	PerformSeconds *int32         `json:"performSeconds,omitempty"`
-	TotalSeconds   *int32         `json:"totalSeconds,omitempty"`
-	Servings       float64        `json:"servings" doc:"0 when not set"`
-	YieldQuantity  float64        `json:"yieldQuantity" doc:"The 24 of \"24 cookies\". 0 when not set."`
-	YieldText      string         `json:"yieldText" doc:"The \"cookies\" of \"24 cookies\""`
-	SourceURL      string         `json:"sourceUrl"`
-	Tags           []OrganizerOut `json:"tags" nullable:"false"`
-	Categories     []OrganizerOut `json:"categories" nullable:"false"`
-	Tools          []OrganizerOut `json:"tools" nullable:"false"`
-	CreatedAt      time.Time      `json:"createdAt"`
-	UpdatedAt      time.Time      `json:"updatedAt"`
+	ID             uuid.UUID         `json:"id"`
+	Name           string            `json:"name"`
+	Slug           string            `json:"slug"`
+	Description    string            `json:"description"`
+	HouseholdID    uuid.UUID         `json:"householdId"`
+	OwnerID        *uuid.UUID        `json:"ownerId,omitempty" doc:"Absent when the owner's account is deleted"`
+	PrepTime       string            `json:"prepTime" doc:"The time as the cook wrote it"`
+	PerformTime    string            `json:"performTime"`
+	TotalTime      string            `json:"totalTime"`
+	PrepSeconds    *int32            `json:"prepSeconds,omitempty" doc:"The time in seconds, when it is known"`
+	PerformSeconds *int32            `json:"performSeconds,omitempty"`
+	TotalSeconds   *int32            `json:"totalSeconds,omitempty"`
+	Servings       float64           `json:"servings" doc:"0 when not set"`
+	YieldQuantity  float64           `json:"yieldQuantity" doc:"The 24 of \"24 cookies\". 0 when not set."`
+	YieldText      string            `json:"yieldText" doc:"The \"cookies\" of \"24 cookies\""`
+	SourceURL      string            `json:"sourceUrl"`
+	Tags           []OrganizerRefOut `json:"tags" nullable:"false"`
+	Categories     []OrganizerRefOut `json:"categories" nullable:"false"`
+	Tools          []OrganizerRefOut `json:"tools" nullable:"false"`
+	CreatedAt      time.Time         `json:"createdAt"`
+	UpdatedAt      time.Time         `json:"updatedAt"`
 }
 
 // IngredientUnitOut is the unit of an ingredient line.
@@ -236,10 +236,17 @@ func (b RecipeBody) input() (recipes.Input, error) {
 	return in, nil
 }
 
-func refsOut(refs []recipes.Ref) []OrganizerOut {
-	out := make([]OrganizerOut, 0, len(refs))
+// OrganizerRefOut names a tag, category or tool of a recipe.
+type OrganizerRefOut struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+	Slug string    `json:"slug"`
+}
+
+func refsOut(refs []recipes.Ref) []OrganizerRefOut {
+	out := make([]OrganizerRefOut, 0, len(refs))
 	for _, r := range refs {
-		out = append(out, OrganizerOut{ID: r.ID, Name: r.Name, Slug: r.Slug})
+		out = append(out, OrganizerRefOut{ID: r.ID, Name: r.Name, Slug: r.Slug})
 	}
 	return out
 }

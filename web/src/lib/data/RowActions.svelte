@@ -2,8 +2,14 @@
 	import Button from '#lib/components/ui/button.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
-	type Props = { name: string; onedit: () => void; ondelete: () => void | Promise<void> };
-	let { name, onedit, ondelete }: Props = $props();
+	type Props = {
+		name: string;
+		onedit: () => void;
+		/** Opens the form that merges the item into another one. */
+		onmerge?: () => void;
+		ondelete: () => void | Promise<void>;
+	};
+	let { name, onedit, onmerge, ondelete }: Props = $props();
 	let confirming = $state(false);
 </script>
 
@@ -24,6 +30,11 @@
 	<Button variant="outline" size="sm" aria-label={m.data_edit_named({ name })} onclick={onedit}>
 		{m.data_edit()}
 	</Button>
+	{#if onmerge}
+		<Button variant="outline" size="sm" aria-label={m.data_merge_named({ name })} onclick={onmerge}>
+			{m.data_merge()}
+		</Button>
+	{/if}
 	<Button
 		variant="outline"
 		size="sm"
