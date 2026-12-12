@@ -1,0 +1,43 @@
+# Push: run the Go and Svelte checks. Tag vX.Y.Z: build the image and push it
+# to the registry on Voltron. Dockhand deploys it from docker-compose.yml.
+when:
+  - event: [push, tag]
+
+steps:
+  test-server:
+    image: golang:1.27-alpine
+    directory: server
+    commands:
+      - go vet ./...
+      - go build ./...
+      - go test -short ./...
+    when:
+      - event: push
+
+  test-web:
+    image: node:22-alpine
+    directory: web
+    commands:
+      - npm ci
+      - npm run lint
+      - npm run check
+      - npm test
+    when:
+      - event: push
+
+  publish:
+    image: plugins/docker
+    privileged: true
+    settings:
+      registry: 10.0.2.166:5000
+      repo: 10.0.2.166:5000/goatcheese/mealie
+      dockerfile: server/Dockerfile
+      context: .
+      insecure: true
+      build_args:
+        - VERSION=${CI_COMMIT_TAG}
+      tags:
+        - latest
+        - ${CI_COMMIT_TAG}
+    when:
+      - event: tag

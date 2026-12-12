@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -25,9 +24,6 @@ import (
 )
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
-		os.Exit(healthcheck())
-	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "mealie:", err)
 		os.Exit(1)
@@ -58,10 +54,10 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("ensure instance: %w", err)
 	}
-	log.Info("starting mealie", "version", version.Version, "instance", inst.ID, "address", cfg.Address)
+	log.Info("starting mealie", "version", version.Version, "instance", inst.ID, "address", cfg.Address())
 
 	srv := &http.Server{
-		Addr:              cfg.Address,
+		Addr:              cfg.Address(),
 		Handler:           server.New(log, api.Deps{DB: pool, Version: version.Version}, web.Handler()),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
@@ -83,44 +79,6 @@ func run() error {
 		}
 	}
 	return nil
-}
-
-// healthcheck asks the local server for its health. The Docker HEALTHCHECK
-// uses it, because the image has no curl.
-func healthcheck() int {
-	cfg, err := config.Load()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	url, err := healthURL(cfg.Address)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	client := &http.Client{Timeout: 4 * time.Second}
-	resp, err := client.Get(url)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		fmt.Fprintln(os.Stderr, "health check returned", resp.Status)
-		return 1
-	}
-	return 0
-}
-
-func healthURL(address string) (string, error) {
-	host, port, err := net.SplitHostPort(address)
-	if err != nil {
-		return "", fmt.Errorf("MEALIE_ADDRESS: %w", err)
-	}
-	if host == "" || host == "0.0.0.0" || host == "::" {
-		host = "127.0.0.1"
-	}
-	return "http://" + net.JoinHostPort(host, port) + "/api/v1/health", nil
 }
 
 func newLogger(cfg config.Config) *slog.Logger {

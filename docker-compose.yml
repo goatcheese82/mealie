@@ -1,0 +1,24 @@
+# Dockhand stack for Mealie on Voltron.
+# Set DATABASE_URL and BASE_URL in Dockhand's env editor, never in this file.
+services:
+  mealie:
+    image: 10.0.2.166:5000/goatcheese/mealie:latest
+    container_name: mealie
+    restart: unless-stopped
+    user: "1000:1000"
+    ports:
+      - "9000:9000"
+    environment:
+      PORT: "9000"
+      DATABASE_URL: "${DATABASE_URL:?set DATABASE_URL in Dockhand}"
+      BASE_URL: "${BASE_URL:?set BASE_URL in Dockhand}"
+      DATA_DIR: "/mnt/data"
+      LOG_FORMAT: "json"
+    volumes:
+      - /mnt/tower/appdata/mealie/data:/mnt/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

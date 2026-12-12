@@ -51,6 +51,24 @@ func TestHealthDatabaseDown(t *testing.T) {
 	}
 }
 
+func TestRootHealth(t *testing.T) {
+	if rec := do(newTestHandler(nil), "/health"); rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	if rec := do(newTestHandler(errors.New("down")), "/health"); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status %d", rec.Code)
+	}
+}
+
+func TestPanicIs500(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	boom := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("boom") })
+	h := New(log, api.Deps{DB: fakeDB{}, Version: "test"}, boom)
+	if rec := do(h, "/anything"); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status %d", rec.Code)
+	}
+}
+
 func TestUnknownAPIPathIsProblem404(t *testing.T) {
 	rec := do(newTestHandler(nil), "/api/v1/nothing")
 	if rec.Code != http.StatusNotFound || rec.Header().Get("Content-Type") != "application/problem+json" {

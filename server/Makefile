@@ -6,7 +6,7 @@ LDFLAGS := -s -w -X github.com/goatcheese82/mealie/server/internal/version.Versi
 
 .PHONY: run build check test test-short vet generate sqlc openapi web db-up db-down
 
-## run: start the server against the database from compose.yaml
+## run: start the server against the database from compose.dev.yaml
 run:
 	go run ./cmd/mealie
 
@@ -16,7 +16,7 @@ build: web
 
 ## web: build the Svelte UI into internal/web/dist
 web:
-	cd ../web && pnpm install --frozen-lockfile && pnpm build
+	cd ../web && npm ci && npm run build
 
 ## check: formatting, vet and all tests
 check:
@@ -43,11 +43,11 @@ sqlc:
 
 openapi:
 	go run ./cmd/openapi > openapi.json
-	cd ../web && pnpm generate:api
+	cd ../web && npm run generate:api
 
 ## db-up: start PostgreSQL for development
 db-up:
-	docker compose up -d db
+	docker compose -f compose.dev.yaml up -d
 
 db-down:
-	docker compose down
+	docker compose -f compose.dev.yaml down

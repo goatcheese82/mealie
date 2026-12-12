@@ -11,7 +11,7 @@
 		"dev": "vite dev",
 		"build": "vite build && touch ../server/internal/web/dist/.gitkeep",
 		"preview": "vite preview",
-		"prepare": "pnpm i18n && (svelte-kit sync || echo '')",
+		"prepare": "npm run i18n && (svelte-kit sync || echo '')",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
@@ -52,5 +52,9 @@
 		"vite": "^8.3.8",
 		"vitest": "^5.1.0"
 	},
-	"packageManager": "pnpm@10.28.0"
+	"overrides": {
+		"openapi-typescript": {
+			"typescript": "$typescript"
+		}
+	}
 }
