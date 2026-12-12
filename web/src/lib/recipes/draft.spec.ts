@@ -71,6 +71,7 @@ const saved: Recipe = {
 	],
 	instructions: [{ id: 's1', title: '', summary: '', text: 'Stir.', ingredientIds: ['i1', 'i2'] }],
 	notes: [{ id: 'n1', title: 'Tip', text: 'Freezes well.' }],
+	assets: [],
 	canEdit: true,
 	canDelete: true
 };

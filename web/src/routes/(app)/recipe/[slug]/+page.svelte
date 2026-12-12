@@ -14,6 +14,7 @@
 	import { lineSubstitutions, substitutionList } from '#lib/data/substitutions.js';
 	import { ingredientParts, ingredientText } from '#lib/recipes/ingredient-text.js';
 	import Markdown from '#lib/recipes/Markdown.svelte';
+	import { fileSize } from '#lib/recipes/media.js';
 	import { nutrientLabel } from '#lib/recipes/nutrition.js';
 	import { formatQuantity } from '#lib/recipes/quantity.js';
 	import { stepScale } from '#lib/recipes/scale.js';
@@ -95,6 +96,16 @@
 			{/if}
 		</div>
 		{#if error}<Alert tone="error">{error}</Alert>{/if}
+		{#if recipe.image}
+			<img
+				src={recipe.image.medium}
+				srcset="{recipe.image.small} 640w, {recipe.image.medium} 1024w, {recipe.image
+					.original} 2048w"
+				sizes="(min-width: 64rem) 60rem, 100vw"
+				alt={m.recipe_image_alt({ name: recipe.name })}
+				class="max-h-[28rem] w-full rounded-xl border bg-muted object-cover"
+			/>
+		{/if}
 		{#if recipe.description}
 			<Markdown text={recipe.description} class="text-muted-foreground" />
 		{/if}
@@ -272,6 +283,35 @@
 					<li class="rounded-xl border bg-card p-4">
 						{#if note.title}<h3 class="mb-1 font-semibold">{note.title}</h3>{/if}
 						<Markdown text={note.text} />
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if recipe.settings.showAssets && recipe.assets.length > 0}
+		<section aria-labelledby="files-title">
+			<h2 id="files-title" class="mb-3 text-lg font-semibold">{m.recipe_files()}</h2>
+			<ul class="max-w-xl divide-y rounded-xl border bg-card">
+				{#each recipe.assets as asset (asset.id)}
+					<li class="flex flex-wrap items-center gap-3 px-4 py-3">
+						<div class="min-w-0 flex-1">
+							<span class="font-medium break-words">{asset.name}</span>
+							<span class="block text-xs break-all text-muted-foreground">
+								{asset.fileName} · {fileSize(asset.sizeBytes, getLocale())}
+							</span>
+						</div>
+						<!-- The server gives this address. It is a file, not a page of the app. -->
+						<!-- eslint-disable svelte/no-navigation-without-resolve -->
+						<a
+							href={asset.url}
+							download={asset.fileName}
+							class={buttonVariants({ variant: 'outline', size: 'sm' })}
+							aria-label={m.recipe_file_download_named({ name: asset.name })}
+						>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							{m.recipe_file_download()}
+						</a>
 					</li>
 				{/each}
 			</ul>

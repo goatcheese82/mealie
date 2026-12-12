@@ -9,7 +9,9 @@
 	import Textarea from '#lib/components/ui/textarea.svelte';
 	import { canOrganize } from '#lib/data/permissions.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import AssetsEditor from './AssetsEditor.svelte';
 	import { blankNote, invalidField, NUTRIENTS, type Recipe, type RecipeDraft } from './draft.js';
+	import ImageField from './ImageField.svelte';
 	import IngredientsEditor from './IngredientsEditor.svelte';
 	import {
 		createCategory,
@@ -20,6 +22,7 @@
 		searchTags,
 		searchTools
 	} from './lookups.js';
+	import type { ImageChange } from './media.js';
 	import { moved } from './move.js';
 	import { nutrientLabel } from './nutrition.js';
 	import RowTools from './RowTools.svelte';
@@ -27,6 +30,8 @@
 
 	type Props = {
 		draft: RecipeDraft;
+		/** What to do to the image on save. The page does it after it saves the recipe. */
+		image: ImageChange;
 		user: User;
 		/** The saved recipe, when this is an edit. */
 		saved?: Recipe;
@@ -35,7 +40,19 @@
 		onsave: () => Promise<void>;
 		oncancel: () => void;
 	};
-	let { draft = $bindable(), user, saved, error = '', onsave, oncancel }: Props = $props();
+	let {
+		draft = $bindable(),
+		image = $bindable(),
+		user,
+		saved,
+		error = '',
+		onsave,
+		oncancel
+	}: Props = $props();
+
+	// Files are attached and removed at once, so they are not in the draft.
+	// svelte-ignore state_referenced_locally
+	let assets = $state(saved?.assets ?? []);
 
 	const organizer = $derived(canOrganize(user));
 	// Only the owner and admins can lock and unlock.
@@ -121,6 +138,10 @@
 		</div>
 	</Card>
 
+	<Card title={m.recipe_image()}>
+		<ImageField current={saved?.image?.medium} bind:change={image} />
+	</Card>
+
 	<Card title={m.recipe_ingredients()}>
 		<IngredientsEditor
 			bind:ingredients={draft.ingredients}
@@ -171,6 +192,21 @@
 				/>
 			{/each}
 		</div>
+	</Card>
+
+	<Card title={m.recipe_files()} description={m.recipe_files_hint()}>
+		{#if saved}
+			<div class="grid gap-4">
+				<AssetsEditor
+					recipeId={saved.id}
+					bind:assets
+					onattach={() => (draft.settings.showAssets = true)}
+				/>
+				<Checkbox label={m.recipe_setting_show_assets()} bind:checked={draft.settings.showAssets} />
+			</div>
+		{:else}
+			<p class="text-sm text-muted-foreground">{m.recipe_files_new_hint()}</p>
+		{/if}
 	</Card>
 
 	<Card title={m.recipe_settings()}>

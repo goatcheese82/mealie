@@ -6,6 +6,7 @@
 	import Alert from '#lib/components/ui/alert.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { recipeBody, recipeDraft } from '#lib/recipes/draft.js';
+	import { applyImageChange, noImageChange } from '#lib/recipes/media.js';
 	import RecipeEditor from '#lib/recipes/RecipeEditor.svelte';
 	import type { PageProps } from './$types';
 
@@ -13,6 +14,7 @@
 	// The form starts from the recipe as it was when the page opened.
 	// svelte-ignore state_referenced_locally
 	let draft = $state(recipeDraft(data.recipe));
+	let image = $state(noImageChange());
 	let error = $state('');
 
 	const view = (slug: string) => resolve('/(app)/recipe/[slug]', { slug });
@@ -24,6 +26,11 @@
 		});
 		error = recipe ? '' : problemMessage(err, m.error_generic());
 		if (!recipe) return;
+		const reason = await applyImageChange(recipe.id, image);
+		if (reason) {
+			error = m.recipe_image_failed({ reason });
+			return;
+		}
 		// The slug follows the name, so the address can change. Load the saved recipe again.
 		await goto(view(recipe.slug), { refreshAll: true });
 	}
@@ -40,11 +47,12 @@
 {#if data.recipe.canEdit}
 	<RecipeEditor
 		bind:draft
+		bind:image
 		user={data.user}
 		saved={data.recipe}
 		{error}
 		onsave={save}
-		oncancel={() => goto(view(data.recipe.slug))}
+		oncancel={() => goto(view(data.recipe.slug), { refreshAll: true })}
 	/>
 {:else}
 	<Alert tone="error">{m.recipe_cannot_edit()}</Alert>
