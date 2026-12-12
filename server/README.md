@@ -57,13 +57,14 @@ After you change a migration, a query or an API operation, run:
 make generate
 ```
 
-This updates `internal/store`, `openapi.json` and `../web/src/lib/api/schema.d.ts`. CI fails when they are out of date.
+This updates `internal/store`, `openapi.json` and `../web/src/lib/api/schema.d.ts`. Commit the results.
 
 ## Test
 
 ```sh
 make test         # all tests; the database tests start PostgreSQL with testcontainers
 make test-short   # skip the tests that need Docker
+make check        # gofmt, vet and all tests
 ```
 
 ## Build

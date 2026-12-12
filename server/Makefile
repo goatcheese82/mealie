@@ -4,7 +4,7 @@ SQLC_VERSION := v1.31.1
 VERSION ?= dev
 LDFLAGS := -s -w -X github.com/goatcheese82/mealie/server/internal/version.Version=$(VERSION)
 
-.PHONY: run build test test-short vet generate sqlc openapi web db-up db-down
+.PHONY: run build check test test-short vet generate sqlc openapi web db-up db-down
 
 ## run: start the server against the database from compose.yaml
 run:
@@ -17,6 +17,12 @@ build: web
 ## web: build the Svelte UI into internal/web/dist
 web:
 	cd ../web && pnpm install --frozen-lockfile && pnpm build
+
+## check: formatting, vet and all tests
+check:
+	@test -z "$$(gofmt -l .)" || (gofmt -l . && echo "run gofmt -w ." && exit 1)
+	go vet ./...
+	go test ./...
 
 ## test: run all tests, including database tests (needs Docker)
 test:
