@@ -7,6 +7,7 @@ This folder holds the Go rewrite of the Mealie backend. It serves the API under 
 - Go 1.27
 - Docker, for PostgreSQL and the database tests
 - Node 22 and npm, to build the UI
+- The libvips command-line tools (`vipsthumbnail`, `vipsheader`), for recipe images. Debian and Ubuntu: `libvips-tools`. Alpine: `vips-tools`, and `vips-heif` for HEIC and AVIF. Arch: `libvips`. Without them the server starts with a warning and an image upload gives 503
 
 ## Develop
 
@@ -76,6 +77,20 @@ The times are free text ("1 hour 30 minutes", "overnight"). The server also stor
 - `sort`: `relevance`, `name`, `createdAt`, `updatedAt` or `random`, with `order` `asc` or `desc`. A `seed` makes a random order repeatable.
 - `filter`: an expression in the filter language below.
 
+### Images and files
+
+A recipe can have one image and up to 50 attached files. Both are files below `DATA_DIR/recipes/<recipe id>/`. They are deleted with the recipe.
+
+- `PUT /api/v1/recipes/{id}/image` takes a multipart form with one `file`, 20 MB at most. The server accepts JPEG, PNG, GIF, WebP, TIFF, HEIC, HEIF and AVIF, and it looks at the first bytes of the file, not at its name. It stores three WebP copies: `original` (2048 pixels on the long side at most), `medium` (1024) and `small` (640). A smaller image is not made larger. The copies have no metadata, so the place and the camera of a photo are not kept.
+- `DELETE /api/v1/recipes/{id}/image` removes the image.
+- A recipe gives the three addresses in `image`, or `null` when it has no image. Each address ends in `?v=<version>`, and the version changes with each upload. With the current version in the address, the answer can be cached for a year. Without it, the browser asks again each time.
+- `POST /api/v1/recipes/{id}/assets` takes a multipart form with one `file`, 50 MB at most, and an optional `name`. `DELETE /api/v1/recipes/{id}/assets/{assetId}` removes the file.
+- `GET /api/v1/recipes/{id}/assets/{assetId}` sends the file as a download. Only bitmap images open in the browser. HTML and SVG files are always sent as `application/octet-stream`, so a file cannot run a script on the Mealie address.
+
+Images and files need the same sign-in as the recipe: a member of the group can read them, and nobody else. The edit rules of the recipe apply to uploads and deletes.
+
+The conversion runs `vipsthumbnail` as a separate process with `VIPS_BLOCK_UNTRUSTED=1`, two at a time, with a limit of one minute each. An image with more than 268 million pixels is refused before the conversion.
+
 ### Filter language
 
 ```
@@ -106,6 +121,7 @@ The recipe fields are in the description of the `filter` parameter in the API do
 | `internal/catalog`  | Tags, categories, tools, labels, units and foods                      |
 | `internal/seed`     | Starter foods, labels and units in 42 languages (Mealie's seed files) |
 | `internal/recipes`  | Recipes: content, permissions, search, sort and paging                |
+| `internal/media`    | Recipe images (libvips tools) and attached files on disk              |
 | `internal/filter`   | The filter language of list endpoints                                 |
 | `internal/store`    | Code that sqlc generates. Do not edit                                 |
 | `internal/database` | Connection pool and migrations, including River's tables              |
