@@ -1,5 +1,5 @@
 # Dockhand stack for Mealie on Voltron.
-# Set DATABASE_URL and BASE_URL in Dockhand's env editor, never in this file.
+# Set DATABASE_URL, BASE_URL and SMTP_PASSWORD in Dockhand's env editor, never in this file.
 services:
   mealie:
     image: 10.0.2.166:5000/goatcheese/mealie:latest
@@ -14,6 +14,17 @@ services:
       BASE_URL: "${BASE_URL:?set BASE_URL in Dockhand}"
       DATA_DIR: "/mnt/data"
       LOG_FORMAT: "json"
+      # Optional. Set these in Dockhand's env editor to change them.
+      ALLOW_SIGNUP: "${ALLOW_SIGNUP:-false}"
+      SESSION_DAYS: "${SESSION_DAYS:-30}"
+      MAX_LOGIN_ATTEMPTS: "${MAX_LOGIN_ATTEMPTS:-5}"
+      LOCKOUT_HOURS: "${LOCKOUT_HOURS:-24}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_FROM: "${SMTP_FROM:-mealie@localhost}"
+      SMTP_SECURITY: "${SMTP_SECURITY:-starttls}"
     volumes:
       - /mnt/tower/appdata/mealie/data:/mnt/data
     healthcheck:

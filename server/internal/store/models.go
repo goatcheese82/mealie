@@ -10,8 +10,87 @@ import (
 	"github.com/google/uuid"
 )
 
+type ApiToken struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Name       string
+	TokenHash  []byte
+	LastUsedAt *time.Time
+	CreatedAt  time.Time
+}
+
+type Group struct {
+	ID        uuid.UUID
+	Name      string
+	Slug      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Household struct {
+	ID             uuid.UUID
+	GroupID        uuid.UUID
+	Name           string
+	Slug           string
+	Private        bool
+	FirstDayOfWeek int16
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 type Instance struct {
-	ID        uuid.UUID `json:"id"`
-	Singleton bool      `json:"singleton"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID        uuid.UUID
+	Singleton bool
+	CreatedAt time.Time
+}
+
+type Invite struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	TokenHash   []byte
+	UsesLeft    int32
+	Email       *string
+	CreatedBy   *uuid.UUID
+	ExpiresAt   time.Time
+	CreatedAt   time.Time
+}
+
+type PasswordReset struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	TokenHash []byte
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	CreatedAt time.Time
+}
+
+type Session struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	TokenHash  []byte
+	ExpiresAt  time.Time
+	LastSeenAt time.Time
+	UserAgent  string
+	CreatedAt  time.Time
+}
+
+type User struct {
+	ID                 uuid.UUID
+	GroupID            uuid.UUID
+	HouseholdID        uuid.UUID
+	Email              string
+	Username           string
+	FullName           string
+	PasswordHash       *string
+	AuthMethod         string
+	IsAdmin            bool
+	CanManageGroup     bool
+	CanManageHousehold bool
+	CanInvite          bool
+	CanOrganize        bool
+	FailedLogins       int32
+	LockedAt           *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }

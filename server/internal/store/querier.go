@@ -6,10 +6,54 @@ package store
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
+	CountUsers(ctx context.Context) (int64, error)
+	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (CreateAPITokenRow, error)
+	CreateGroup(ctx context.Context, arg CreateGroupParams) (Group, error)
+	CreateHousehold(ctx context.Context, arg CreateHouseholdParams) (Household, error)
+	CreateInvite(ctx context.Context, arg CreateInviteParams) (CreateInviteRow, error)
+	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
+	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
+	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	DeleteAPIToken(ctx context.Context, arg DeleteAPITokenParams) (int64, error)
+	DeleteExpiredSessions(ctx context.Context) (int64, error)
+	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
+	DeleteSession(ctx context.Context, tokenHash []byte) error
+	DeleteUserSessions(ctx context.Context, userID uuid.UUID) error
+	DeleteUserSessionsExcept(ctx context.Context, arg DeleteUserSessionsExceptParams) error
 	EnsureInstance(ctx context.Context) (EnsureInstanceRow, error)
+	GetAPITokenUser(ctx context.Context, tokenHash []byte) (GetAPITokenUserRow, error)
+	GetGroup(ctx context.Context, id uuid.UUID) (Group, error)
+	GetHousehold(ctx context.Context, arg GetHouseholdParams) (Household, error)
+	// Returns the user behind a live session.
+	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
+	GetUser(ctx context.Context, id uuid.UUID) (User, error)
+	GetUserByEmail(ctx context.Context, email string) (User, error)
+	// Matches an email or a username, without regard to case.
+	GetUserByLogin(ctx context.Context, login string) (User, error)
+	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ListAPITokensRow, error)
+	ListHouseholdMembers(ctx context.Context, arg ListHouseholdMembersParams) ([]User, error)
+	ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error)
+	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
+	ListUsers(ctx context.Context) ([]User, error)
+	// Serializes first-run setup within a transaction.
+	LockSetup(ctx context.Context) error
+	// Counts a failed login and locks the account when it reaches max_attempts.
+	RecordFailedLogin(ctx context.Context, arg RecordFailedLoginParams) (RecordFailedLoginRow, error)
+	ResetFailedLogins(ctx context.Context, id uuid.UUID) error
+	SetMemberPermissions(ctx context.Context, arg SetMemberPermissionsParams) (User, error)
+	SetPassword(ctx context.Context, arg SetPasswordParams) error
+	TouchAPIToken(ctx context.Context, id uuid.UUID) error
+	TouchSession(ctx context.Context, arg TouchSessionParams) error
+	UpdateHousehold(ctx context.Context, arg UpdateHouseholdParams) (Household, error)
+	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
+	// Takes one use from a live invite. No row means the invite is used up, expired or unknown.
+	UseInvite(ctx context.Context, tokenHash []byte) (UseInviteRow, error)
+	UsePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 }
 
 var _ Querier = (*Queries)(nil)

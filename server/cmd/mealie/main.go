@@ -9,14 +9,17 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/goatcheese82/mealie/server/internal/api"
+	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/database"
+	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/server"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/version"
@@ -56,9 +59,28 @@ func run() error {
 	}
 	log.Info("starting mealie", "version", version.Version, "instance", inst.ID, "address", cfg.Address())
 
+	sender := mail.New(mail.SMTPConfig{
+		Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUser, Password: cfg.SMTPPassword,
+		From: cfg.SMTPFrom, Security: cfg.SMTPSecurity,
+	}, log)
+	authSvc := auth.NewService(pool, sender, auth.Config{
+		BaseURL:          strings.TrimRight(cfg.BaseURL, "/"),
+		SessionTTL:       time.Duration(cfg.SessionDays) * 24 * time.Hour,
+		MaxLoginAttempts: cfg.MaxLoginAttempts,
+		LockoutDuration:  time.Duration(cfg.LockoutHours) * time.Hour,
+		AllowSignup:      cfg.AllowSignup,
+		InviteTTL:        7 * 24 * time.Hour,
+		ResetTTL:         time.Hour,
+	}, log)
+	go cleanupSessions(ctx, store.New(pool), log)
+
+	deps := api.Deps{
+		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool),
+		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
+	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),
-		Handler:           server.New(log, api.Deps{DB: pool, Version: version.Version}, web.Handler()),
+		Handler:           server.New(log, deps, web.Handler()),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -79,6 +101,24 @@ func run() error {
 		}
 	}
 	return nil
+}
+
+// cleanupSessions deletes expired sessions once an hour.
+func cleanupSessions(ctx context.Context, q *store.Queries, log *slog.Logger) {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		if n, err := q.DeleteExpiredSessions(ctx); err != nil && ctx.Err() == nil {
+			log.Error("delete expired sessions", "error", err)
+		} else if n > 0 {
+			log.Info("deleted expired sessions", "count", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
 }
 
 func newLogger(cfg config.Config) *slog.Logger {

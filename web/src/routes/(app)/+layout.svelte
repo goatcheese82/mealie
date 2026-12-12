@@ -1,0 +1,51 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { api } from '#lib/api/client.js';
+	import { session } from '#lib/auth/session.svelte.js';
+	import Button from '#lib/components/ui/button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/utils.js';
+	import type { LayoutProps } from './$types';
+
+	let { children }: LayoutProps = $props();
+
+	const links = [
+		{ href: resolve('/(app)'), label: m.nav_home },
+		{ href: resolve('/(app)/household'), label: m.nav_household },
+		{ href: resolve('/(app)/profile'), label: m.nav_profile },
+		{ href: resolve('/(app)/profile/tokens'), label: m.nav_tokens }
+	];
+
+	async function signOut() {
+		await api.POST('/api/v1/auth/logout');
+		session.user = null;
+		await goto(resolve('/(auth)/login'));
+	}
+</script>
+
+<div class="min-h-svh">
+	<header class="border-b">
+		<nav class="mx-auto flex max-w-4xl flex-wrap items-center gap-1 px-4 py-2">
+			<a href={resolve('/(app)')} class="mr-4 font-semibold">{m.app_name()}</a>
+			{#each links as link (link.href)}
+				<a
+					href={link.href}
+					aria-current={page.url.pathname === link.href ? 'page' : undefined}
+					class={cn(
+						'rounded-md px-3 py-1.5 text-sm hover:bg-accent',
+						page.url.pathname === link.href && 'bg-accent font-medium'
+					)}
+				>
+					{link.label()}
+				</a>
+			{/each}
+			<span class="ml-auto text-sm text-muted-foreground">{session.user?.username}</span>
+			<Button variant="ghost" size="sm" onclick={signOut}>{m.sign_out()}</Button>
+		</nav>
+	</header>
+	<main class="mx-auto grid max-w-4xl gap-6 p-4 sm:p-6">
+		{@render children()}
+	</main>
+</div>

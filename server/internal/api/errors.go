@@ -1,0 +1,46 @@
+package api
+
+import (
+	"context"
+	"errors"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/goatcheese82/mealie/server/internal/auth"
+)
+
+// fail maps a service error to an HTTP error. It logs every error that becomes a 500.
+func (h *handlers) fail(ctx context.Context, op string, err error) error {
+	switch {
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		return huma.Error401Unauthorized("Wrong email, username or password.")
+	case errors.Is(err, auth.ErrUnauthenticated):
+		return huma.Error401Unauthorized("Sign in to continue.")
+	case errors.Is(err, auth.ErrLocked):
+		return huma.Error423Locked("This account is locked after too many failed logins. Try again later or ask an admin to unlock it.")
+	case errors.Is(err, auth.ErrWeakPassword):
+		return huma.Error422UnprocessableEntity("Passwords must be 8 to 72 characters.")
+	case errors.Is(err, auth.ErrSetupDone):
+		return huma.Error409Conflict("Setup is already complete.")
+	case errors.Is(err, auth.ErrInvalidInvite):
+		return huma.Error422UnprocessableEntity("This invite link is invalid, used up or expired.")
+	case errors.Is(err, auth.ErrInviteEmail):
+		return huma.Error422UnprocessableEntity("This invite is for a different email address.")
+	case errors.Is(err, auth.ErrSignupClosed):
+		return huma.Error403Forbidden("You need an invite to create an account.")
+	case errors.Is(err, auth.ErrInvalidReset):
+		return huma.Error422UnprocessableEntity("This reset link is invalid, used or expired.")
+	case errors.Is(err, auth.ErrEmailTaken):
+		return huma.Error409Conflict("That email is already in use.")
+	case errors.Is(err, auth.ErrUsernameTaken):
+		return huma.Error409Conflict("That username is already in use.")
+	case errors.Is(err, auth.ErrNameTaken):
+		return huma.Error409Conflict("That name is already in use.")
+	case errors.Is(err, auth.ErrNotFound):
+		return huma.Error404NotFound("Not found.")
+	}
+	h.Log.ErrorContext(ctx, "request failed", "op", op, "error", err)
+	return huma.Error500InternalServerError("Something went wrong.")
+}
+
+var errForbidden = huma.Error403Forbidden("You don't have permission to do that.")
