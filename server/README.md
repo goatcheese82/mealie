@@ -25,29 +25,48 @@ npm run dev
 
 ## Configuration
 
-| Variable | Default | Use |
-| --- | --- | --- |
-| `PORT` | `9000` | Port the HTTP server listens on |
-| `BASE_URL` | `http://localhost:9000` | Public URL of the instance |
-| `DATABASE_URL` | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string |
-| `DATA_DIR` | `./data` (`/mnt/data` in the image) | Folder for images, assets and backups |
-| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
-| `LOG_FORMAT` | `text` | `text` or `json` |
+| Variable                     | Default                                                            | Use                                                             |
+| ---------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `PORT`                       | `9000`                                                             | Port the HTTP server listens on                                 |
+| `BASE_URL`                   | `http://localhost:9000`                                            | Public URL of the instance                                      |
+| `DATABASE_URL`               | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string                                    |
+| `DATA_DIR`                   | `./data` (`/mnt/data` in the image)                                | Folder for images, assets and backups                           |
+| `LOG_LEVEL`                  | `info`                                                             | `debug`, `info`, `warn` or `error`                              |
+| `LOG_FORMAT`                 | `text`                                                             | `text` or `json`                                                |
+| `ALLOW_SIGNUP`               | `false`                                                            | Let people sign up without an invite. Each one gets a new group |
+| `SESSION_DAYS`               | `30`                                                               | Days a browser session lasts after its last use                 |
+| `MAX_LOGIN_ATTEMPTS`         | `5`                                                                | Failed logins that lock an account                              |
+| `LOCKOUT_HOURS`              | `24`                                                               | Hours an account stays locked                                   |
+| `SMTP_HOST`                  | empty                                                              | SMTP server. Empty turns email off                              |
+| `SMTP_PORT`                  | `587`                                                              | SMTP port                                                       |
+| `SMTP_USER`, `SMTP_PASSWORD` | empty                                                              | SMTP login                                                      |
+| `SMTP_FROM`                  | `mealie@localhost`                                                 | Sender address                                                  |
+| `SMTP_SECURITY`              | `starttls`                                                         | `starttls`, `tls` or `none`                                     |
+
+## Auth
+
+- Browsers sign in with `POST /api/v1/auth/login`, which sets an HttpOnly `mealie_session` cookie. The server stores only a SHA-256 hash of each session and API token.
+- Scripts send `Authorization: Bearer <token>` with a token from `POST /api/v1/me/tokens`.
+- Cross-site POST, PUT and DELETE requests get 403 (`http.CrossOriginProtection`), so the cookie cannot be used for CSRF.
+- Every user belongs to one household in one group. Queries take the group and household from the signed-in user, never from the request. A composite foreign key keeps a user's household inside their group.
 
 ## Layout
 
-| Path | Contents |
-| --- | --- |
-| `cmd/mealie` | Server entry point |
-| `cmd/openapi` | Writes the OpenAPI spec to stdout |
-| `db/migrations` | goose SQL migrations, applied at startup |
-| `db/queries` | SQL queries for sqlc |
-| `internal/api` | API operations (Huma) |
-| `internal/server` | Router and middleware (chi) |
-| `internal/store` | Code that sqlc generates. Do not edit |
+| Path                | Contents                                                 |
+| ------------------- | -------------------------------------------------------- |
+| `cmd/mealie`        | Server entry point                                       |
+| `cmd/openapi`       | Writes the OpenAPI spec to stdout                        |
+| `db/migrations`     | goose SQL migrations, applied at startup                 |
+| `db/queries`        | SQL queries for sqlc                                     |
+| `internal/api`      | API operations (Huma)                                    |
+| `internal/server`   | Router and middleware (standard library ServeMux)        |
+| `internal/auth`     | Passwords, sessions, API tokens, invites and resets      |
+| `internal/mail`     | SMTP sender                                              |
+| `internal/slug`     | URL slugs for group and household names                  |
+| `internal/store`    | Code that sqlc generates. Do not edit                    |
 | `internal/database` | Connection pool and migrations, including River's tables |
-| `internal/web` | Serves the embedded UI build |
-| `internal/testdb` | Starts PostgreSQL in a container for tests |
+| `internal/web`      | Serves the embedded UI build                             |
+| `internal/testdb`   | Starts PostgreSQL in a container for tests               |
 
 ## Generated code
 

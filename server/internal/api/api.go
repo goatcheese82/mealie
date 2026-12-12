@@ -3,10 +3,14 @@ package api
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/store"
 )
 
 // Pinger reports whether the database answers.
@@ -18,6 +22,12 @@ type Pinger interface {
 type Deps struct {
 	DB      Pinger
 	Version string
+	// Auth and Store are nil when the server only builds the OpenAPI spec.
+	Auth          *auth.Service
+	Store         *store.Queries
+	SecureCookies bool
+	EmailEnabled  bool
+	Log           *slog.Logger
 }
 
 // Config returns the Huma configuration for the Mealie API.
@@ -27,12 +37,30 @@ func Config(version string) huma.Config {
 	cfg.DocsPath = "/api/docs"
 	cfg.SchemasPath = "/api/schemas"
 	cfg.Info.Description = "API for the Mealie recipe manager."
+	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		"session": {Type: "apiKey", In: "cookie", Name: SessionCookie, Description: "Browser session from POST /api/v1/auth/login."},
+		"token":   {Type: "http", Scheme: "bearer", Description: "API token from POST /api/v1/me/tokens."},
+	}
 	return cfg
 }
 
 // Register adds every operation to the API.
 func Register(a huma.API, d Deps) {
+	if d.Log == nil {
+		d.Log = slog.Default()
+	}
+	h := &handlers{Deps: d, api: a}
+	a.UseMiddleware(h.authenticate)
 	registerHealth(a, d)
+	h.registerAuth(a)
+	h.registerMe(a)
+	h.registerHouseholds(a)
+	h.registerAdmin(a)
+}
+
+type handlers struct {
+	Deps
+	api huma.API
 }
 
 // HealthOutput is the response of the health check.

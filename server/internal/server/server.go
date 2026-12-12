@@ -26,7 +26,11 @@ func New(log *slog.Logger, deps api.Deps, ui http.Handler) http.Handler {
 	mux.HandleFunc("/api/", apiNotFound)
 	mux.Handle("/", ui)
 
-	return recoverer(log, requestLogger(log, mux))
+	// Browsers send Sec-Fetch-Site or Origin. Cross-site POST, PUT, PATCH and
+	// DELETE requests get 403, so a session cookie cannot be used for CSRF.
+	// Scripts with an API token send neither header and pass.
+	csrf := http.NewCrossOriginProtection()
+	return recoverer(log, requestLogger(log, csrf.Handler(mux)))
 }
 
 // OpenAPI returns the API description without a running server or database.

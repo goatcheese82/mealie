@@ -28,6 +28,16 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | `DATA_DIR` | No, set in compose | `/mnt/data` |
 | `LOG_LEVEL` | No | `info` |
 | `LOG_FORMAT` | No, set in compose | `json` |
+| `ALLOW_SIGNUP` | No | `false`. When `true`, anyone can create an account and a new group without an invite |
+| `SESSION_DAYS` | No | `30`. A browser session ends this many days after its last use |
+| `MAX_LOGIN_ATTEMPTS` | No | `5`. Failed logins in a row that lock an account |
+| `LOCKOUT_HOURS` | No | `24`. How long a locked account stays locked. An admin can unlock it sooner |
+| `SMTP_HOST` | No | Empty turns email off. Then invite and reset links show on screen for you to pass on |
+| `SMTP_PORT` | No | `587` |
+| `SMTP_USER` | No | |
+| `SMTP_PASSWORD` | No | Secret: Dockhand env editor only |
+| `SMTP_FROM` | No | `mealie@euphoriatech.xyz` |
+| `SMTP_SECURITY` | No | `starttls`, `tls` (port 465) or `none` |
 
 The compose file uses `${VAR:?...}` for the required ones, so the stack refuses to start without them.
 
@@ -38,6 +48,10 @@ The compose file uses `${VAR:?...}` for the required ones, so the stack refuses 
 - The image build runs `svelte-check`, `go vet` and `go test -short`, so a failing check stops the image.
 - `go test -short` skips the database tests, because they start PostgreSQL with testcontainers and Woodpecker has no Docker socket. Run `make test` on the dev machine to include them.
 - Migrations run on container start. Look for `applied migration` in the logs.
+
+## First sign-in
+
+On a new database every page sends you to `/setup`. The form there makes the first group, household and admin account. After that, `/setup` refuses, and new people join with an invite link from the Household page. An admin can unlock an account or make a reset link with `POST /api/v1/admin/users/{id}/unlock` and `POST /api/v1/admin/users/{id}/reset-link` (the admin pages come later).
 
 ## Bring-up checklist
 

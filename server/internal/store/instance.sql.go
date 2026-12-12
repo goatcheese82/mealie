@@ -19,8 +19,8 @@ RETURNING id, created_at
 `
 
 type EnsureInstanceRow struct {
-	ID        uuid.UUID `json:"id"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID        uuid.UUID
+	CreatedAt time.Time
 }
 
 func (q *Queries) EnsureInstance(ctx context.Context) (EnsureInstanceRow, error) {
