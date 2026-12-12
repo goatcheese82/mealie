@@ -59,6 +59,7 @@ type RecipeSummaryOut struct {
 	Tags           []OrganizerRefOut `json:"tags" nullable:"false"`
 	Categories     []OrganizerRefOut `json:"categories" nullable:"false"`
 	Tools          []OrganizerRefOut `json:"tools" nullable:"false"`
+	Image          *RecipeImageOut   `json:"image,omitempty" doc:"Absent when the recipe has no image"`
 	CreatedAt      time.Time         `json:"createdAt"`
 	UpdatedAt      time.Time         `json:"updatedAt"`
 }
@@ -131,6 +132,7 @@ type RecipeOut struct {
 	Ingredients  []RecipeIngredientOut  `json:"ingredients" nullable:"false"`
 	Instructions []RecipeInstructionOut `json:"instructions" nullable:"false"`
 	Notes        []RecipeNoteOut        `json:"notes" nullable:"false"`
+	Assets       []RecipeAssetOut       `json:"assets" nullable:"false" doc:"Files attached to the recipe"`
 	CanEdit      bool                   `json:"canEdit" doc:"True when you can edit this recipe"`
 	CanDelete    bool                   `json:"canDelete" doc:"True when you can delete this recipe"`
 }
@@ -258,6 +260,7 @@ func recipeSummaryOut(s recipes.Summary) RecipeSummaryOut {
 		PrepSeconds: s.PrepSeconds, PerformSeconds: s.PerformSeconds, TotalSeconds: s.TotalSeconds,
 		Servings: s.Servings, YieldQuantity: s.YieldQuantity, YieldText: s.YieldText, SourceURL: s.SourceUrl,
 		Tags: refsOut(s.Tags), Categories: refsOut(s.Categories), Tools: refsOut(s.Tools),
+		Image:     recipeImageOut(s.ID, s.ImageVersion),
 		CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
 	}
 }
@@ -273,11 +276,15 @@ func recipeOut(r recipes.Recipe) RecipeOut {
 		Ingredients:  make([]RecipeIngredientOut, 0, len(r.Ingredients)),
 		Instructions: make([]RecipeInstructionOut, 0, len(r.Instructions)),
 		Notes:        make([]RecipeNoteOut, 0, len(r.Notes)),
+		Assets:       make([]RecipeAssetOut, 0, len(r.Assets)),
 		CanEdit:      r.CanEdit,
 		CanDelete:    r.CanDelete,
 	}
 	_ = json.Unmarshal(r.Nutrition, &out.Nutrition)
 	_ = json.Unmarshal(r.Extras, &out.Extras)
+	for _, a := range r.Assets {
+		out.Assets = append(out.Assets, recipeAssetOut(a))
+	}
 	for _, i := range r.Ingredients {
 		line := RecipeIngredientOut{
 			ID: i.ID, Title: i.Title, Quantity: i.Quantity, Note: i.Note, OriginalText: i.OriginalText,

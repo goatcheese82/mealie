@@ -62,6 +62,7 @@ func Register(a huma.API, d Deps) {
 	h.registerAdmin(a)
 	h.registerCatalog(a)
 	h.registerRecipes(a)
+	h.registerRecipeMedia(a)
 }
 
 type handlers struct {

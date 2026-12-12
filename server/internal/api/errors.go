@@ -10,6 +10,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/filter"
+	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 )
 
@@ -28,6 +29,15 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("The filter is not valid: " + badFilter.Msg + " (position " + strconv.Itoa(badFilter.Pos+1) + ").")
 	case errors.As(err, &badRecipe):
 		return huma.Error422UnprocessableEntity(badRecipe.Msg)
+	case errors.Is(err, media.ErrNotImage):
+		return huma.Error422UnprocessableEntity("The file is not an image that Mealie can read. Use a JPEG, PNG, WebP, GIF, TIFF, HEIC or AVIF image.")
+	case errors.Is(err, media.ErrTooManyPixels):
+		return huma.Error422UnprocessableEntity("The image has too many pixels. Make it smaller and try again.")
+	case errors.Is(err, media.ErrNoImageTools):
+		h.Log.ErrorContext(ctx, "image upload refused: the libvips tools are not installed", "op", op)
+		return huma.Error503ServiceUnavailable("This server cannot convert images. Its administrator must install the libvips tools.")
+	case errors.Is(err, recipes.ErrTooManyAssets):
+		return huma.Error422UnprocessableEntity("The recipe has the largest number of files it can have. Remove one first.")
 	case errors.Is(err, recipes.ErrForbidden):
 		return huma.Error403Forbidden("You don't have permission to change this recipe.")
 	case errors.Is(err, auth.ErrInvalidCredentials):

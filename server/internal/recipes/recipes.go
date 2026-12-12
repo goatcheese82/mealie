@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/goatcheese82/mealie/server/internal/catalog"
+	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/slug"
 	"github.com/goatcheese82/mealie/server/internal/store"
 )
@@ -59,13 +61,15 @@ func (a Actor) owns(r store.Recipe) bool {
 
 // Service reads and writes recipes.
 type Service struct {
-	pool *pgxpool.Pool
-	q    *store.Queries
+	pool  *pgxpool.Pool
+	q     *store.Queries
+	media *media.Store
+	log   *slog.Logger
 }
 
-// NewService returns a Service.
-func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool, q: store.New(pool)}
+// NewService returns a Service. files keeps the images and assets.
+func NewService(pool *pgxpool.Pool, files *media.Store, log *slog.Logger) *Service {
+	return &Service{pool: pool, q: store.New(pool), media: files, log: log}
 }
 
 // Ref names a tag, category, tool or recipe.
@@ -143,6 +147,7 @@ type Recipe struct {
 	Ingredients  []Ingredient
 	Instructions []Instruction
 	Notes        []Note
+	Assets       []store.RecipeAsset
 	// CanEdit and CanDelete say what the actor who asked can do.
 	CanEdit   bool
 	CanDelete bool
@@ -359,7 +364,7 @@ func (s *Service) Update(ctx context.Context, a Actor, id uuid.UUID, in Input) (
 
 // Delete removes a recipe. Only the owner and admins can delete.
 func (s *Service) Delete(ctx context.Context, a Actor, id uuid.UUID) error {
-	return mapErr(s.inTx(ctx, func(q *store.Queries) error {
+	err := mapErr(s.inTx(ctx, func(q *store.Queries) error {
 		r, err := q.LockRecipeForUpdate(ctx, store.LockRecipeForUpdateParams{ID: id, GroupID: a.GroupID})
 		if err != nil {
 			return err
@@ -370,6 +375,14 @@ func (s *Service) Delete(ctx context.Context, a Actor, id uuid.UUID) error {
 		_, err = q.DeleteRecipe(ctx, store.DeleteRecipeParams{ID: id, GroupID: a.GroupID})
 		return err
 	}))
+	if err != nil {
+		return err
+	}
+	// The recipe is gone. Files that stay only use disk space.
+	if err := s.media.DeleteRecipe(id); err != nil {
+		s.log.ErrorContext(ctx, "delete recipe files", "recipe", id, "error", err)
+	}
+	return nil
 }
 
 func settingsOf(r store.Recipe) Settings {
@@ -752,6 +765,13 @@ func (s *Service) load(ctx context.Context, q *store.Queries, a Actor, r store.R
 	}
 	for _, row := range notes {
 		out.Notes = append(out.Notes, Note{ID: row.ID, Title: row.Title, Text: row.Text})
+	}
+
+	if out.Assets, err = q.ListRecipeAssets(ctx, r.ID); err != nil {
+		return Recipe{}, err
+	}
+	if out.Assets == nil {
+		out.Assets = []store.RecipeAsset{}
 	}
 
 	if out.CanEdit, err = canEdit(ctx, q, a, r); err != nil {

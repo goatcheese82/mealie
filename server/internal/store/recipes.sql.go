@@ -23,7 +23,7 @@ INSERT INTO recipes (
     $13, $14, $15, $16, $17, $18,
     $19, $20, $21, $22, $23, $24
 )
-RETURNING id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at
+RETURNING id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version
 `
 
 type CreateRecipeParams struct {
@@ -109,6 +109,7 @@ func (q *Queries) CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Rec
 		&i.Locked,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageVersion,
 	)
 	return i, err
 }
@@ -185,7 +186,7 @@ func (q *Queries) DeleteRecipeTools(ctx context.Context, recipeID uuid.UUID) err
 }
 
 const getRecipe = `-- name: GetRecipe :one
-SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at FROM recipes WHERE id = $1 AND group_id = $2
+SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version FROM recipes WHERE id = $1 AND group_id = $2
 `
 
 type GetRecipeParams struct {
@@ -224,12 +225,13 @@ func (q *Queries) GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, e
 		&i.Locked,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageVersion,
 	)
 	return i, err
 }
 
 const getRecipeBySlug = `-- name: GetRecipeBySlug :one
-SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at FROM recipes WHERE slug = $1 AND group_id = $2
+SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version FROM recipes WHERE slug = $1 AND group_id = $2
 `
 
 type GetRecipeBySlugParams struct {
@@ -268,6 +270,7 @@ func (q *Queries) GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams
 		&i.Locked,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageVersion,
 	)
 	return i, err
 }
@@ -777,7 +780,7 @@ func (q *Queries) ListRecipeTools(ctx context.Context, recipeIds []uuid.UUID) ([
 }
 
 const listRecipesByIDs = `-- name: ListRecipesByIDs :many
-SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at FROM recipes WHERE group_id = $1 AND id = ANY($2::uuid[])
+SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version FROM recipes WHERE group_id = $1 AND id = ANY($2::uuid[])
 `
 
 type ListRecipesByIDsParams struct {
@@ -822,6 +825,7 @@ func (q *Queries) ListRecipesByIDs(ctx context.Context, arg ListRecipesByIDsPara
 			&i.Locked,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ImageVersion,
 		); err != nil {
 			return nil, err
 		}
@@ -834,7 +838,7 @@ func (q *Queries) ListRecipesByIDs(ctx context.Context, arg ListRecipesByIDsPara
 }
 
 const lockRecipeForUpdate = `-- name: LockRecipeForUpdate :one
-SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at FROM recipes WHERE id = $1 AND group_id = $2 FOR UPDATE
+SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version FROM recipes WHERE id = $1 AND group_id = $2 FOR UPDATE
 `
 
 type LockRecipeForUpdateParams struct {
@@ -874,6 +878,7 @@ func (q *Queries) LockRecipeForUpdate(ctx context.Context, arg LockRecipeForUpda
 		&i.Locked,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageVersion,
 	)
 	return i, err
 }
@@ -913,7 +918,7 @@ UPDATE recipes SET
     landscape_view = $19, disable_comments = $20, locked = $21,
     updated_at = now()
 WHERE id = $22 AND group_id = $23
-RETURNING id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at
+RETURNING id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version
 `
 
 type UpdateRecipeParams struct {
@@ -997,6 +1002,7 @@ func (q *Queries) UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Rec
 		&i.Locked,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageVersion,
 	)
 	return i, err
 }

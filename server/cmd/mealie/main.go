@@ -21,6 +21,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/mail"
+	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/server"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -76,8 +77,13 @@ func run() error {
 	}, log)
 	go cleanupSessions(ctx, store.New(pool), log)
 
+	files := media.New(cfg.DataDir)
+	if !files.CanConvertImages() {
+		log.Warn("vipsthumbnail and vipsheader are not on the PATH: recipe image uploads are refused until the libvips tools are installed")
+	}
 	deps := api.Deps{
-		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalog.NewService(pool), Recipes: recipes.NewService(pool),
+		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalog.NewService(pool),
+		Recipes:       recipes.NewService(pool, files, log),
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
 	}
 	srv := &http.Server{

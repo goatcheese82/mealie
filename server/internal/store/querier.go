@@ -12,6 +12,7 @@ import (
 
 type Querier interface {
 	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
+	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountTagRecipes(ctx context.Context, tagID uuid.UUID) (int64, error)
 	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
@@ -24,6 +25,7 @@ type Querier interface {
 	CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
+	CreateRecipeAsset(ctx context.Context, arg CreateRecipeAssetParams) (RecipeAsset, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
 	CreateTool(ctx context.Context, arg CreateToolParams) (Tool, error)
@@ -37,6 +39,7 @@ type Querier interface {
 	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
 	DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error)
 	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
+	DeleteRecipeAsset(ctx context.Context, arg DeleteRecipeAssetParams) (int64, error)
 	DeleteRecipeCategories(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeIngredients(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeInstructions(ctx context.Context, recipeID uuid.UUID) error
@@ -59,6 +62,7 @@ type Querier interface {
 	GetHousehold(ctx context.Context, arg GetHouseholdParams) (Household, error)
 	GetLabel(ctx context.Context, arg GetLabelParams) (Label, error)
 	GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, error)
+	GetRecipeAsset(ctx context.Context, arg GetRecipeAssetParams) (RecipeAsset, error)
 	GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams) (Recipe, error)
 	// Returns the user behind a live session.
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
@@ -89,6 +93,7 @@ type Querier interface {
 	ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
+	ListRecipeAssets(ctx context.Context, recipeID uuid.UUID) ([]RecipeAsset, error)
 	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
 	ListRecipeIngredientIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)
 	ListRecipeIngredientSubstitutions(ctx context.Context, recipeID uuid.UUID) ([]ListRecipeIngredientSubstitutionsRow, error)
@@ -137,6 +142,7 @@ type Querier interface {
 	SetFoodOnHand(ctx context.Context, arg SetFoodOnHandParams) error
 	SetMemberPermissions(ctx context.Context, arg SetMemberPermissionsParams) (User, error)
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
+	SetRecipeImageVersion(ctx context.Context, arg SetRecipeImageVersionParams) (Recipe, error)
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error

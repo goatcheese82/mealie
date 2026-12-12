@@ -146,6 +146,16 @@ type Recipe struct {
 	Locked          bool
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	ImageVersion    *string
+}
+
+type RecipeAsset struct {
+	ID        uuid.UUID
+	RecipeID  uuid.UUID
+	Name      string
+	FileName  string
+	SizeBytes int64
+	CreatedAt time.Time
 }
 
 type RecipeCategory struct {
