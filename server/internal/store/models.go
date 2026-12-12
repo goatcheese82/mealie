@@ -41,6 +41,15 @@ type Food struct {
 	UpdatedAt   time.Time
 }
 
+type FoodSubstitution struct {
+	ID               uuid.UUID
+	FoodID           uuid.UUID
+	GroupID          uuid.UUID
+	SubstituteFoodID *uuid.UUID
+	Note             string
+	Position         int32
+}
+
 type Group struct {
 	ID        uuid.UUID
 	Name      string
@@ -157,6 +166,15 @@ type RecipeIngredient struct {
 	Note               string
 	OriginalText       string
 	ReferencedRecipeID *uuid.UUID
+}
+
+type RecipeIngredientSubstitution struct {
+	ID               uuid.UUID
+	IngredientID     uuid.UUID
+	GroupID          uuid.UUID
+	SubstituteFoodID *uuid.UUID
+	Note             string
+	Position         int32
 }
 
 type RecipeInstruction struct {

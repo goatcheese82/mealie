@@ -80,6 +80,8 @@ type IngredientFoodOut struct {
 	Name       string     `json:"name"`
 	PluralName string     `json:"pluralName"`
 	LabelID    *uuid.UUID `json:"labelId,omitempty"`
+	// Substitutions come from the food, so they are the same in every recipe.
+	Substitutions []SubstitutionOut `json:"substitutions" nullable:"false" doc:"What can be used in place of this food in every recipe. Change them on the food."`
 }
 
 // RecipeRefOut names another recipe.
@@ -99,6 +101,8 @@ type RecipeIngredientOut struct {
 	Note         string             `json:"note"`
 	OriginalText string             `json:"originalText" doc:"The line before it was split into quantity, unit and food"`
 	Recipe       *RecipeRefOut      `json:"recipe,omitempty" doc:"Another recipe used as this ingredient"`
+	// Substitutions are the ones of this line. The food can have more.
+	Substitutions []SubstitutionOut `json:"substitutions" nullable:"false" doc:"What can be used in place of this ingredient in this recipe only"`
 }
 
 // RecipeInstructionOut is one step.
@@ -141,6 +145,8 @@ type RecipeIngredientBody struct {
 	Note         string     `json:"note,omitempty" maxLength:"2048"`
 	OriginalText string     `json:"originalText,omitempty" maxLength:"2048"`
 	RecipeID     *uuid.UUID `json:"recipeId,omitempty" doc:"Another recipe used as this ingredient"`
+	// Substitutions replaces the list the line had.
+	Substitutions []SubstitutionBody `json:"substitutions,omitempty" maxItems:"20" doc:"What can be used in place of this ingredient in this recipe only. A food named twice is saved one time."`
 }
 
 // RecipeInstructionBody is a step to save.
@@ -209,9 +215,13 @@ func (b RecipeBody) input() (recipes.Input, error) {
 		}
 	}
 	for _, i := range b.Ingredients {
+		subs, err := substitutionInputs(i.Substitutions)
+		if err != nil {
+			return in, err
+		}
 		in.Ingredients = append(in.Ingredients, recipes.IngredientInput{
 			ID: i.ID, Title: i.Title, Quantity: i.Quantity, UnitID: i.UnitID, FoodID: i.FoodID,
-			Note: i.Note, OriginalText: i.OriginalText, ReferencedRecipeID: i.RecipeID,
+			Note: i.Note, OriginalText: i.OriginalText, ReferencedRecipeID: i.RecipeID, Substitutions: subs,
 		})
 	}
 	for _, s := range b.Instructions {
@@ -262,7 +272,10 @@ func recipeOut(r recipes.Recipe) RecipeOut {
 	_ = json.Unmarshal(r.Nutrition, &out.Nutrition)
 	_ = json.Unmarshal(r.Extras, &out.Extras)
 	for _, i := range r.Ingredients {
-		line := RecipeIngredientOut{ID: i.ID, Title: i.Title, Quantity: i.Quantity, Note: i.Note, OriginalText: i.OriginalText}
+		line := RecipeIngredientOut{
+			ID: i.ID, Title: i.Title, Quantity: i.Quantity, Note: i.Note, OriginalText: i.OriginalText,
+			Substitutions: substitutionsOut(i.Substitutions),
+		}
 		if u := i.Unit; u != nil {
 			line.Unit = &IngredientUnitOut{
 				ID: u.ID, Name: u.Name, PluralName: u.PluralName, Abbreviation: u.Abbreviation,
@@ -270,7 +283,10 @@ func recipeOut(r recipes.Recipe) RecipeOut {
 			}
 		}
 		if f := i.Food; f != nil {
-			line.Food = &IngredientFoodOut{ID: f.ID, Name: f.Name, PluralName: f.PluralName, LabelID: f.LabelID}
+			line.Food = &IngredientFoodOut{
+				ID: f.ID, Name: f.Name, PluralName: f.PluralName, LabelID: f.LabelID,
+				Substitutions: substitutionsOut(f.Substitutions),
+			}
 		}
 		if ref := i.Recipe; ref != nil {
 			line.Recipe = &RecipeRefOut{ID: ref.ID, Name: ref.Name, Slug: ref.Slug}

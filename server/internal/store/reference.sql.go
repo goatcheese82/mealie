@@ -486,7 +486,8 @@ func (q *Queries) GetUnit(ctx context.Context, arg GetUnitParams) (Unit, error) 
 
 const listCategories = `-- name: ListCategories :many
 SELECT x.id, x.group_id, x.name, x.slug, x.created_at, x.updated_at,
-       x.rank::int AS rank, search_norm(x.name) AS sort_name
+       x.rank::int AS rank, search_norm(x.name) AS sort_name,
+       (SELECT count(*) FROM recipe_categories l WHERE l.category_id = x.id) AS recipe_count
 FROM (
     SELECT t.id, t.group_id, t.name, t.slug, t.created_at, t.updated_at, search_rank(t.name, $1::text) AS rank
     FROM categories t
@@ -509,14 +510,15 @@ type ListCategoriesParams struct {
 }
 
 type ListCategoriesRow struct {
-	ID        uuid.UUID
-	GroupID   uuid.UUID
-	Name      string
-	Slug      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	Rank      int32
-	SortName  string
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	Name        string
+	Slug        string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	Rank        int32
+	SortName    string
+	RecipeCount int64
 }
 
 // Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
@@ -546,6 +548,7 @@ func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) 
 			&i.UpdatedAt,
 			&i.Rank,
 			&i.SortName,
+			&i.RecipeCount,
 		); err != nil {
 			return nil, err
 		}
@@ -725,7 +728,8 @@ func (q *Queries) ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListL
 
 const listTags = `-- name: ListTags :many
 SELECT x.id, x.group_id, x.name, x.slug, x.created_at, x.updated_at,
-       x.rank::int AS rank, search_norm(x.name) AS sort_name
+       x.rank::int AS rank, search_norm(x.name) AS sort_name,
+       (SELECT count(*) FROM recipe_tags l WHERE l.tag_id = x.id) AS recipe_count
 FROM (
     SELECT t.id, t.group_id, t.name, t.slug, t.created_at, t.updated_at, search_rank(t.name, $1::text) AS rank
     FROM tags t
@@ -748,14 +752,15 @@ type ListTagsParams struct {
 }
 
 type ListTagsRow struct {
-	ID        uuid.UUID
-	GroupID   uuid.UUID
-	Name      string
-	Slug      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	Rank      int32
-	SortName  string
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	Name        string
+	Slug        string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	Rank        int32
+	SortName    string
+	RecipeCount int64
 }
 
 // Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
@@ -785,6 +790,7 @@ func (q *Queries) ListTags(ctx context.Context, arg ListTagsParams) ([]ListTagsR
 			&i.UpdatedAt,
 			&i.Rank,
 			&i.SortName,
+			&i.RecipeCount,
 		); err != nil {
 			return nil, err
 		}
@@ -798,7 +804,8 @@ func (q *Queries) ListTags(ctx context.Context, arg ListTagsParams) ([]ListTagsR
 
 const listTools = `-- name: ListTools :many
 SELECT x.id, x.group_id, x.name, x.slug, x.created_at, x.updated_at,
-       x.on_hand::bool AS on_hand, x.rank::int AS rank, search_norm(x.name) AS sort_name
+       x.on_hand::bool AS on_hand, x.rank::int AS rank, search_norm(x.name) AS sort_name,
+       (SELECT count(*) FROM recipe_tools l WHERE l.tool_id = x.id) AS recipe_count
 FROM (
     SELECT t.id, t.group_id, t.name, t.slug, t.created_at, t.updated_at, search_rank(t.name, $1::text) AS rank,
            EXISTS (SELECT 1 FROM household_tools ht
@@ -824,15 +831,16 @@ type ListToolsParams struct {
 }
 
 type ListToolsRow struct {
-	ID        uuid.UUID
-	GroupID   uuid.UUID
-	Name      string
-	Slug      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	OnHand    bool
-	Rank      int32
-	SortName  string
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	Name        string
+	Slug        string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	OnHand      bool
+	Rank        int32
+	SortName    string
+	RecipeCount int64
 }
 
 func (q *Queries) ListTools(ctx context.Context, arg ListToolsParams) ([]ListToolsRow, error) {
@@ -863,6 +871,7 @@ func (q *Queries) ListTools(ctx context.Context, arg ListToolsParams) ([]ListToo
 			&i.OnHand,
 			&i.Rank,
 			&i.SortName,
+			&i.RecipeCount,
 		); err != nil {
 			return nil, err
 		}

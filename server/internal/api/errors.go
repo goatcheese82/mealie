@@ -18,8 +18,12 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 	var (
 		badFilter *filter.Error
 		badRecipe *recipes.InvalidError
+		ready     huma.StatusError
 	)
 	switch {
+	case errors.As(err, &ready):
+		// A request body check already made the HTTP error.
+		return err
 	case errors.As(err, &badFilter):
 		return huma.Error422UnprocessableEntity("The filter is not valid: " + badFilter.Msg + " (position " + strconv.Itoa(badFilter.Pos+1) + ").")
 	case errors.As(err, &badRecipe):
@@ -54,6 +58,8 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error409Conflict("That name is already in use.")
 	case errors.Is(err, catalog.ErrBadReference), errors.Is(err, recipes.ErrBadReference):
 		return huma.Error422UnprocessableEntity("A referenced item does not exist.")
+	case errors.Is(err, catalog.ErrSameItem):
+		return huma.Error422UnprocessableEntity("The two items are the same.")
 	case errors.Is(err, catalog.ErrBadCursor), errors.Is(err, recipes.ErrBadCursor):
 		return huma.Error422UnprocessableEntity("The cursor is not valid.")
 	case errors.Is(err, catalog.ErrBadLocale):

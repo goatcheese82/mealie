@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -77,9 +78,10 @@ const organizeNote = "Needs the organize permission."
 
 // OrganizerOut is a tag or category.
 type OrganizerOut struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
-	Slug string    `json:"slug"`
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Slug        string    `json:"slug"`
+	RecipeCount int64     `json:"recipeCount" doc:"Recipes in the group that use it"`
 }
 
 // ToolOut is a kitchen tool.
@@ -88,6 +90,8 @@ type ToolOut struct {
 	Name   string    `json:"name"`
 	Slug   string    `json:"slug"`
 	OnHand bool      `json:"onHand" doc:"True when your household has this tool"`
+	// RecipeCount is the number of recipes that need the tool.
+	RecipeCount int64 `json:"recipeCount" doc:"Recipes in the group that use it"`
 }
 
 // LabelOut is a label for foods and shopping list items.
@@ -123,15 +127,59 @@ type FoodOut struct {
 	Aliases     []string       `json:"aliases" nullable:"false" doc:"Other names the ingredient parser accepts"`
 	Extras      map[string]any `json:"extras" doc:"Free-form data for integrations"`
 	OnHand      bool           `json:"onHand" doc:"True when your household has this food"`
-	UpdatedAt   time.Time      `json:"updatedAt"`
+	// Substitutions hold in every recipe that uses the food.
+	Substitutions []SubstitutionOut `json:"substitutions" nullable:"false" doc:"What can be used in place of this food, in every recipe"`
+	UpdatedAt     time.Time         `json:"updatedAt"`
+}
+
+// SubstituteFoodOut names the food of a substitution.
+type SubstituteFoodOut struct {
+	ID         uuid.UUID `json:"id"`
+	Name       string    `json:"name"`
+	PluralName string    `json:"pluralName"`
+}
+
+// SubstitutionOut is something that can be used in place of a food.
+type SubstitutionOut struct {
+	Food *SubstituteFoodOut `json:"food,omitempty" doc:"The food to use instead. Absent when the substitution is only a note."`
+	Note string             `json:"note" doc:"How to substitute, for example an amount"`
+}
+
+// SubstitutionBody is a substitution to save. It needs foodId, note or both.
+type SubstitutionBody struct {
+	FoodID *uuid.UUID `json:"foodId,omitempty" doc:"The food to use instead"`
+	Note   string     `json:"note,omitempty" maxLength:"512" doc:"How to substitute, for example an amount"`
+}
+
+func substitutionsOut(in []catalog.Substitution) []SubstitutionOut {
+	out := make([]SubstitutionOut, 0, len(in))
+	for _, s := range in {
+		o := SubstitutionOut{Note: s.Note}
+		if s.FoodID != nil {
+			o.Food = &SubstituteFoodOut{ID: *s.FoodID, Name: s.FoodName, PluralName: s.FoodPluralName}
+		}
+		out = append(out, o)
+	}
+	return out
+}
+
+func substitutionInputs(in []SubstitutionBody) ([]catalog.SubstitutionInput, error) {
+	out := make([]catalog.SubstitutionInput, 0, len(in))
+	for _, s := range in {
+		if s.FoodID == nil && strings.TrimSpace(s.Note) == "" {
+			return nil, huma.Error422UnprocessableEntity("A substitution needs a food or a note.")
+		}
+		out = append(out, catalog.SubstitutionInput{FoodID: s.FoodID, Note: s.Note})
+	}
+	return out, nil
 }
 
 func organizerOut(o catalog.Organizer) OrganizerOut {
-	return OrganizerOut{ID: o.ID, Name: o.Name, Slug: o.Slug}
+	return OrganizerOut{ID: o.ID, Name: o.Name, Slug: o.Slug, RecipeCount: o.RecipeCount}
 }
 
 func toolOut(t catalog.Tool) ToolOut {
-	return ToolOut{ID: t.ID, Name: t.Name, Slug: t.Slug, OnHand: t.OnHand}
+	return ToolOut{ID: t.ID, Name: t.Name, Slug: t.Slug, OnHand: t.OnHand, RecipeCount: t.RecipeCount}
 }
 
 func labelOut(l store.Label) LabelOut { return LabelOut{ID: l.ID, Name: l.Name, Color: l.Color} }
@@ -150,7 +198,8 @@ func foodOut(f catalog.Food) FoodOut {
 	_ = json.Unmarshal(f.Extras, &extras)
 	return FoodOut{
 		ID: f.ID, Name: f.Name, PluralName: f.PluralName, Description: f.Description, LabelID: f.LabelID,
-		Aliases: orEmpty(f.Aliases), Extras: extras, OnHand: f.OnHand, UpdatedAt: f.UpdatedAt,
+		Aliases: orEmpty(f.Aliases), Extras: extras, OnHand: f.OnHand,
+		Substitutions: substitutionsOut(f.Substitutions), UpdatedAt: f.UpdatedAt,
 	}
 }
 
@@ -596,6 +645,24 @@ func (h *handlers) registerUnits(a huma.API) {
 		}
 		return nil, nil
 	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "merge-unit", Method: http.MethodPost, Path: "/api/v1/units/{id}/merge",
+		Summary: "Merge a unit into another unit",
+		Description: organizeNote + " Recipe lines move to the unit that stays. " +
+			"The names and abbreviations of the merged unit become aliases of the unit that stays. Then the merged unit is deleted. You cannot undo a merge.",
+		Tags: tags, Security: signedIn, Errors: writeErrors,
+	}, func(ctx context.Context, in *mergeInput) (*itemOutput, error) {
+		sc, err := organizer(ctx)
+		if err != nil {
+			return nil, err
+		}
+		u, err := h.Catalog.MergeUnits(ctx, sc, in.ID, in.Body.IntoID)
+		if err != nil {
+			return nil, h.fail(ctx, "merge unit", err)
+		}
+		return &itemOutput{Body: unitOut(u)}, nil
+	})
 }
 
 // FoodBody is the request body to create or replace a food.
@@ -606,12 +673,26 @@ type FoodBody struct {
 	LabelID     *uuid.UUID     `json:"labelId,omitempty"`
 	Aliases     []string       `json:"aliases,omitempty" maxItems:"50"`
 	Extras      map[string]any `json:"extras,omitempty"`
+	// Substitutions replaces the list the food had.
+	Substitutions []SubstitutionBody `json:"substitutions,omitempty" maxItems:"50" doc:"What can be used in place of this food, in every recipe. A food named twice is saved one time."`
 }
 
-func (b FoodBody) input() catalog.FoodInput {
+func (b FoodBody) input() (catalog.FoodInput, error) {
+	subs, err := substitutionInputs(b.Substitutions)
+	if err != nil {
+		return catalog.FoodInput{}, err
+	}
 	return catalog.FoodInput{
 		Name: b.Name, PluralName: b.PluralName, Description: b.Description,
-		LabelID: b.LabelID, Aliases: b.Aliases, Extras: b.Extras,
+		LabelID: b.LabelID, Aliases: b.Aliases, Extras: b.Extras, Substitutions: subs,
+	}, nil
+}
+
+// mergeInput names the item that takes over the item in the path.
+type mergeInput struct {
+	ID   uuid.UUID `path:"id" doc:"The item that goes away"`
+	Body struct {
+		IntoID uuid.UUID `json:"intoId" doc:"The item that stays"`
 	}
 }
 
@@ -662,7 +743,11 @@ func (h *handlers) registerFoods(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		f, err := h.Catalog.CreateFood(ctx, sc, in.Body.input())
+		input, err := in.Body.input()
+		if err != nil {
+			return nil, err
+		}
+		f, err := h.Catalog.CreateFood(ctx, sc, input)
 		if err != nil {
 			return nil, h.fail(ctx, "create food", err)
 		}
@@ -692,7 +777,11 @@ func (h *handlers) registerFoods(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		f, err := h.Catalog.UpdateFood(ctx, sc, in.ID, in.Body.input())
+		input, err := in.Body.input()
+		if err != nil {
+			return nil, err
+		}
+		f, err := h.Catalog.UpdateFood(ctx, sc, in.ID, input)
 		if err != nil {
 			return nil, h.fail(ctx, "update food", err)
 		}
@@ -725,6 +814,24 @@ func (h *handlers) registerFoods(a huma.API) {
 		f, err := h.Catalog.SetFoodOnHand(ctx, sc, in.ID, in.Body.OnHand)
 		if err != nil {
 			return nil, h.fail(ctx, "set food on hand", err)
+		}
+		return &itemOutput{Body: foodOut(f)}, nil
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "merge-food", Method: http.MethodPost, Path: "/api/v1/foods/{id}/merge",
+		Summary: "Merge a food into another food",
+		Description: organizeNote + " Recipe lines, on-hand marks and substitutions move to the food that stays. " +
+			"The names of the merged food become aliases of the food that stays. Then the merged food is deleted. You cannot undo a merge.",
+		Tags: tags, Security: signedIn, Errors: writeErrors,
+	}, func(ctx context.Context, in *mergeInput) (*itemOutput, error) {
+		sc, err := organizer(ctx)
+		if err != nil {
+			return nil, err
+		}
+		f, err := h.Catalog.MergeFoods(ctx, sc, in.ID, in.Body.IntoID)
+		if err != nil {
+			return nil, h.fail(ctx, "merge food", err)
 		}
 		return &itemOutput{Body: foodOut(f)}, nil
 	})
