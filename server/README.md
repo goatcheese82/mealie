@@ -50,23 +50,29 @@ npm run dev
 - Cross-site POST, PUT and DELETE requests get 403 (`http.CrossOriginProtection`), so the cookie cannot be used for CSRF.
 - Every user belongs to one household in one group. Queries take the group and household from the signed-in user, never from the request. A composite foreign key keeps a user's household inside their group.
 
+## Lists
+
+Every list endpoint takes `q` (search), `limit` (1 to 200, default 50) and `cursor`, and returns `{"items": [...], "nextCursor": "..."}`. Send `nextCursor` back as `cursor` for the next page. The last page has no `nextCursor`. Search ignores case and accents; exact matches come first, then names that start with the text, then other matches.
+
 ## Layout
 
-| Path                | Contents                                                 |
-| ------------------- | -------------------------------------------------------- |
-| `cmd/mealie`        | Server entry point                                       |
-| `cmd/openapi`       | Writes the OpenAPI spec to stdout                        |
-| `db/migrations`     | goose SQL migrations, applied at startup                 |
-| `db/queries`        | SQL queries for sqlc                                     |
-| `internal/api`      | API operations (Huma)                                    |
-| `internal/server`   | Router and middleware (standard library ServeMux)        |
-| `internal/auth`     | Passwords, sessions, API tokens, invites and resets      |
-| `internal/mail`     | SMTP sender                                              |
-| `internal/slug`     | URL slugs for group and household names                  |
-| `internal/store`    | Code that sqlc generates. Do not edit                    |
-| `internal/database` | Connection pool and migrations, including River's tables |
-| `internal/web`      | Serves the embedded UI build                             |
-| `internal/testdb`   | Starts PostgreSQL in a container for tests               |
+| Path                | Contents                                                              |
+| ------------------- | --------------------------------------------------------------------- |
+| `cmd/mealie`        | Server entry point                                                    |
+| `cmd/openapi`       | Writes the OpenAPI spec to stdout                                     |
+| `db/migrations`     | goose SQL migrations, applied at startup                              |
+| `db/queries`        | SQL queries for sqlc                                                  |
+| `internal/api`      | API operations (Huma)                                                 |
+| `internal/server`   | Router and middleware (standard library ServeMux)                     |
+| `internal/auth`     | Passwords, sessions, API tokens, invites and resets                   |
+| `internal/mail`     | SMTP sender                                                           |
+| `internal/slug`     | URL slugs for group and household names                               |
+| `internal/catalog`  | Tags, categories, tools, labels, units and foods                      |
+| `internal/seed`     | Starter foods, labels and units in 42 languages (Mealie's seed files) |
+| `internal/store`    | Code that sqlc generates. Do not edit                                 |
+| `internal/database` | Connection pool and migrations, including River's tables              |
+| `internal/web`      | Serves the embedded UI build                                          |
+| `internal/testdb`   | Starts PostgreSQL in a container for tests                            |
 
 ## Generated code
 

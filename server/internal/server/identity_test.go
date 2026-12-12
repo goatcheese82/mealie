@@ -16,9 +16,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/goatcheese82/mealie/server/internal/api"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -120,22 +122,72 @@ func tokenFrom(t *testing.T, link string) string {
 	return m[1]
 }
 
-func TestIdentity(t *testing.T) {
+type testWriter struct{ t *testing.T }
+
+func (w testWriter) Write(p []byte) (int, error) {
+	w.t.Log(strings.TrimSpace(string(p)))
+	return len(p), nil
+}
+
+// env is a server on a fresh database.
+type env struct {
+	url  string
+	pool *pgxpool.Pool
+	auth *auth.Service
+	box  *outbox
+}
+
+func newEnv(t *testing.T, allowSignup bool) *env {
+	t.Helper()
 	pool := testdb.New(t)
-	ctx := context.Background()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	if err := database.Migrate(ctx, pool, log); err != nil {
+	// Server errors show in the test output; everything else is dropped.
+	log := slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelError}))
+	if err := database.Migrate(context.Background(), pool, log); err != nil {
 		t.Fatal(err)
 	}
 	box := &outbox{}
 	svc := auth.NewService(pool, box, auth.Config{
 		BaseURL: "http://mealie.test", SessionTTL: 24 * time.Hour, MaxLoginAttempts: 3,
-		LockoutDuration: time.Hour, InviteTTL: time.Hour, ResetTTL: time.Hour,
+		LockoutDuration: time.Hour, InviteTTL: time.Hour, ResetTTL: time.Hour, AllowSignup: allowSignup,
 	}, log)
 	srv := httptest.NewServer(New(log, api.Deps{
-		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), EmailEnabled: true, Log: log,
+		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalog.NewService(pool),
+		EmailEnabled: true, Log: log,
 	}, ui))
 	t.Cleanup(srv.Close)
+	return &env{url: srv.URL, pool: pool, auth: svc, box: box}
+}
+
+// setup creates the first admin and returns a signed-in client.
+func (e *env) setup(t *testing.T, name string) (*client, me) {
+	t.Helper()
+	c := newClient(t, e.url)
+	var out me
+	c.want(201, "POST", "/api/v1/auth/setup", map[string]any{
+		"groupName": "Home", "householdName": "Smiths", "admin": account(name),
+	}, &out)
+	return c, out
+}
+
+// join registers a new user with an invite that inviter makes.
+func (e *env) join(t *testing.T, inviter *client, name string) (*client, me) {
+	t.Helper()
+	var inv struct{ Link string }
+	inviter.want(201, "POST", "/api/v1/households/self/invites", map[string]any{}, &inv)
+	c := newClient(t, e.url)
+	a := account(name)
+	var out me
+	c.want(201, "POST", "/api/v1/auth/register", map[string]any{
+		"invite": tokenFrom(t, inv.Link), "email": a["email"], "username": a["username"], "fullName": a["fullName"], "password": a["password"],
+	}, &out)
+	return c, out
+}
+
+func TestIdentity(t *testing.T) {
+	e := newEnv(t, false)
+	pool, svc, box := e.pool, e.auth, e.box
+	srv := struct{ URL string }{e.url}
+	ctx := context.Background()
 
 	admin := newClient(t, srv.URL)
 	var status struct{ SetupNeeded bool }
@@ -349,4 +401,25 @@ func mustUUID(t *testing.T, s string) uuid.UUID {
 func withHousehold(u store.User, householdID string) store.User {
 	u.HouseholdID = uuid.MustParse(householdID)
 	return u
+}
+
+// otherHousehold registers a user in another household of the inviter's group.
+func (e *env) otherHousehold(t *testing.T, inviter *client, householdID, name string) *client {
+	t.Helper()
+	var inviterMe me
+	inviter.want(200, "GET", "/api/v1/me", nil, &inviterMe)
+	u, err := store.New(e.pool).GetUser(context.Background(), mustUUID(t, inviterMe.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := e.auth.CreateInvite(context.Background(), auth.Principal{User: withHousehold(u, householdID)}, 1, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := newClient(t, e.url)
+	a := account(name)
+	c.want(201, "POST", "/api/v1/auth/register", map[string]any{
+		"invite": tokenFrom(t, link.Link), "email": a["email"], "username": a["username"], "password": a["password"],
+	}, nil)
+	return c
 }

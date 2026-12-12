@@ -7,6 +7,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/catalog"
 )
 
 // fail maps a service error to an HTTP error. It logs every error that becomes a 500.
@@ -36,7 +37,15 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error409Conflict("That username is already in use.")
 	case errors.Is(err, auth.ErrNameTaken):
 		return huma.Error409Conflict("That name is already in use.")
-	case errors.Is(err, auth.ErrNotFound):
+	case errors.Is(err, catalog.ErrNameTaken):
+		return huma.Error409Conflict("That name is already in use.")
+	case errors.Is(err, catalog.ErrBadReference):
+		return huma.Error422UnprocessableEntity("A referenced item does not exist.")
+	case errors.Is(err, catalog.ErrBadCursor):
+		return huma.Error422UnprocessableEntity("The cursor is not valid.")
+	case errors.Is(err, catalog.ErrBadLocale):
+		return huma.Error422UnprocessableEntity("There is no starter data for that language.")
+	case errors.Is(err, auth.ErrNotFound), errors.Is(err, catalog.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
 	}
 	h.Log.ErrorContext(ctx, "request failed", "op", op, "error", err)

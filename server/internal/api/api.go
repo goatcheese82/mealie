@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/store"
 )
 
@@ -25,6 +26,7 @@ type Deps struct {
 	// Auth and Store are nil when the server only builds the OpenAPI spec.
 	Auth          *auth.Service
 	Store         *store.Queries
+	Catalog       *catalog.Service
 	SecureCookies bool
 	EmailEnabled  bool
 	Log           *slog.Logger
@@ -56,6 +58,7 @@ func Register(a huma.API, d Deps) {
 	h.registerMe(a)
 	h.registerHouseholds(a)
 	h.registerAdmin(a)
+	h.registerCatalog(a)
 }
 
 type handlers struct {
