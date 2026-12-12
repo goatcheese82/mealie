@@ -5,7 +5,7 @@ FROM node:22-bookworm-slim AS web
 WORKDIR /src/web
 RUN corepack enable
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY web/ ./
 COPY server/openapi.json /src/server/openapi.json
 RUN mkdir -p /src/server/internal/web/dist && pnpm build

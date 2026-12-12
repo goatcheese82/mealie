@@ -21,6 +21,7 @@ Vite sends `/api` requests to `http://localhost:9000`. Set `MEALIE_API_URL` to u
 | `pnpm check`        | Type check                                                          |
 | `pnpm lint`         | Prettier and ESLint                                                 |
 | `pnpm test`         | Unit tests (Vitest)                                                 |
+| `pnpm i18n` | Compile `messages/` into `src/lib/paraglide`. `pnpm install` runs it |
 | `pnpm generate:api` | Regenerate `src/lib/api/schema.d.ts` from `../server/openapi.json`  |
 
 ## Conventions
