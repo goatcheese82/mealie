@@ -122,12 +122,12 @@ func TestResolve(t *testing.T) {
 // A unit that the group does not have still has a name to make it with.
 func TestResolveUnitName(t *testing.T) {
 	got := testIndex().Resolve("2 bunches parsley")
-	if got.Unit != nil || got.UnitText != "bunches" || got.UnitName != "bunch" {
-		t.Errorf("unit %v, text %q, name %q", got.Unit, got.UnitText, got.UnitName)
+	if got.Unit != nil || got.UnitText != "bunches" || got.UnitName != "bunch" || got.UnitPlural != "bunches" {
+		t.Errorf("unit %v, text %q, name %q, plural %q", got.Unit, got.UnitText, got.UnitName, got.UnitPlural)
 	}
 	got = testIndex().Resolve("2 tins tomatoes")
-	if got.Unit == nil || got.UnitName != "can" {
-		t.Errorf("unit %v, name %q", got.Unit, got.UnitName)
+	if got.Unit == nil || got.UnitName != "can" || got.UnitPlural != "" {
+		t.Errorf("unit %v, name %q, plural %q", got.Unit, got.UnitName, got.UnitPlural)
 	}
 }
 

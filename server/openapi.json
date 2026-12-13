@@ -1259,6 +1259,10 @@
             "description": "A name for the unit, in the singular. Use it to make the unit when unit is absent.",
             "type": "string"
           },
+          "unitPluralName": {
+            "description": "The plural of unitName, when unit is absent and the reader knows the plural. If not, it is empty.",
+            "type": "string"
+          },
           "unitText": {
             "description": "The unit as the line writes it. Empty when the line has no unit.",
             "type": "string"
@@ -1268,6 +1272,7 @@
           "input",
           "unitText",
           "unitName",
+          "unitPluralName",
           "foodText",
           "note"
         ],

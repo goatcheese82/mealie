@@ -1521,6 +1521,8 @@ export interface components {
             unit?: components["schemas"]["IngredientUnitOut"];
             /** @description A name for the unit, in the singular. Use it to make the unit when unit is absent. */
             unitName: string;
+            /** @description The plural of unitName, when unit is absent and the reader knows the plural. If not, it is empty. */
+            unitPluralName: string;
             /** @description The unit as the line writes it. Empty when the line has no unit. */
             unitText: string;
         };

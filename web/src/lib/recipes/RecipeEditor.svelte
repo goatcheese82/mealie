@@ -39,6 +39,8 @@
 		error?: string;
 		onsave: () => Promise<void>;
 		oncancel: () => void;
+		/** Reads the ingredient lines that are only text when the editor opens. */
+		parseIngredients?: boolean;
 	};
 	let {
 		draft = $bindable(),
@@ -47,7 +49,8 @@
 		saved,
 		error = '',
 		onsave,
-		oncancel
+		oncancel,
+		parseIngredients = false
 	}: Props = $props();
 
 	// Files are attached and removed at once, so they are not in the draft.
@@ -147,6 +150,7 @@
 			bind:ingredients={draft.ingredients}
 			canCreate={organizer}
 			searchRecipes={findRecipes}
+			autoParse={parseIngredients}
 		/>
 	</Card>
 

@@ -21,8 +21,11 @@ export async function searchUnits(q: string): Promise<IngredientUnit[]> {
 	return (data?.items ?? []).map(unit);
 }
 
-export async function createUnit(name: string): Promise<IngredientUnit | undefined> {
-	const { data } = await api.POST('/api/v1/units', { body: { name } });
+export async function createUnit(
+	name: string,
+	pluralName?: string
+): Promise<IngredientUnit | undefined> {
+	const { data } = await api.POST('/api/v1/units', { body: { name, pluralName } });
 	return data && unit(data);
 }
 

@@ -57,6 +57,15 @@ var englishUnits = map[string][]string{
 	"scoop":     {"scoops"},
 }
 
+// englishPlural gives the plural name of a common English unit, or "" for
+// another name. The plural is the first spelling of each entry.
+func englishPlural(name string) string {
+	if spellings := englishUnits[name]; len(spellings) > 0 {
+		return spellings[0]
+	}
+	return ""
+}
+
 // builtin maps each spelling to the name of its unit.
 var builtin = func() map[string]string {
 	out := map[string]string{}

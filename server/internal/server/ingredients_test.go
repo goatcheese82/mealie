@@ -6,12 +6,13 @@ import (
 )
 
 type parsedLine struct {
-	Input    string
-	Quantity *float64
-	Unit     *struct{ ID, Name, PluralName, Abbreviation string }
-	UnitText string
-	UnitName string
-	Food     *struct {
+	Input          string
+	Quantity       *float64
+	Unit           *struct{ ID, Name, PluralName, Abbreviation string }
+	UnitText       string
+	UnitName       string
+	UnitPluralName string
+	Food           *struct {
 		ID, Name      string
 		Substitutions []struct {
 			Note string
@@ -97,7 +98,7 @@ func TestParseIngredients(t *testing.T) {
 
 	t.Run("a common unit that the group does not have", func(t *testing.T) {
 		item := parse(admin, "500g flour")[0]
-		if item.Quantity == nil || *item.Quantity != 500 || item.Unit != nil || item.UnitText != "g" || item.UnitName != "gram" ||
+		if item.Quantity == nil || *item.Quantity != 500 || item.Unit != nil || item.UnitText != "g" || item.UnitName != "gram" || item.UnitPluralName != "grams" ||
 			item.Food == nil || item.Food.ID != flour {
 			t.Errorf("%+v", item)
 		}

@@ -33,6 +33,8 @@ type Line struct {
 	// name for it. Both are empty when the line has no unit.
 	UnitText string
 	UnitName string
+	// UnitPlural is the plural of UnitName when the reader knows it.
+	UnitPlural string
 	// Food is the food of the group, or nil when the group does not have it.
 	Food *recipes.Food
 	// FoodText is the name of the food as the line writes it.
@@ -176,6 +178,9 @@ func (x *Index) Resolve(input string) Line {
 		}
 	}
 	out.Food = food
+	if out.Unit == nil {
+		out.UnitPlural = englishPlural(out.UnitName)
+	}
 	out.Note = joinNotes(append(extra, p.Note)...)
 	return out
 }

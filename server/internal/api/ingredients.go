@@ -12,14 +12,15 @@ import (
 
 // ParsedIngredientOut is one ingredient line, read into its parts.
 type ParsedIngredientOut struct {
-	Input    string             `json:"input" doc:"The line as you sent it"`
-	Quantity *float64           `json:"quantity,omitempty" doc:"Absent when the line has no quantity. For a range such as 2-3, the smaller number."`
-	Unit     *IngredientUnitOut `json:"unit,omitempty" doc:"The unit of your group. Absent when the line has no unit, or your group does not have the unit."`
-	UnitText string             `json:"unitText" doc:"The unit as the line writes it. Empty when the line has no unit."`
-	UnitName string             `json:"unitName" doc:"A name for the unit, in the singular. Use it to make the unit when unit is absent."`
-	Food     *IngredientFoodOut `json:"food,omitempty" doc:"The food of your group. Absent when your group does not have the food."`
-	FoodText string             `json:"foodText" doc:"The name of the food as the line writes it"`
-	Note     string             `json:"note" doc:"The rest of the line: how to prepare the food, sizes and alternatives"`
+	Input          string             `json:"input" doc:"The line as you sent it"`
+	Quantity       *float64           `json:"quantity,omitempty" doc:"Absent when the line has no quantity. For a range such as 2-3, the smaller number."`
+	Unit           *IngredientUnitOut `json:"unit,omitempty" doc:"The unit of your group. Absent when the line has no unit, or your group does not have the unit."`
+	UnitText       string             `json:"unitText" doc:"The unit as the line writes it. Empty when the line has no unit."`
+	UnitName       string             `json:"unitName" doc:"A name for the unit, in the singular. Use it to make the unit when unit is absent."`
+	UnitPluralName string             `json:"unitPluralName" doc:"The plural of unitName, when unit is absent and the reader knows the plural. If not, it is empty."`
+	Food           *IngredientFoodOut `json:"food,omitempty" doc:"The food of your group. Absent when your group does not have the food."`
+	FoodText       string             `json:"foodText" doc:"The name of the food as the line writes it"`
+	Note           string             `json:"note" doc:"The rest of the line: how to prepare the food, sizes and alternatives"`
 }
 
 // ParsedIngredientsOut is the answer of the ingredient parser.
@@ -85,7 +86,7 @@ func (h *handlers) registerIngredients(a huma.API) {
 		for i, l := range lines {
 			out.Body.Items[i] = ParsedIngredientOut{
 				Input: l.Input, Quantity: l.Quantity, Unit: ingredientUnitOut(l.Unit), UnitText: l.UnitText,
-				UnitName: l.UnitName, Food: ingredientFoodOut(l.Food), FoodText: l.FoodText, Note: l.Note,
+				UnitName: l.UnitName, UnitPluralName: l.UnitPlural, Food: ingredientFoodOut(l.Food), FoodText: l.FoodText, Note: l.Note,
 			}
 		}
 		return out, nil
