@@ -21,7 +21,8 @@ RUN go vet ./... && go test -short ./...
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build \
     -ldflags "-s -w -X github.com/goatcheese82/mealie/server/internal/version.Version=${VERSION}" \
-    -o /out/mealie ./cmd/mealie
+    -o /out/mealie ./cmd/mealie \
+    && CGO_ENABLED=0 go build -ldflags "-s -w" -o /out/mealie-import ./cmd/mealie-import
 
 # Runtime. vips-tools: vipsthumbnail and vipsheader for recipe images.
 # vips-heif: HEIC and AVIF input. poppler-utils: pdftotext. yt-dlp: video recipes.
@@ -33,6 +34,8 @@ RUN apk add --no-cache ca-certificates wget vips-tools vips-heif poppler-utils \
     && chmod 0755 /usr/local/bin/yt-dlp \
     && mkdir -p /mnt/data && chown 1000:1000 /mnt/data
 COPY --from=build /out/mealie /mealie
+# Copies a Mealie 3.33 backup into this server. See server/README.md.
+COPY --from=build /out/mealie-import /mealie-import
 USER 1000:1000
 ENV PORT=9000 DATA_DIR=/mnt/data VIPS_BLOCK_UNTRUSTED=1
 EXPOSE 9000

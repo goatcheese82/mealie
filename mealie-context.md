@@ -89,6 +89,36 @@ On a new database every page sends you to `/setup`. The form there makes the fir
     docker exec mealie sh -c 'touch /mnt/data/test && rm /mnt/data/test && echo OK || echo FAIL'
     ```
 
+## Import the data of the old Mealie
+
+The image has `/mealie-import`. It copies a backup of Mealie 3.33 into the new database and data folder: users, foods, units, labels, tags and recipes with their images and files. `server/README.md` has the full list and the rules. Do this before anyone makes an account on `/setup`, because the import needs an empty database.
+
+1. **Old Mealie, in the browser:** update it to 3.33, then make a backup under Settings, Backups, and download the zip file.
+2. **[dev]** Copy the zip file to Voltron, for example `scp mealie_backup.zip voltron:/tmp/mealie_backup.zip`.
+3. **[Voltron]** Put it in the container and try the import. A dry run keeps nothing:
+
+    ```bash
+    docker cp /tmp/mealie_backup.zip mealie:/tmp/backup.zip
+    docker exec mealie /mealie-import -dry-run /tmp/backup.zip
+    ```
+
+4. **[Voltron]** Read the warnings. Then run it:
+
+    ```bash
+    docker exec mealie /mealie-import /tmp/backup.zip
+    ```
+
+5. **[Voltron]** Delete the copies. A backup holds the secret keys of the old instance and the password hashes:
+
+    ```bash
+    docker exec mealie rm /tmp/backup.zip
+    rm /tmp/mealie_backup.zip
+    ```
+
+6. Sign in with an email address and password from the old Mealie, and open some recipes.
+
+If the import says that the database is not empty, the database has an account already. To start again, stop the stack in Dockhand, drop and create the `mealie` database on **[Unraid]** (step 2 of the bring-up checklist), delete `/mnt/user/appdata/mealie/data/recipes` on **[Unraid]**, and deploy the stack again. This deletes all data of the new Mealie, so do it only when that data is of no use.
+
 ## Where Mealie differs from the Tapbox defaults
 
 | Tapbox default | Mealie | Why |

@@ -74,6 +74,32 @@ type Querier interface {
 	// Matches an email or a username, without regard to case.
 	GetUserByLogin(ctx context.Context, login string) (User, error)
 	HouseholdLocksRecipeEdits(ctx context.Context, arg HouseholdLocksRecipeEditsParams) (bool, error)
+	ImportCategory(ctx context.Context, arg []ImportCategoryParams) *ImportCategoryBatchResults
+	ImportFood(ctx context.Context, arg []ImportFoodParams) *ImportFoodBatchResults
+	ImportFoodSubstitution(ctx context.Context, arg []ImportFoodSubstitutionParams) *ImportFoodSubstitutionBatchResults
+	ImportGroup(ctx context.Context, arg []ImportGroupParams) *ImportGroupBatchResults
+	ImportHousehold(ctx context.Context, arg []ImportHouseholdParams) *ImportHouseholdBatchResults
+	ImportHouseholdFood(ctx context.Context, arg []ImportHouseholdFoodParams) *ImportHouseholdFoodBatchResults
+	ImportHouseholdTool(ctx context.Context, arg []ImportHouseholdToolParams) *ImportHouseholdToolBatchResults
+	ImportLabel(ctx context.Context, arg []ImportLabelParams) *ImportLabelBatchResults
+	ImportRecipe(ctx context.Context, arg []ImportRecipeParams) *ImportRecipeBatchResults
+	ImportRecipeCategory(ctx context.Context, arg []ImportRecipeCategoryParams) *ImportRecipeCategoryBatchResults
+	// Unlike the API's query, this keeps the time of the last change.
+	ImportRecipeImageVersion(ctx context.Context, arg ImportRecipeImageVersionParams) error
+	ImportRecipeIngredient(ctx context.Context, arg []ImportRecipeIngredientParams) *ImportRecipeIngredientBatchResults
+	ImportRecipeIngredientSubstitution(ctx context.Context, arg []ImportRecipeIngredientSubstitutionParams) *ImportRecipeIngredientSubstitutionBatchResults
+	ImportRecipeInstruction(ctx context.Context, arg []ImportRecipeInstructionParams) *ImportRecipeInstructionBatchResults
+	ImportRecipeInstructionIngredient(ctx context.Context, arg []ImportRecipeInstructionIngredientParams) *ImportRecipeInstructionIngredientBatchResults
+	ImportRecipeNote(ctx context.Context, arg []ImportRecipeNoteParams) *ImportRecipeNoteBatchResults
+	ImportRecipeTag(ctx context.Context, arg []ImportRecipeTagParams) *ImportRecipeTagBatchResults
+	ImportRecipeTool(ctx context.Context, arg []ImportRecipeToolParams) *ImportRecipeToolBatchResults
+	ImportTag(ctx context.Context, arg []ImportTagParams) *ImportTagBatchResults
+	// Queries of mealie-import. They write rows with the ids and the times of
+	// the Mealie backup, so the API's own create queries do not fit.
+	ImportTargetIsEmpty(ctx context.Context) (bool, error)
+	ImportTool(ctx context.Context, arg []ImportToolParams) *ImportToolBatchResults
+	ImportUnit(ctx context.Context, arg []ImportUnitParams) *ImportUnitBatchResults
+	ImportUser(ctx context.Context, arg []ImportUserParams) *ImportUserBatchResults
 	InsertFoodSubstitutions(ctx context.Context, arg InsertFoodSubstitutionsParams) error
 	InsertRecipeCategories(ctx context.Context, arg InsertRecipeCategoriesParams) error
 	InsertRecipeIngredientSubstitutions(ctx context.Context, arg InsertRecipeIngredientSubstitutionsParams) error
