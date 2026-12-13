@@ -23,6 +23,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/mail"
+	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/testdb"
 )
@@ -151,7 +152,7 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 		LockoutDuration: time.Hour, InviteTTL: time.Hour, ResetTTL: time.Hour, AllowSignup: allowSignup,
 	}, log)
 	srv := httptest.NewServer(New(log, api.Deps{
-		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalog.NewService(pool),
+		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalog.NewService(pool), Recipes: recipes.NewService(pool),
 		EmailEnabled: true, Log: log,
 	}, ui))
 	t.Cleanup(srv.Close)
@@ -267,7 +268,7 @@ func TestIdentity(t *testing.T) {
 
 	t.Run("permissions", func(t *testing.T) {
 		ann.want(403, "POST", "/api/v1/households/self/invites", map[string]any{}, nil)
-		ann.want(403, "PUT", "/api/v1/households/self", map[string]any{"name": "Mine", "private": false, "firstDayOfWeek": 0}, nil)
+		ann.want(403, "PUT", "/api/v1/households/self", map[string]any{"name": "Mine", "private": false, "lockRecipeEdits": true, "firstDayOfWeek": 0}, nil)
 		ann.want(403, "POST", "/api/v1/groups/self/households", map[string]string{"name": "Mine"}, nil)
 		ann.want(403, "GET", "/api/v1/admin/users", nil, nil)
 		admin.want(403, "PUT", "/api/v1/households/self/members/"+adminMe.ID+"/permissions", map[string]bool{"manageHousehold": true, "invite": false, "organize": true}, nil)

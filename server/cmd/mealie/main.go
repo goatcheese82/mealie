@@ -21,6 +21,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/mail"
+	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/server"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/version"
@@ -76,7 +77,7 @@ func run() error {
 	go cleanupSessions(ctx, store.New(pool), log)
 
 	deps := api.Deps{
-		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalog.NewService(pool),
+		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalog.NewService(pool), Recipes: recipes.NewService(pool),
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
 	}
 	srv := &http.Server{

@@ -569,6 +569,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recipes
+         * @description Lists the recipes of every household in your group.
+         */
+        get: operations["list-recipes"];
+        put?: never;
+        /**
+         * Create a recipe
+         * @description You own the new recipe, and it belongs to your household. Only name is required.
+         */
+        post: operations["create-recipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/slug/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a recipe by its slug
+         * @description A slug changes when the recipe's name changes. The id does not.
+         */
+        get: operations["get-recipe-by-slug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a recipe */
+        get: operations["get-recipe"];
+        /**
+         * Replace a recipe
+         * @description The owner and admins can always edit. Other members of the group can edit a recipe that is not locked, unless they are in another household and the recipe's household keeps its recipes to itself.
+         */
+        put: operations["update-recipe"];
+        post?: never;
+        /**
+         * Delete a recipe
+         * @description Only the owner and admins can delete a recipe.
+         */
+        delete: operations["delete-recipe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seeds/foods": {
         parameters: {
             query?: never;
@@ -1016,10 +1085,27 @@ export interface components {
              */
             firstDayOfWeek: number;
             id: string;
+            /** @description Members of other households cannot edit the household's recipes */
+            lockRecipeEdits: boolean;
             name: string;
-            /** @description Hide the household's recipes from other households in the group */
+            /** @description No public pages for the household's recipes. Other households in the group can always read them. */
             private: boolean;
             slug: string;
+        };
+        IngredientFoodOut: {
+            id: string;
+            labelId?: string;
+            name: string;
+            pluralName: string;
+        };
+        IngredientUnitOut: {
+            abbreviation: string;
+            fraction: boolean;
+            id: string;
+            name: string;
+            pluralAbbreviation: string;
+            pluralName: string;
+            useAbbreviation: boolean;
         };
         InviteOut: {
             /** Format: date-time */
@@ -1097,6 +1183,19 @@ export interface components {
             /** @description 2 to 64 letters, digits, dots, hyphens or underscores */
             username: string;
         };
+        Nutrition: {
+            calories?: string;
+            carbohydrateContent?: string;
+            cholesterolContent?: string;
+            fatContent?: string;
+            fiberContent?: string;
+            proteinContent?: string;
+            saturatedFatContent?: string;
+            sodiumContent?: string;
+            sugarContent?: string;
+            transFatContent?: string;
+            unsaturatedFatContent?: string;
+        };
         OnHandInputBody: {
             /**
              * Format: uri
@@ -1147,6 +1246,17 @@ export interface components {
              */
             readonly $schema?: string;
             items: components["schemas"]["OrganizerOut"][];
+            /** @description Cursor of the next page. Absent on the last page. */
+            nextCursor?: string;
+        };
+        PageRecipeSummaryOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PageRecipeSummaryOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["RecipeSummaryOut"][];
             /** @description Cursor of the next page. Absent on the last page. */
             nextCursor?: string;
         };
@@ -1205,6 +1315,225 @@ export interface components {
             email: string;
             fullName?: string;
             username: string;
+        };
+        RecipeBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeBody.json
+             */
+            readonly $schema?: string;
+            categoryIds?: string[] | null;
+            description?: string;
+            extras?: {
+                [key: string]: unknown;
+            };
+            ingredients?: components["schemas"]["RecipeIngredientBody"][] | null;
+            instructions?: components["schemas"]["RecipeInstructionBody"][] | null;
+            name: string;
+            notes?: components["schemas"]["RecipeNoteBody"][] | null;
+            nutrition?: components["schemas"]["Nutrition"];
+            /** Format: int32 */
+            performSeconds?: number;
+            performTime?: string;
+            /**
+             * Format: int32
+             * @description Leave out to let the server read prepTime
+             */
+            prepSeconds?: number;
+            /** @description Free text, for example "20 minutes" */
+            prepTime?: string;
+            /** Format: double */
+            servings?: number;
+            /** @description Leave out for the defaults on a new recipe, or to keep the saved settings */
+            settings?: components["schemas"]["RecipeSettings"];
+            sourceUrl?: string;
+            tagIds?: string[] | null;
+            toolIds?: string[] | null;
+            /** Format: int32 */
+            totalSeconds?: number;
+            totalTime?: string;
+            /** Format: double */
+            yieldQuantity?: number;
+            yieldText?: string;
+        };
+        RecipeIngredientBody: {
+            foodId?: string;
+            /** @description Send the id of a saved line to keep it. You can also send a new UUID and name it in a step's ingredientIds: the server keeps the link and gives the line its own id. */
+            id?: string;
+            note?: string;
+            originalText?: string;
+            /** Format: double */
+            quantity?: number;
+            /** @description Another recipe used as this ingredient */
+            recipeId?: string;
+            title?: string;
+            unitId?: string;
+        };
+        RecipeIngredientOut: {
+            food?: components["schemas"]["IngredientFoodOut"];
+            id: string;
+            note: string;
+            /** @description The line before it was split into quantity, unit and food */
+            originalText: string;
+            /** Format: double */
+            quantity?: number;
+            /** @description Another recipe used as this ingredient */
+            recipe?: components["schemas"]["RecipeRefOut"];
+            /** @description A section heading shown above this line */
+            title: string;
+            unit?: components["schemas"]["IngredientUnitOut"];
+        };
+        RecipeInstructionBody: {
+            /** Format: int32 */
+            durationSeconds?: number;
+            /** @description Send the id of a saved step to keep it */
+            id?: string;
+            /** @description Ids from this request's ingredients */
+            ingredientIds?: string[] | null;
+            summary?: string;
+            text?: string;
+            title?: string;
+        };
+        RecipeInstructionOut: {
+            /** Format: int32 */
+            durationSeconds?: number;
+            id: string;
+            /** @description The ingredients this step uses */
+            ingredientIds: string[];
+            summary: string;
+            /** @description Markdown */
+            text: string;
+            /** @description A section heading shown above this step */
+            title: string;
+        };
+        RecipeNoteBody: {
+            text?: string;
+            title?: string;
+        };
+        RecipeNoteOut: {
+            id: string;
+            /** @description Markdown */
+            text: string;
+            title: string;
+        };
+        RecipeOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeOut.json
+             */
+            readonly $schema?: string;
+            /** @description True when you can delete this recipe */
+            canDelete: boolean;
+            /** @description True when you can edit this recipe */
+            canEdit: boolean;
+            categories: components["schemas"]["OrganizerOut"][];
+            /** Format: date-time */
+            createdAt: string;
+            description: string;
+            /** @description Free-form data for integrations */
+            extras: {
+                [key: string]: unknown;
+            };
+            householdId: string;
+            id: string;
+            ingredients: components["schemas"]["RecipeIngredientOut"][];
+            instructions: components["schemas"]["RecipeInstructionOut"][];
+            name: string;
+            notes: components["schemas"]["RecipeNoteOut"][];
+            nutrition: components["schemas"]["Nutrition"];
+            /** @description Absent when the owner's account is deleted */
+            ownerId?: string;
+            /** Format: int32 */
+            performSeconds?: number;
+            performTime: string;
+            /**
+             * Format: int32
+             * @description The time in seconds, when it is known
+             */
+            prepSeconds?: number;
+            /** @description The time as the cook wrote it */
+            prepTime: string;
+            /**
+             * Format: double
+             * @description 0 when not set
+             */
+            servings: number;
+            settings: components["schemas"]["RecipeSettings"];
+            slug: string;
+            sourceUrl: string;
+            tags: components["schemas"]["OrganizerOut"][];
+            tools: components["schemas"]["OrganizerOut"][];
+            /** Format: int32 */
+            totalSeconds?: number;
+            totalTime: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: double
+             * @description The 24 of "24 cookies". 0 when not set.
+             */
+            yieldQuantity: number;
+            /** @description The "cookies" of "24 cookies" */
+            yieldText: string;
+        };
+        RecipeRefOut: {
+            id: string;
+            name: string;
+            slug: string;
+        };
+        RecipeSettings: {
+            disableComments: boolean;
+            landscapeView: boolean;
+            /** @description Only the owner and admins can edit. Only they can change this setting. */
+            locked: boolean;
+            /** @description People outside the group can view the recipe, when the household allows public pages */
+            public: boolean;
+            showAssets: boolean;
+            showNutrition: boolean;
+        };
+        RecipeSummaryOut: {
+            categories: components["schemas"]["OrganizerOut"][];
+            /** Format: date-time */
+            createdAt: string;
+            description: string;
+            householdId: string;
+            id: string;
+            name: string;
+            /** @description Absent when the owner's account is deleted */
+            ownerId?: string;
+            /** Format: int32 */
+            performSeconds?: number;
+            performTime: string;
+            /**
+             * Format: int32
+             * @description The time in seconds, when it is known
+             */
+            prepSeconds?: number;
+            /** @description The time as the cook wrote it */
+            prepTime: string;
+            /**
+             * Format: double
+             * @description 0 when not set
+             */
+            servings: number;
+            slug: string;
+            sourceUrl: string;
+            tags: components["schemas"]["OrganizerOut"][];
+            tools: components["schemas"]["OrganizerOut"][];
+            /** Format: int32 */
+            totalSeconds?: number;
+            totalTime: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: double
+             * @description The 24 of "24 cookies". 0 when not set.
+             */
+            yieldQuantity: number;
+            /** @description The "cookies" of "24 cookies" */
+            yieldText: string;
         };
         Ref: {
             id: string;
@@ -1397,6 +1726,7 @@ export interface components {
             readonly $schema?: string;
             /** Format: int64 */
             firstDayOfWeek: number;
+            lockRecipeEdits: boolean;
             name: string;
             private: boolean;
         };
@@ -3811,6 +4141,371 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-recipes": {
+        parameters: {
+            query?: {
+                /** @description Search text. Every word must be in the name, the description or the ingredients. */
+                q?: string;
+                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
+                filter?: string;
+                /** @description Default: relevance when there is search text, name otherwise */
+                sort?: "relevance" | "name" | "createdAt" | "updatedAt" | "random";
+                /** @description Not used by relevance and random */
+                order?: "asc" | "desc";
+                /** @description Makes a random order repeatable. The cursor remembers it for the next pages. */
+                seed?: string;
+                /** @description Page size */
+                limit?: number;
+                /** @description nextCursor of the previous page. Send the same sort and order with it. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageRecipeSummaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-recipe-by-slug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
