@@ -14,11 +14,18 @@
 	import type { Option, RecipeSummary } from '#lib/recipes/draft.js';
 	import {
 		filterExpression,
+		idsParam,
+		ORGANIZER_PARAMS,
 		SORTS,
 		sortParams,
 		type SortChoice
 	} from '#lib/recipes/list-filter.js';
-	import { searchCategories, searchTags } from '#lib/recipes/lookups.js';
+	import {
+		organizersByID,
+		searchCategories,
+		searchTags,
+		searchTools
+	} from '#lib/recipes/lookups.js';
 	import RecipeCard from '#lib/recipes/RecipeCard.svelte';
 
 	type Household = components['schemas']['HouseholdOut'];
@@ -32,12 +39,23 @@
 		random: m.recipes_sort_random
 	};
 
-	// The search text and the sort are in the address, so that Back returns to the same list.
+	// The search text, the sort, the tags, the categories and the tools are in the
+	// address, so that Back returns to the same list and a link can open a list.
 	const start = page.url.searchParams;
+	const startIds = {
+		tags: idsParam(start, ORGANIZER_PARAMS.tags),
+		categories: idsParam(start, ORGANIZER_PARAMS.categories),
+		tools: idsParam(start, ORGANIZER_PARAMS.tools)
+	};
 	const startSort = start.get('sort') ?? '';
 	let sort = $state<string>((SORTS as readonly string[]).includes(startSort) ? startSort : '');
 	let tags = $state<Option[]>([]);
 	let categories = $state<Option[]>([]);
+	let tools = $state<Option[]>([]);
+	// The address has ids only. The list waits for their names.
+	let ready = $state(
+		startIds.tags.length + startIds.categories.length + startIds.tools.length === 0
+	);
 	let maxMinutes = $state('0');
 	let householdId = $state('');
 	let households = $state<Household[]>([]);
@@ -57,6 +75,7 @@
 					filter: filterExpression({
 						tagIds: tags.map((t) => t.id),
 						categoryIds: categories.map((c) => c.id),
+						toolIds: tools.map((t) => t.id),
 						maxMinutes: Number(maxMinutes),
 						householdId
 					})
@@ -71,6 +90,7 @@
 		list.q.trim() !== '' ||
 			tags.length > 0 ||
 			categories.length > 0 ||
+			tools.length > 0 ||
 			maxMinutes !== '0' ||
 			householdId !== ''
 	);
@@ -79,19 +99,40 @@
 		void api.GET('/api/v1/groups/self/households').then((r) => (households = r.data ?? []));
 	});
 
-	// Reloads at the start and whenever a filter or the sort changes.
 	$effect(() => {
-		void [sort, tags, categories, maxMinutes, householdId];
-		void list.reload();
+		if (ready) return;
+		void Promise.all([
+			organizersByID('tags', startIds.tags),
+			organizersByID('categories', startIds.categories),
+			organizersByID('tools', startIds.tools)
+		]).then((found) => {
+			[tags, categories, tools] = found;
+			ready = true;
+		});
 	});
 
-	// Puts the search text and the sort in the address after a pause in typing.
+	// Reloads at the start and whenever a filter or the sort changes.
 	$effect(() => {
+		void [sort, tags, categories, tools, maxMinutes, householdId];
+		if (ready) void list.reload();
+	});
+
+	// Puts the search text, the sort and the picked tags, categories and tools in
+	// the address after a pause in typing.
+	$effect(() => {
+		if (!ready) return;
 		const url = new URL(page.url.href);
 		const set = (key: string, value: string) =>
 			value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
+		const setAll = (key: string, picked: Option[]) => {
+			url.searchParams.delete(key);
+			for (const o of picked) url.searchParams.append(key, o.id);
+		};
 		set('q', list.q.trim());
 		set('sort', sort);
+		setAll(ORGANIZER_PARAMS.tags, tags);
+		setAll(ORGANIZER_PARAMS.categories, categories);
+		setAll(ORGANIZER_PARAMS.tools, tools);
 		if (url.href === page.url.href) return;
 		const timer = setTimeout(() => {
 			// Same page, new query: there is no route to resolve.
@@ -106,6 +147,9 @@
 
 <div class="flex flex-wrap items-center gap-3">
 	<h1 class="mr-auto text-3xl font-semibold tracking-tight">{m.nav_recipes()}</h1>
+	<a href={resolve('/(app)/recipes/finder')} class={buttonVariants({ variant: 'outline' })}>
+		{m.finder_title()}
+	</a>
 	<a href={resolve('/(app)/recipes/new')} class={buttonVariants()}>{m.recipes_new()}</a>
 </div>
 
@@ -134,6 +178,7 @@
 	</Select>
 	<MultiPicker label={m.data_tags()} bind:values={tags} search={searchTags} />
 	<MultiPicker label={m.data_categories()} bind:values={categories} search={searchCategories} />
+	<MultiPicker label={m.data_tools()} bind:values={tools} search={searchTools} />
 	{#if households.length > 1}
 		<Select label={m.nav_household()} bind:value={householdId}>
 			<option value="">{m.recipes_all_households()}</option>
@@ -146,6 +191,8 @@
 
 {#if list.failed}
 	<Alert tone="error">{m.error_generic()}</Alert>
+{:else if !ready}
+	<!-- The names of the picked tags, categories and tools are loading. -->
 {:else if list.items.length === 0 && !list.loading}
 	<p class="text-muted-foreground">{filtered ? m.data_no_matches() : m.recipes_empty()}</p>
 {:else}

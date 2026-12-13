@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Clock from '@lucide/svelte/icons/clock';
 	import Utensils from '@lucide/svelte/icons/utensils';
@@ -7,8 +8,14 @@
 	import { timeText } from './duration.js';
 	import { markdownText } from './markdown.js';
 
-	type Props = { recipe: RecipeSummary };
-	let { recipe }: Props = $props();
+	type Props = {
+		recipe: RecipeSummary;
+		/** The level of the heading with the recipe's name. */
+		heading?: 'h2' | 'h3';
+		/** More lines below the description. */
+		children?: Snippet;
+	};
+	let { recipe, heading = 'h2', children }: Props = $props();
 	const time = $derived(timeText(recipe.totalTime, recipe.totalSeconds, getLocale()));
 </script>
 
@@ -30,7 +37,7 @@
 		</div>
 	{/if}
 	<div class="flex flex-1 flex-col gap-2 p-4">
-		<h2 class="font-semibold">
+		<svelte:element this={heading} class="font-semibold">
 			<!-- The link covers the card, so the whole card is one target. -->
 			<a
 				href={resolve('/(app)/recipe/[slug]', { slug: recipe.slug })}
@@ -38,10 +45,11 @@
 			>
 				{recipe.name}
 			</a>
-		</h2>
+		</svelte:element>
 		{#if recipe.description}
 			<p class="line-clamp-3 text-sm text-muted-foreground">{markdownText(recipe.description)}</p>
 		{/if}
+		{@render children?.()}
 		<div class="mt-auto flex flex-wrap items-center gap-1.5 pt-1 text-xs">
 			{#if time}
 				<span class="mr-1 flex items-center gap-1 text-muted-foreground">

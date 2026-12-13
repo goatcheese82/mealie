@@ -633,6 +633,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find recipes for what you have
+         * @description Finds recipes of your group that you can make with the foods and the tools that you have.
+         *
+         *     **Foods.** Send the foods that you have in foodIds. With includeFoodsOnHand, the foods that your household has on hand count too. A recipe is in the answer when it uses one or more of the foods in foodIds, and it needs at most maxMissingFoods foods that you do not have. A request without foodIds and without toolIds uses the foods on hand as foodIds.
+         *
+         *     **Substitutions.** With includeSubstitutions, a food that you do not have is not missing when you have one of its substitutes. A substitution of the ingredient line in the recipe comes before a substitution of the food.
+         *
+         *     **Tools.** With toolIds, a recipe can need at most maxMissingTools tools that are not in toolIds. With includeToolsOnHand, the tools of your household count too. A request without toolIds does not look at tools.
+         *
+         *     The order is: fewest missing tools, fewest missing foods, most foods of foodIds used, name. An ingredient line without a food is not counted.
+         */
+        get: operations["suggest-recipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/{id}": {
         parameters: {
             query?: never;
@@ -1179,6 +1207,11 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        FoodRefOut: {
+            id: string;
+            name: string;
+            pluralName: string;
+        };
         ForgotInputBody: {
             /**
              * Format: uri
@@ -1692,6 +1725,25 @@ export interface components {
             showAssets: boolean;
             showNutrition: boolean;
         };
+        RecipeSuggestionOut: {
+            /** @description Foods of the recipe that you do not have and cannot substitute */
+            missingFoods: components["schemas"]["FoodRefOut"][];
+            /** @description Tools of the recipe that you do not have. Empty when the request has no toolIds. */
+            missingTools: components["schemas"]["OrganizerRefOut"][];
+            recipe: components["schemas"]["RecipeSummaryOut"];
+            /** @description Foods of the recipe that you do not have, each with a substitute that you have */
+            substitutedFoods: components["schemas"]["SubstitutedFoodOut"][];
+        };
+        RecipeSuggestionsOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeSuggestionsOut.json
+             */
+            readonly $schema?: string;
+            /** @description The best fit first */
+            items: components["schemas"]["RecipeSuggestionOut"][];
+        };
         RecipeSummaryOut: {
             categories: components["schemas"]["OrganizerRefOut"][];
             /** Format: date-time */
@@ -1856,6 +1908,12 @@ export interface components {
             id: string;
             name: string;
             pluralName: string;
+        };
+        SubstitutedFoodOut: {
+            /** @description The food of the recipe */
+            food: components["schemas"]["FoodRefOut"];
+            /** @description The food to use instead */
+            substitute: components["schemas"]["FoodRefOut"];
         };
         SubstitutionBody: {
             /** @description The food to use instead */
@@ -4625,6 +4683,68 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "suggest-recipes": {
+        parameters: {
+            query?: {
+                /** @description Foods that you have. Repeat the parameter for each food. */
+                foodIds?: string[] | null;
+                /** @description Tools that you have. Repeat the parameter for each tool. */
+                toolIds?: string[] | null;
+                /** @description Count the foods that your household has on hand */
+                includeFoodsOnHand?: boolean;
+                /** @description Count the tools that your household has */
+                includeToolsOnHand?: boolean;
+                includeSubstitutions?: boolean;
+                maxMissingFoods?: number;
+                maxMissingTools?: number;
+                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
+                filter?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeSuggestionsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

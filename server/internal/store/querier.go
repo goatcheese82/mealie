@@ -115,7 +115,11 @@ type Querier interface {
 	// The substitutions of several foods, with the name of each substitute.
 	ListFoodSubstitutions(ctx context.Context, foodIds []uuid.UUID) ([]ListFoodSubstitutionsRow, error)
 	ListFoods(ctx context.Context, arg ListFoodsParams) ([]ListFoodsRow, error)
+	// The foods that the household has on hand.
+	ListHouseholdFoodIDs(ctx context.Context, arg ListHouseholdFoodIDsParams) ([]uuid.UUID, error)
 	ListHouseholdMembers(ctx context.Context, arg ListHouseholdMembersParams) ([]User, error)
+	// The tools that the household has.
+	ListHouseholdToolIDs(ctx context.Context, arg ListHouseholdToolIDsParams) ([]uuid.UUID, error)
 	ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)

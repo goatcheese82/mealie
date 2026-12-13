@@ -411,6 +411,66 @@ func (q *Queries) InsertRecipeTools(ctx context.Context, arg InsertRecipeToolsPa
 	return err
 }
 
+const listHouseholdFoodIDs = `-- name: ListHouseholdFoodIDs :many
+SELECT food_id FROM household_foods WHERE household_id = $1 AND group_id = $2
+`
+
+type ListHouseholdFoodIDsParams struct {
+	HouseholdID uuid.UUID
+	GroupID     uuid.UUID
+}
+
+// The foods that the household has on hand.
+func (q *Queries) ListHouseholdFoodIDs(ctx context.Context, arg ListHouseholdFoodIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listHouseholdFoodIDs, arg.HouseholdID, arg.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var food_id uuid.UUID
+		if err := rows.Scan(&food_id); err != nil {
+			return nil, err
+		}
+		items = append(items, food_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHouseholdToolIDs = `-- name: ListHouseholdToolIDs :many
+SELECT tool_id FROM household_tools WHERE household_id = $1 AND group_id = $2
+`
+
+type ListHouseholdToolIDsParams struct {
+	HouseholdID uuid.UUID
+	GroupID     uuid.UUID
+}
+
+// The tools that the household has.
+func (q *Queries) ListHouseholdToolIDs(ctx context.Context, arg ListHouseholdToolIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listHouseholdToolIDs, arg.HouseholdID, arg.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var tool_id uuid.UUID
+		if err := rows.Scan(&tool_id); err != nil {
+			return nil, err
+		}
+		items = append(items, tool_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecipeCategories = `-- name: ListRecipeCategories :many
 SELECT x.recipe_id, t.id, t.name, t.slug
 FROM recipe_categories x JOIN categories t ON t.id = x.category_id

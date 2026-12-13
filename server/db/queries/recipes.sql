@@ -174,3 +174,11 @@ SELECT EXISTS (SELECT 1 FROM reach WHERE reach.id = @target::uuid)::bool;
 
 -- name: ListRecipesByIDs :many
 SELECT * FROM recipes WHERE group_id = @group_id AND id = ANY(@ids::uuid[]);
+
+-- name: ListHouseholdFoodIDs :many
+-- The foods that the household has on hand.
+SELECT food_id FROM household_foods WHERE household_id = $1 AND group_id = $2;
+
+-- name: ListHouseholdToolIDs :many
+-- The tools that the household has.
+SELECT tool_id FROM household_tools WHERE household_id = $1 AND group_id = $2;
