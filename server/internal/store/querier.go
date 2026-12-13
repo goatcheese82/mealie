@@ -11,6 +11,9 @@ import (
 )
 
 type Querier interface {
+	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
+	CountTagRecipes(ctx context.Context, tagID uuid.UUID) (int64, error)
+	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (CreateAPITokenRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
@@ -30,6 +33,7 @@ type Querier interface {
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteFood(ctx context.Context, arg DeleteFoodParams) (int64, error)
+	DeleteFoodSubstitutions(ctx context.Context, arg DeleteFoodSubstitutionsParams) error
 	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
 	DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error)
 	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
@@ -39,6 +43,8 @@ type Querier interface {
 	DeleteRecipeNotes(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeTags(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeTools(ctx context.Context, recipeID uuid.UUID) error
+	// After a merge, a line can name its own food as a substitute. Those rows go.
+	DeleteSelfRecipeSubstitutions(ctx context.Context, groupID uuid.UUID) error
 	DeleteSession(ctx context.Context, tokenHash []byte) error
 	DeleteTag(ctx context.Context, arg DeleteTagParams) (int64, error)
 	DeleteTool(ctx context.Context, arg DeleteToolParams) (int64, error)
@@ -64,7 +70,9 @@ type Querier interface {
 	// Matches an email or a username, without regard to case.
 	GetUserByLogin(ctx context.Context, login string) (User, error)
 	HouseholdLocksRecipeEdits(ctx context.Context, arg HouseholdLocksRecipeEditsParams) (bool, error)
+	InsertFoodSubstitutions(ctx context.Context, arg InsertFoodSubstitutionsParams) error
 	InsertRecipeCategories(ctx context.Context, arg InsertRecipeCategoriesParams) error
+	InsertRecipeIngredientSubstitutions(ctx context.Context, arg InsertRecipeIngredientSubstitutionsParams) error
 	InsertRecipeIngredients(ctx context.Context, arg InsertRecipeIngredientsParams) error
 	InsertRecipeInstructionLinks(ctx context.Context, rows []byte) error
 	InsertRecipeInstructions(ctx context.Context, arg InsertRecipeInstructionsParams) error
@@ -74,6 +82,8 @@ type Querier interface {
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ListAPITokensRow, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
+	// The substitutions of several foods, with the name of each substitute.
+	ListFoodSubstitutions(ctx context.Context, foodIds []uuid.UUID) ([]ListFoodSubstitutionsRow, error)
 	ListFoods(ctx context.Context, arg ListFoodsParams) ([]ListFoodsRow, error)
 	ListHouseholdMembers(ctx context.Context, arg ListHouseholdMembersParams) ([]User, error)
 	ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error)
@@ -81,6 +91,7 @@ type Querier interface {
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
 	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
 	ListRecipeIngredientIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)
+	ListRecipeIngredientSubstitutions(ctx context.Context, recipeID uuid.UUID) ([]ListRecipeIngredientSubstitutionsRow, error)
 	ListRecipeIngredients(ctx context.Context, recipeID uuid.UUID) ([]ListRecipeIngredientsRow, error)
 	ListRecipeInstructionIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)
 	ListRecipeInstructionLinks(ctx context.Context, recipeID uuid.UUID) ([]RecipeInstructionIngredient, error)
@@ -100,6 +111,18 @@ type Querier interface {
 	LockRecipeForUpdate(ctx context.Context, arg LockRecipeForUpdateParams) (Recipe, error)
 	// Serializes first-run setup within a transaction.
 	LockSetup(ctx context.Context) error
+	MergeFoodIngredients(ctx context.Context, arg MergeFoodIngredientsParams) error
+	MergeFoodOnHand(ctx context.Context, arg MergeFoodOnHandParams) error
+	// Points the substitutions of recipe lines at the target. It leaves a row
+	// when the line already uses the target, or already names it as a substitute.
+	MergeFoodRecipeSubstitutions(ctx context.Context, arg MergeFoodRecipeSubstitutionsParams) error
+	// Points "X can be replaced by from" at the target, with the same exceptions.
+	MergeFoodSubstitutionsIn(ctx context.Context, arg MergeFoodSubstitutionsInParams) error
+	// Moves "from can be replaced by X" to the target. It leaves the rows
+	// that would say "the target replaces itself" or repeat a row of the
+	// target. Those go when the merged food is deleted.
+	MergeFoodSubstitutionsOut(ctx context.Context, arg MergeFoodSubstitutionsOutParams) error
+	MergeUnitIngredients(ctx context.Context, arg MergeUnitIngredientsParams) error
 	// True when a chain of sub-recipe links leads from one of @starts to @target.
 	RecipeReaches(ctx context.Context, arg RecipeReachesParams) (bool, error)
 	// Counts a failed login and locks the account when it reaches max_attempts.
@@ -110,10 +133,12 @@ type Querier interface {
 	SeedLabels(ctx context.Context, arg SeedLabelsParams) (int64, error)
 	// rows is a JSON array of objects. A standard_quantity of 0 means none.
 	SeedUnits(ctx context.Context, arg SeedUnitsParams) (int64, error)
+	SetFoodAliases(ctx context.Context, arg SetFoodAliasesParams) error
 	SetFoodOnHand(ctx context.Context, arg SetFoodOnHandParams) error
 	SetMemberPermissions(ctx context.Context, arg SetMemberPermissionsParams) (User, error)
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
+	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	UnsetFoodOnHand(ctx context.Context, arg UnsetFoodOnHandParams) error

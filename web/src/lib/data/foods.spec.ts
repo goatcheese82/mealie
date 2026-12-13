@@ -16,6 +16,10 @@ describe('foodBody', () => {
 			aliases: ['moo juice', 'whole milk'],
 			extras: { barcode: '123' },
 			onHand: true,
+			substitutions: [
+				{ food: { id: 'f2', name: 'oat milk', pluralName: '' }, note: 'same amount' },
+				{ note: 'water and butter' }
+			],
 			updatedAt: ''
 		};
 		expect(foodBody(foodDraft(food), food.extras)).toEqual({
@@ -24,7 +28,8 @@ describe('foodBody', () => {
 			description: '',
 			labelId: 'l1',
 			aliases: ['moo juice', 'whole milk'],
-			extras: { barcode: '123' }
+			extras: { barcode: '123' },
+			substitutions: [{ foodId: 'f2', note: 'same amount' }, { note: 'water and butter' }]
 		});
 	});
 });

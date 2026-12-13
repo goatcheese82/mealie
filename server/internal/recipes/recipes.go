@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/slug"
 	"github.com/goatcheese82/mealie/server/internal/store"
 )
@@ -99,6 +100,8 @@ type Food struct {
 	Name       string
 	PluralName string
 	LabelID    *uuid.UUID
+	// Substitutions are the ones the food has in every recipe.
+	Substitutions []catalog.Substitution
 }
 
 // Ingredient is one line of a recipe's ingredient list.
@@ -112,6 +115,8 @@ type Ingredient struct {
 	OriginalText string
 	// Recipe is another recipe used as this ingredient.
 	Recipe *Ref
+	// Substitutions are the ones that hold in this recipe only.
+	Substitutions []catalog.Substitution
 }
 
 // Instruction is one step of a recipe.
@@ -169,6 +174,8 @@ type IngredientInput struct {
 	Note               string
 	OriginalText       string
 	ReferencedRecipeID *uuid.UUID
+	// Substitutions replaces the substitutions of the line.
+	Substitutions []catalog.SubstitutionInput
 }
 
 // InstructionInput is a step to save.
@@ -522,8 +529,15 @@ func (s *Service) replaceParts(ctx context.Context, q *store.Queries, r store.Re
 	// sent maps the id the caller gave to the id the ingredient is saved with.
 	sent := map[uuid.UUID]uuid.UUID{}
 	ingredients := make([]ingredientRow, 0, len(in.Ingredients))
+	substitutions := []map[string]any{}
 	for i, ing := range in.Ingredients {
 		id := keep(ing.ID)
+		for _, sub := range ing.Substitutions {
+			if sub.FoodID != nil && ing.FoodID != nil && *sub.FoodID == *ing.FoodID {
+				return invalid("Ingredient %d names its own food as a substitute.", i+1)
+			}
+		}
+		substitutions = append(substitutions, catalog.SubstitutionRows(ing.Substitutions, map[string]any{"ingredient_id": id})...)
 		if ing.ID != nil {
 			if _, dup := sent[*ing.ID]; !dup {
 				sent[*ing.ID] = id
@@ -587,6 +601,11 @@ func (s *Service) replaceParts(ctx context.Context, q *store.Queries, r store.Re
 	}
 	if err := insert(ingredients, len(ingredients), func(raw []byte) error {
 		return q.InsertRecipeIngredients(ctx, store.InsertRecipeIngredientsParams{RecipeID: r.ID, GroupID: r.GroupID, Rows: raw})
+	}); err != nil {
+		return err
+	}
+	if err := insert(substitutions, len(substitutions), func(raw []byte) error {
+		return q.InsertRecipeIngredientSubstitutions(ctx, store.InsertRecipeIngredientSubstitutionsParams{GroupID: r.GroupID, Rows: raw})
 	}); err != nil {
 		return err
 	}
@@ -660,8 +679,31 @@ func (s *Service) load(ctx context.Context, q *store.Queries, a Actor, r store.R
 	if err != nil {
 		return Recipe{}, err
 	}
+	lineSubs := map[uuid.UUID][]catalog.Substitution{}
+	subRows, err := q.ListRecipeIngredientSubstitutions(ctx, r.ID)
+	if err != nil {
+		return Recipe{}, err
+	}
+	for _, row := range subRows {
+		lineSubs[row.IngredientID] = append(lineSubs[row.IngredientID], catalog.Substitution{
+			FoodID: row.SubstituteFoodID, FoodName: val(row.SubstituteName), FoodPluralName: val(row.SubstitutePluralName), Note: row.Note,
+		})
+	}
+	var foodIDs []uuid.UUID
 	for _, row := range ingredients {
-		ing := Ingredient{ID: row.ID, Title: row.Title, Quantity: row.Quantity, Note: row.Note, OriginalText: row.OriginalText}
+		if row.FoodID != nil {
+			foodIDs = append(foodIDs, *row.FoodID)
+		}
+	}
+	foodSubs, err := catalog.FoodSubstitutions(ctx, q, foodIDs)
+	if err != nil {
+		return Recipe{}, err
+	}
+	for _, row := range ingredients {
+		ing := Ingredient{
+			ID: row.ID, Title: row.Title, Quantity: row.Quantity, Note: row.Note, OriginalText: row.OriginalText,
+			Substitutions: lineSubs[row.ID],
+		}
 		if row.UnitID != nil && row.UnitName != nil {
 			ing.Unit = &Unit{
 				ID: *row.UnitID, Name: *row.UnitName, PluralName: val(row.UnitPluralName),
@@ -670,7 +712,10 @@ func (s *Service) load(ctx context.Context, q *store.Queries, a Actor, r store.R
 			}
 		}
 		if row.FoodID != nil && row.FoodName != nil {
-			ing.Food = &Food{ID: *row.FoodID, Name: *row.FoodName, PluralName: val(row.FoodPluralName), LabelID: row.FoodLabelID}
+			ing.Food = &Food{
+				ID: *row.FoodID, Name: *row.FoodName, PluralName: val(row.FoodPluralName), LabelID: row.FoodLabelID,
+				Substitutions: foodSubs[*row.FoodID],
+			}
 		}
 		if row.ReferencedRecipeID != nil && row.ReferencedName != nil {
 			ing.Recipe = &Ref{ID: *row.ReferencedRecipeID, Name: *row.ReferencedName, Slug: val(row.ReferencedSlug)}

@@ -4,7 +4,14 @@ import type { PageResult } from './paged-list.svelte.js';
 export type OrganizerKind = 'tags' | 'categories' | 'tools';
 
 /** A tag, category or tool. Only tools have onHand. */
-export type Organizer = { id: string; name: string; slug: string; onHand?: boolean };
+export type Organizer = {
+	id: string;
+	name: string;
+	slug: string;
+	/** The number of recipes that use it. */
+	recipeCount: number;
+	onHand?: boolean;
+};
 
 type Result = { ok: true } | { ok: false; error: unknown };
 

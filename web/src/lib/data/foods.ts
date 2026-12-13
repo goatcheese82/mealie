@@ -1,5 +1,6 @@
 import type { components } from '#lib/api/schema.js';
 import { splitList } from './permissions.js';
+import { substitutionBodies, substitutionDrafts, type SubstitutionDraft } from './substitutions.js';
 
 export type Food = components['schemas']['FoodOut'];
 export type Label = components['schemas']['LabelOut'];
@@ -11,10 +12,18 @@ export type FoodDraft = {
 	description: string;
 	labelId: string;
 	aliases: string;
+	substitutions: SubstitutionDraft[];
 };
 
 export function blankFood(): FoodDraft {
-	return { name: '', pluralName: '', description: '', labelId: '', aliases: '' };
+	return {
+		name: '',
+		pluralName: '',
+		description: '',
+		labelId: '',
+		aliases: '',
+		substitutions: []
+	};
 }
 
 export function foodDraft(f: Food): FoodDraft {
@@ -23,7 +32,8 @@ export function foodDraft(f: Food): FoodDraft {
 		pluralName: f.pluralName,
 		description: f.description,
 		labelId: f.labelId ?? '',
-		aliases: f.aliases.join(', ')
+		aliases: f.aliases.join(', '),
+		substitutions: substitutionDrafts(f.substitutions)
 	};
 }
 
@@ -41,6 +51,7 @@ export function foodBody(
 		description: d.description,
 		aliases: splitList(d.aliases),
 		extras,
+		substitutions: substitutionBodies(d.substitutions),
 		...(d.labelId ? { labelId: d.labelId } : {})
 	};
 }

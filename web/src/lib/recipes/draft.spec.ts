@@ -55,11 +55,19 @@ const saved: Recipe = {
 				useAbbreviation: false,
 				fraction: true
 			},
-			food: { id: 'f1', name: 'flour', pluralName: '' },
+			food: {
+				id: 'f1',
+				name: 'flour',
+				pluralName: '',
+				substitutions: [{ note: 'any plain flour' }]
+			},
 			note: 'sifted',
-			originalText: '1/2 cup flour, sifted'
+			originalText: '1/2 cup flour, sifted',
+			substitutions: [
+				{ food: { id: 'f2', name: 'rice flour', pluralName: '' }, note: 'for gluten-free' }
+			]
 		},
-		{ id: 'i2', title: '', note: 'salt', originalText: '' }
+		{ id: 'i2', title: '', note: 'salt', originalText: '', substitutions: [] }
 	],
 	instructions: [{ id: 's1', title: '', summary: '', text: 'Stir.', ingredientIds: ['i1', 'i2'] }],
 	notes: [{ id: 'n1', title: 'Tip', text: 'Freezes well.' }],
@@ -92,7 +100,9 @@ describe('recipeDraft and recipeBody', () => {
 				foodId: 'f1',
 				note: 'sifted',
 				originalText: '1/2 cup flour, sifted',
-				recipeId: undefined
+				recipeId: undefined,
+				// The food's own substitutions are not sent with the line.
+				substitutions: [{ foodId: 'f2', note: 'for gluten-free' }]
 			},
 			{
 				id: 'i2',
@@ -102,7 +112,8 @@ describe('recipeDraft and recipeBody', () => {
 				foodId: undefined,
 				note: 'salt',
 				originalText: '',
-				recipeId: undefined
+				recipeId: undefined,
+				substitutions: []
 			}
 		]);
 		expect(body.instructions?.[0]).toMatchObject({ id: 's1', ingredientIds: ['i1', 'i2'] });

@@ -11,6 +11,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { NUTRIENTS } from '#lib/recipes/draft.js';
 	import { timeText } from '#lib/recipes/duration.js';
+	import { lineSubstitutions, substitutionList } from '#lib/data/substitutions.js';
 	import { ingredientParts, ingredientText } from '#lib/recipes/ingredient-text.js';
 	import Markdown from '#lib/recipes/Markdown.svelte';
 	import { nutrientLabel } from '#lib/recipes/nutrition.js';
@@ -188,6 +189,7 @@
 			<ul class="grid gap-2">
 				{#each recipe.ingredients as ing (ing.id)}
 					{@const p = ingredientParts(ing, scale)}
+					{@const subs = lineSubstitutions(ing.substitutions, ing.food?.substitutions)}
 					{#if ing.title}
 						<li class="mt-2 text-sm font-semibold first:mt-0">{ing.title}</li>
 					{/if}
@@ -221,6 +223,11 @@
 								{/if}
 								{#if p.note}
 									<span class={cn(p.name && 'text-muted-foreground')}>{p.note}</span>
+								{/if}
+								{#if subs.length > 0}
+									<span class="block text-sm text-muted-foreground">
+										{m.substitution_list({ list: substitutionList(subs) })}
+									</span>
 								{/if}
 							</span>
 						</label>

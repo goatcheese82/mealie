@@ -290,6 +290,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/foods/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a food into another food
+         * @description Needs the organize permission. Recipe lines, on-hand marks and substitutions move to the food that stays. The names of the merged food become aliases of the food that stays. Then the merged food is deleted. You cannot undo a merge.
+         */
+        post: operations["merge-food"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/foods/{id}/on-hand": {
         parameters: {
             query?: never;
@@ -853,6 +873,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/units/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a unit into another unit
+         * @description Needs the organize permission. Recipe lines move to the unit that stays. The names and abbreviations of the merged unit become aliases of the unit that stays. Then the merged unit is deleted. You cannot undo a merge.
+         */
+        post: operations["merge-unit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1023,6 +1063,8 @@ export interface components {
             labelId?: string;
             name: string;
             pluralName?: string;
+            /** @description What can be used in place of this food, in every recipe. A food named twice is saved one time. */
+            substitutions?: components["schemas"]["SubstitutionBody"][] | null;
         };
         FoodOut: {
             /**
@@ -1044,6 +1086,8 @@ export interface components {
             /** @description True when your household has this food */
             onHand: boolean;
             pluralName: string;
+            /** @description What can be used in place of this food, in every recipe */
+            substitutions: components["schemas"]["SubstitutionOut"][];
             /** Format: date-time */
             updatedAt: string;
         };
@@ -1097,6 +1141,8 @@ export interface components {
             labelId?: string;
             name: string;
             pluralName: string;
+            /** @description What can be used in place of this food in every recipe. Change them on the food. */
+            substitutions: components["schemas"]["SubstitutionOut"][];
         };
         IngredientUnitOut: {
             abbreviation: string;
@@ -1166,6 +1212,16 @@ export interface components {
             manageHousehold: boolean;
             organize: boolean;
         };
+        MergeInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/MergeInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The item that stays */
+            intoId: string;
+        };
         NameBody: {
             /**
              * Format: uri
@@ -1212,6 +1268,16 @@ export interface components {
              * @example https://example.com/api/schemas/OrganizerOut.json
              */
             readonly $schema?: string;
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Recipes in the group that use it
+             */
+            recipeCount: number;
+            slug: string;
+        };
+        OrganizerRefOut: {
             id: string;
             name: string;
             slug: string;
@@ -1367,6 +1433,8 @@ export interface components {
             quantity?: number;
             /** @description Another recipe used as this ingredient */
             recipeId?: string;
+            /** @description What can be used in place of this ingredient in this recipe only. A food named twice is saved one time. */
+            substitutions?: components["schemas"]["SubstitutionBody"][] | null;
             title?: string;
             unitId?: string;
         };
@@ -1380,6 +1448,8 @@ export interface components {
             quantity?: number;
             /** @description Another recipe used as this ingredient */
             recipe?: components["schemas"]["RecipeRefOut"];
+            /** @description What can be used in place of this ingredient in this recipe only */
+            substitutions: components["schemas"]["SubstitutionOut"][];
             /** @description A section heading shown above this line */
             title: string;
             unit?: components["schemas"]["IngredientUnitOut"];
@@ -1428,7 +1498,7 @@ export interface components {
             canDelete: boolean;
             /** @description True when you can edit this recipe */
             canEdit: boolean;
-            categories: components["schemas"]["OrganizerOut"][];
+            categories: components["schemas"]["OrganizerRefOut"][];
             /** Format: date-time */
             createdAt: string;
             description: string;
@@ -1463,8 +1533,8 @@ export interface components {
             settings: components["schemas"]["RecipeSettings"];
             slug: string;
             sourceUrl: string;
-            tags: components["schemas"]["OrganizerOut"][];
-            tools: components["schemas"]["OrganizerOut"][];
+            tags: components["schemas"]["OrganizerRefOut"][];
+            tools: components["schemas"]["OrganizerRefOut"][];
             /** Format: int32 */
             totalSeconds?: number;
             totalTime: string;
@@ -1494,7 +1564,7 @@ export interface components {
             showNutrition: boolean;
         };
         RecipeSummaryOut: {
-            categories: components["schemas"]["OrganizerOut"][];
+            categories: components["schemas"]["OrganizerRefOut"][];
             /** Format: date-time */
             createdAt: string;
             description: string;
@@ -1520,8 +1590,8 @@ export interface components {
             servings: number;
             slug: string;
             sourceUrl: string;
-            tags: components["schemas"]["OrganizerOut"][];
-            tools: components["schemas"]["OrganizerOut"][];
+            tags: components["schemas"]["OrganizerRefOut"][];
+            tools: components["schemas"]["OrganizerRefOut"][];
             /** Format: int32 */
             totalSeconds?: number;
             totalTime: string;
@@ -1651,6 +1721,23 @@ export interface components {
             /** @description True until the first admin exists */
             setupNeeded: boolean;
         };
+        SubstituteFoodOut: {
+            id: string;
+            name: string;
+            pluralName: string;
+        };
+        SubstitutionBody: {
+            /** @description The food to use instead */
+            foodId?: string;
+            /** @description How to substitute, for example an amount */
+            note?: string;
+        };
+        SubstitutionOut: {
+            /** @description The food to use instead. Absent when the substitution is only a note. */
+            food?: components["schemas"]["SubstituteFoodOut"];
+            /** @description How to substitute, for example an amount */
+            note: string;
+        };
         ToolOut: {
             /**
              * Format: uri
@@ -1662,6 +1749,11 @@ export interface components {
             name: string;
             /** @description True when your household has this tool */
             onHand: boolean;
+            /**
+             * Format: int64
+             * @description Recipes in the group that use it
+             */
+            recipeCount: number;
             slug: string;
         };
         UnitBody: {
@@ -2880,6 +2972,87 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "merge-food": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item that goes away */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodOut"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -5737,6 +5910,87 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "merge-unit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item that goes away */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitOut"];
+                };
             };
             /** @description Unauthorized */
             401: {

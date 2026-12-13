@@ -255,5 +255,33 @@
 	"nutrient_carbohydrates": "Carbohydrates",
 	"nutrient_fiber": "Fiber",
 	"nutrient_sugar": "Sugar",
-	"nutrient_protein": "Protein"
+	"nutrient_protein": "Protein",
+	"data_recipe_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} recipe",
+				"countPlural=other": "{count} recipes"
+			}
+		}
+	],
+	"data_merge": "Merge",
+	"data_merge_named": "Merge {name} into another one",
+	"merge_into": "Merge {name} into",
+	"merge_food_explain": "Recipes that use {name} will use the food you choose. The names of {name} become other names of that food. Then {name} is deleted. You cannot undo a merge.",
+	"merge_unit_explain": "Recipes that use {name} will use the unit you choose. The names of {name} become other names of that unit. Then {name} is deleted. You cannot undo a merge.",
+	"merge_submit": "Merge",
+	"merge_submit_named": "Merge into {into}",
+	"substitutions": "Substitutions",
+	"substitutions_food_hint": "What you can use in place of this food, in every recipe.",
+	"substitutions_line_hint": "What you can use in place of this ingredient, in this recipe only.",
+	"substitution_n": "Substitution {n}",
+	"substitution_food": "Food to use instead",
+	"substitution_note": "Note",
+	"substitution_note_placeholder": "For example: use half the amount",
+	"substitution_add": "Add a substitution",
+	"substitution_remove": "Remove substitution {n}",
+	"substitution_list": "Or use: {list}",
+	"substitution_from_food": "In every recipe, {food} can also be: {list}"
 }
