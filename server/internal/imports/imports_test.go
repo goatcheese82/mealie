@@ -1,9 +1,11 @@
 package imports
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -77,5 +79,17 @@ func TestSummaryFinished(t *testing.T) {
 	}
 	if !(Summary{Total: 3, Done: 1, Failed: 2}).Finished() {
 		t.Error("a batch without an address that waits is not finished")
+	}
+}
+
+func TestQuietLogger(t *testing.T) {
+	var buf bytes.Buffer
+	log := slog.New(quiet{slog.NewTextHandler(&buf, nil)}).With("part", "river").WithGroup("g")
+	log.Info("job counts")
+	log.Warn("slow job")
+	log.Error("job failed")
+	out := buf.String()
+	if strings.Contains(out, "job counts") || !strings.Contains(out, "slow job") || !strings.Contains(out, "job failed") {
+		t.Fatalf("log: %s", out)
 	}
 }

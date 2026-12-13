@@ -135,6 +135,18 @@ type Service struct {
 	closeOne sync.Once
 }
 
+// quiet drops the records below a warning. River writes its job counts
+// every few seconds while it works, which fills the log of the server.
+type quiet struct{ slog.Handler }
+
+func (q quiet) Enabled(ctx context.Context, level slog.Level) bool {
+	return level >= slog.LevelWarn && q.Handler.Enabled(ctx, level)
+}
+
+func (q quiet) WithAttrs(attrs []slog.Attr) slog.Handler { return quiet{q.Handler.WithAttrs(attrs)} }
+
+func (q quiet) WithGroup(name string) slog.Handler { return quiet{q.Handler.WithGroup(name)} }
+
 // New returns a Service. Call Start to run the workers.
 func New(pool *pgxpool.Pool, importer Importer, log *slog.Logger) (*Service, error) {
 	s := &Service{
@@ -146,7 +158,7 @@ func New(pool *pgxpool.Pool, importer Importer, log *slog.Logger) (*Service, err
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Queues:  map[string]river.QueueConfig{queue: {MaxWorkers: workers}},
 		Workers: registry,
-		Logger:  log,
+		Logger:  slog.New(quiet{log.Handler()}),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("imports: river client: %w", err)

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TEXT_BYTES, parseImportChoices, startURL, tooBig } from './import.js';
+import {
+	MAX_TEXT_BYTES,
+	bulkLines,
+	parseBatchEvent,
+	parseImportChoices,
+	retryText,
+	settled,
+	startURL,
+	tooBig,
+	type ImportBatch,
+	type ImportItem
+} from './import.js';
 
 describe('parseImportChoices', () => {
 	it('is off for nothing and for text that is not from this page', () => {
@@ -41,5 +52,72 @@ describe('tooBig', () => {
 		// "é" is two bytes.
 		expect(tooBig('é'.repeat(MAX_TEXT_BYTES / 2))).toBe(false);
 		expect(tooBig('é'.repeat(MAX_TEXT_BYTES / 2 + 1))).toBe(true);
+	});
+});
+
+function item(url: string, status: ImportItem['status'], error?: ImportItem['error']): ImportItem {
+	return { id: url, url, status, error, warnings: [] };
+}
+
+describe('bulkLines', () => {
+	it('gives the lines that have text', () => {
+		expect(bulkLines(' https://a.example/1 \r\n\n\thttps://b.example/2\n   \n')).toEqual([
+			'https://a.example/1',
+			'https://b.example/2'
+		]);
+		expect(bulkLines('')).toEqual([]);
+		expect(bulkLines(' \n ')).toEqual([]);
+	});
+});
+
+describe('settled', () => {
+	it('adds the saved and the failed addresses', () => {
+		expect(settled({ done: 3, failed: 2 })).toBe(5);
+		expect(settled({ done: 0, failed: 0 })).toBe(0);
+	});
+});
+
+describe('retryText', () => {
+	it('has the failed addresses, without the lines that are not an address', () => {
+		const items = [
+			item('https://a.example/1', 'done'),
+			item('https://b.example/2', 'failed', 'fetch_failed'),
+			item('soup', 'failed', 'bad_url'),
+			item('https://c.example/3', 'pending'),
+			item('https://d.example/4', 'failed', 'no_recipe')
+		];
+		expect(retryText({ items })).toBe('https://b.example/2\nhttps://d.example/4');
+		expect(retryText({ items: [] })).toBe('');
+	});
+});
+
+describe('parseBatchEvent', () => {
+	it('reads a batch', () => {
+		const batch: ImportBatch = {
+			id: 'b1',
+			createdAt: '2026-01-01T00:00:00Z',
+			total: 1,
+			done: 1,
+			failed: 0,
+			finished: true,
+			importTags: false,
+			importCategories: false,
+			items: [item('https://a.example/1', 'done')]
+		};
+		expect(parseBatchEvent(JSON.stringify(batch))).toEqual(batch);
+	});
+	it('refuses data that is not a batch', () => {
+		for (const data of [
+			undefined,
+			7,
+			'',
+			'{nope',
+			'null',
+			'[]',
+			'{"id":1,"items":[]}',
+			'{"id":"b"}'
+		]) {
+			expect(parseBatchEvent(data)).toBeUndefined();
+		}
 	});
 });
