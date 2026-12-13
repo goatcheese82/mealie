@@ -26,25 +26,34 @@ npm run dev
 
 ## Configuration
 
-| Variable                     | Default                                                            | Use                                                             |
-| ---------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `PORT`                       | `9000`                                                             | Port the HTTP server listens on                                 |
-| `BASE_URL`                   | `http://localhost:9000`                                            | Public URL of the instance                                      |
-| `DATABASE_URL`               | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string                                    |
-| `DATA_DIR`                   | `./data` (`/mnt/data` in the image)                                | Folder for images, assets and backups                           |
-| `LOG_LEVEL`                  | `info`                                                             | `debug`, `info`, `warn` or `error`                              |
-| `LOG_FORMAT`                 | `text`                                                             | `text` or `json`                                                |
-| `ALLOW_SIGNUP`               | `false`                                                            | Let people sign up without an invite. Each one gets a new group |
-| `SESSION_DAYS`               | `30`                                                               | Days a browser session lasts after its last use                 |
-| `MAX_LOGIN_ATTEMPTS`         | `5`                                                                | Failed logins that lock an account                              |
-| `LOCKOUT_HOURS`              | `24`                                                               | Hours an account stays locked                                   |
-| `SMTP_HOST`                  | empty                                                              | SMTP server. Empty turns email off                              |
-| `SMTP_PORT`                  | `587`                                                              | SMTP port                                                       |
-| `SMTP_USER`, `SMTP_PASSWORD` | empty                                                              | SMTP login                                                      |
-| `SMTP_FROM`                  | `mealie@localhost`                                                 | Sender address                                                  |
-| `SMTP_SECURITY`              | `starttls`                                                         | `starttls`, `tls` or `none`                                     |
-| `HTTP_ALLOW_HOSTS`           | empty                                                              | Private hosts that a recipe import can read. See below          |
-| `HTTP_DENY_HOSTS`            | empty                                                              | Hosts that a recipe import must never read                      |
+| Variable                                | Default                                                            | Use                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `PORT`                                  | `9000`                                                             | Port the HTTP server listens on                                                                    |
+| `BASE_URL`                              | `http://localhost:9000`                                            | Public URL of the instance                                                                         |
+| `DATABASE_URL`                          | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string                                                                       |
+| `DATA_DIR`                              | `./data` (`/mnt/data` in the image)                                | Folder for images, assets and backups                                                              |
+| `LOG_LEVEL`                             | `info`                                                             | `debug`, `info`, `warn` or `error`                                                                 |
+| `LOG_FORMAT`                            | `text`                                                             | `text` or `json`                                                                                   |
+| `ALLOW_SIGNUP`                          | `false`                                                            | Let people sign up without an invite. Each one gets a new group                                    |
+| `SESSION_DAYS`                          | `30`                                                               | Days a browser session lasts after its last use                                                    |
+| `MAX_LOGIN_ATTEMPTS`                    | `5`                                                                | Failed logins that lock an account                                                                 |
+| `LOCKOUT_HOURS`                         | `24`                                                               | Hours an account stays locked                                                                      |
+| `SMTP_HOST`                             | empty                                                              | SMTP server. Empty turns email off                                                                 |
+| `SMTP_PORT`                             | `587`                                                              | SMTP port                                                                                          |
+| `SMTP_USER`, `SMTP_PASSWORD`            | empty                                                              | SMTP login                                                                                         |
+| `SMTP_FROM`                             | `mealie@localhost`                                                 | Sender address                                                                                     |
+| `SMTP_SECURITY`                         | `starttls`                                                         | `starttls`, `tls` or `none`                                                                        |
+| `HTTP_ALLOW_HOSTS`                      | empty                                                              | Private hosts that a recipe import can read. See below                                             |
+| `HTTP_DENY_HOSTS`                       | empty                                                              | Hosts that a recipe import must never read                                                         |
+| `AI_MODEL`                              | empty                                                              | Model that makes a recipe from text. Empty turns the AI imports off. See “Import with an AI model” |
+| `AI_BASE_URL`                           | `https://api.openai.com/v1`                                        | Address of an API that works as the OpenAI chat completions API does                               |
+| `AI_API_KEY`                            | empty                                                              | Key for that API. A secret                                                                         |
+| `AI_IMAGE_MODEL`                        | empty                                                              | Model that reads photos. Empty turns the import of photos off                                      |
+| `AI_AUDIO_MODEL`                        | empty                                                              | Model that writes down speech, for a video without subtitles                                       |
+| `AI_IMAGE_BASE_URL`, `AI_IMAGE_API_KEY` | as the text model                                                  | Use them when the image model is at another provider                                               |
+| `AI_AUDIO_BASE_URL`, `AI_AUDIO_API_KEY` | as the text model                                                  | Use them when the audio model is at another provider                                               |
+| `AI_TIMEOUT_SECONDS`                    | `300`                                                              | Longest time for one request to a model                                                            |
+| `YTDLP_COOKIES_FILE`                    | empty                                                              | Cookie file for `yt-dlp`, for video sites that want a sign-in                                      |
 
 ## Auth
 
@@ -135,7 +144,7 @@ The server gets a page with Go's HTTP client. A site that examines the TLS hands
 
 ### Import from several addresses
 
-`POST /api/v1/recipes/import/batches` takes `urls`, a list of 1 to 200 lines, and the same `importTags` and `importCategories`. It answers 202 with a batch. The server then imports the addresses in the background, two at a time, with the rights of the person who started the batch. A line without a web address becomes an item that failed, so one bad line does not stop the others. The same address two times in a list is imported one time.
+`POST /api/v1/recipes/import/batches` takes `urls`, a list of 1 to 200 lines, and the same `importTags` and `importCategories`. With `useAI` or `source: "videos"` a language model helps: see “Import with an AI model”. It answers 202 with a batch. The server then imports the addresses in the background, two at a time, with the rights of the person who started the batch. A line without a web address becomes an item that failed, so one bad line does not stop the others. The same address two times in a list is imported one time.
 
 - `GET /api/v1/recipes/import/batches` lists the last 20 batches of your household.
 - `GET /api/v1/recipes/import/batches/{id}` gives a batch with its items. Each item has a `status` (`pending`, `running`, `done`, `failed`), and then the recipe and the warnings, or an `error` code and, when the site answered with an error, its `httpStatus`.
@@ -170,11 +179,55 @@ Errors: 413 for an archive over 256 MiB, a document over 4 MiB, a picture over 2
 
 `internal/zipsafe` opens every zip file that comes from a person. It examines the number of entries before it reads them, and it stops an entry that gives more data than its limit.
 
+### Import with an AI model
+
+A language model can make a recipe from a source that has no recipe data: photos of a cookbook page, a document, a video, or a web page with only prose. This is off until `AI_MODEL` is set. The server speaks the OpenAI chat completions API, so each provider or local server that has this API works. `GET /api/v1/recipes/import/options` tells which of these imports the server can do: the import page shows only those.
+
+| Import                         | Needs                                          | Request                                                       |
+| ------------------------------ | ---------------------------------------------- | ------------------------------------------------------------- |
+| A page without recipe data     | `AI_MODEL`                                     | `POST /api/v1/recipes/import/batches` with `useAI: true`      |
+| A document                     | `AI_MODEL`                                     | `POST /api/v1/recipes/import/uploads`, one file               |
+| Photos of one recipe           | `AI_MODEL` and `AI_IMAGE_MODEL`, libvips tools | `POST /api/v1/recipes/import/uploads`, 1 to 10 pictures       |
+| A video                        | `AI_MODEL`, `yt-dlp`                           | `POST /api/v1/recipes/import/batches` with `source: "videos"` |
+| A video without subtitles      | also `AI_AUDIO_MODEL`                          | the same                                                      |
+| Ingredient lines in the editor | `AI_MODEL`                                     | `POST /api/v1/ingredients/parse` with `reader: "ai"`          |
+
+Each import runs in the background as an item of a batch, so the operations and the events of “Import from several addresses” apply. An item has a `kind` (`url`, `video`, `images`, `document`) and, for uploads, the names of its `files`. The answer of a model can take a minute or more, and one item gets 25 minutes at most.
+
+- **Pages.** With `useAI`, a page that has recipe data is imported as before, and the model is not asked. For a page without recipe data, the model reads the text of the page. The recipe keeps the name, the description and the picture that the page gives.
+- **Documents.** `internal/doctext` gives the text, and the model makes the recipe from the first 60 000 characters. For a PDF that has only pictures of pages, the image model reads the first 5 pages. A document can be 50 MiB.
+- **Photos.** The server makes each photo smaller (2048 pixels on the longer side), turns it upright and removes its metadata, which can contain a location. The image model writes down the text of all photos, and the text model makes the recipe. A photo can be 20 MiB. The photos do not become the picture of the recipe.
+- **Videos.** `yt-dlp` gets the title, the description and the subtitles (also the automatic ones). When there are no subtitles and an audio model is set, the server gets the sound of the video and the audio model writes down the speech. The image has no ffmpeg, so the sound file is as the site gives it, and it can be 25 MiB. A video can be 2 hours long. The picture of the video becomes the picture of the recipe.
+
+The uploaded files wait in `DATA_DIR/imports` and are deleted when the item ends, also when it fails or the batch is deleted.
+
+A recipe that a model made has the warning `made_by_ai`. A model can change a quantity or leave out a step, so compare the recipe with the source.
+
+Error codes of an item, in addition to the codes of an import from the web:
+
+| Code              | Meaning                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `ai_off`          | The server has no model for this import                                                  |
+| `ai_failed`       | The provider did not answer, or answered with an error (`httpStatus` has the status)     |
+| `ai_rate_limited` | The provider answered 429. The server tries 3 times with a pause before this code        |
+| `ai_bad_answer`   | The answer was cut off, refused, or not the JSON that the server asked for               |
+| `bad_file`        | The file is not a document or a picture that the server can read                         |
+| `tool_missing`    | `yt-dlp`, the libvips tools or the poppler tools are not installed                       |
+| `video_failed`    | `yt-dlp` could not get the video                                                         |
+| `video_too_long`  | The video is longer than 2 hours, or it is a live stream                                 |
+| `video_no_text`   | The video has no subtitles, no speech that the server could get, and no long description |
+
+What goes to the provider: the text of the page or the document, the photos, the sound of a video, or the ingredient lines. Nothing else of the recipe collection goes there. The answer of the provider to a failed request is in the log of the server, not in the API.
+
+The server asks for a JSON schema answer (`response_format` with `json_schema`). When a provider refuses that with status 400 or 422, the server puts the schema into the prompt and asks again. The prompts are in `internal/ai/prompts`.
+
+The address of a video is examined with the rules of `internal/safehttp` before `yt-dlp` gets it. This check does not see a redirect of the video site, so keep the server on a network where that is acceptable, or leave `yt-dlp` out to turn videos off.
+
 ### Text from documents
 
-`internal/doctext` gives the text of a document: PDF, DOCX, ODT, RTF, HTML, Markdown and plain text. No operation uses it yet. The operations that make a recipe from a document with an AI provider will use it.
+`internal/doctext` gives the text of a document: PDF, DOCX, ODT, RTF, HTML, Markdown and plain text. The import of a document with an AI model uses it.
 
-- PDF needs the `pdftotext` program (`poppler-utils`, which the runtime image has). The reader gives the first 200 pages and stops after 60 seconds. A PDF that has only pictures of pages has no text, and the reader says so.
+- PDF needs the `pdftotext` program (`poppler-utils`, which the runtime image has). The reader gives the first 200 pages and stops after 60 seconds. A PDF that has only pictures of pages has no text, and the reader says so. `pdftoppm` from the same package then makes pictures of the pages for the image model.
 - DOCX, ODT and RTF are read in Go. Tables become lines, and footnotes, comments and deleted text are left out.
 - A file can be 50 MiB. The text that comes back is 1 MiB at most.
 
@@ -196,7 +249,9 @@ The recipe fields are in the description of the `filter` parameter in the API do
 
 `POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
 
-The reader is in `internal/ingredient`. It works with rules, not with a language model:
+With `reader: "ai"`, a language model splits each line, and the server then finds the unit and the food of the group with the same rules. This needs `AI_MODEL`, and the editor then shows the button **Read with AI**. Without a model the answer is 409.
+
+The default reader is in `internal/ingredient`. It works with rules, not with a language model:
 
 - **Quantity.** Whole and decimal numbers (`1.5`, `1,5`), fractions (`1/2`, `½`, `1 1/2`, `1½`), the English words for one to twelve, `a`, `an` and `half`. For a range (`2-3`, `2 to 3`) the quantity is the smaller number and the range goes to the note.
 - **Unit.** A word is a unit when it is a name, a plural name, an abbreviation or an alias of a unit of the group, or a spelling of a common English unit (`tbsp`, `lbs`, `fl oz`). The units of the group come first. A unit that the group does not have is in `unitText`, with a name for it in `unitName`, and `unit` is absent.
@@ -245,35 +300,38 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 
 ## Layout
 
-| Path                    | Contents                                                              |
-| ----------------------- | --------------------------------------------------------------------- |
-| `cmd/mealie`            | Server entry point                                                    |
-| `cmd/mealie-import`     | Copies a Mealie 3.33 backup into this server                          |
-| `cmd/openapi`           | Writes the OpenAPI spec to stdout                                     |
-| `db/migrations`         | goose SQL migrations, applied at startup                              |
-| `db/queries`            | SQL queries for sqlc                                                  |
-| `internal/api`          | API operations (Huma)                                                 |
-| `internal/server`       | Router and middleware (standard library ServeMux)                     |
-| `internal/auth`         | Passwords, sessions, API tokens, invites and resets                   |
-| `internal/mail`         | SMTP sender                                                           |
-| `internal/slug`         | URL slugs for group and household names                               |
-| `internal/catalog`      | Tags, categories, tools, labels, units and foods                      |
-| `internal/ingredient`   | Reads ingredient lines into quantity, unit, food and note             |
-| `internal/seed`         | Starter foods, labels and units in 42 languages (Mealie's seed files) |
-| `internal/recipes`      | Recipes: content, permissions, search, sort and paging                |
-| `internal/media`        | Recipe images (libvips tools) and attached files on disk              |
-| `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON            |
-| `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public      |
-| `internal/imports`      | Imports a list of addresses in the background (River workers)         |
-| `internal/recipezip`    | Recipe files: the export format, its reader and the Mealie 3 reader   |
-| `internal/zipsafe`      | Opens zip files from people with limits on entries and sizes          |
-| `internal/doctext`      | Gives the text of PDF, DOCX, ODT, RTF and HTML documents              |
-| `internal/mealieimport` | Reads a Mealie 3.33 backup for `cmd/mealie-import`                    |
-| `internal/filter`       | The filter language of list endpoints                                 |
-| `internal/store`        | Code that sqlc generates. Do not edit                                 |
-| `internal/database`     | Connection pool and migrations, including River's tables              |
-| `internal/web`          | Serves the embedded UI build                                          |
-| `internal/testdb`       | Starts PostgreSQL in a container for tests                            |
+| Path                    | Contents                                                               |
+| ----------------------- | ---------------------------------------------------------------------- |
+| `cmd/mealie`            | Server entry point                                                     |
+| `cmd/mealie-import`     | Copies a Mealie 3.33 backup into this server                           |
+| `cmd/openapi`           | Writes the OpenAPI spec to stdout                                      |
+| `db/migrations`         | goose SQL migrations, applied at startup                               |
+| `db/queries`            | SQL queries for sqlc                                                   |
+| `internal/api`          | API operations (Huma)                                                  |
+| `internal/server`       | Router and middleware (standard library ServeMux)                      |
+| `internal/auth`         | Passwords, sessions, API tokens, invites and resets                    |
+| `internal/mail`         | SMTP sender                                                            |
+| `internal/slug`         | URL slugs for group and household names                                |
+| `internal/catalog`      | Tags, categories, tools, labels, units and foods                       |
+| `internal/ingredient`   | Reads ingredient lines into quantity, unit, food and note              |
+| `internal/seed`         | Starter foods, labels and units in 42 languages (Mealie's seed files)  |
+| `internal/recipes`      | Recipes: content, permissions, search, sort and paging                 |
+| `internal/media`        | Recipe images (libvips tools) and attached files on disk               |
+| `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON             |
+| `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public       |
+| `internal/imports`      | Imports addresses and uploaded files in the background (River workers) |
+| `internal/recipezip`    | Recipe files: the export format, its reader and the Mealie 3 reader    |
+| `internal/zipsafe`      | Opens zip files from people with limits on entries and sizes           |
+| `internal/doctext`      | Gives the text of PDF, DOCX, ODT, RTF and HTML documents               |
+| `internal/ai`           | Client for an OpenAI-compatible API: recipes, photos, speech           |
+| `internal/aiimport`     | Makes a recipe from photos, a document, a video or a page with a model |
+| `internal/video`        | Gets the text and the sound of a video with yt-dlp                     |
+| `internal/mealieimport` | Reads a Mealie 3.33 backup for `cmd/mealie-import`                     |
+| `internal/filter`       | The filter language of list endpoints                                  |
+| `internal/store`        | Code that sqlc generates. Do not edit                                  |
+| `internal/database`     | Connection pool and migrations, including River's tables               |
+| `internal/web`          | Serves the embedded UI build                                           |
+| `internal/testdb`       | Starts PostgreSQL in a container for tests                             |
 
 ## Generated code
 

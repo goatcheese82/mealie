@@ -27,6 +27,19 @@ services:
       SMTP_SECURITY: "${SMTP_SECURITY:-starttls}"
       HTTP_ALLOW_HOSTS: "${HTTP_ALLOW_HOSTS:-}"
       HTTP_DENY_HOSTS: "${HTTP_DENY_HOSTS:-}"
+      # AI imports. They are off while AI_MODEL is empty. The key is a secret:
+      # set it only in Dockhand's env editor.
+      AI_BASE_URL: "${AI_BASE_URL:-https://api.openai.com/v1}"
+      AI_API_KEY: "${AI_API_KEY:-}"
+      AI_MODEL: "${AI_MODEL:-}"
+      AI_IMAGE_MODEL: "${AI_IMAGE_MODEL:-}"
+      AI_AUDIO_MODEL: "${AI_AUDIO_MODEL:-}"
+      AI_IMAGE_BASE_URL: "${AI_IMAGE_BASE_URL:-}"
+      AI_IMAGE_API_KEY: "${AI_IMAGE_API_KEY:-}"
+      AI_AUDIO_BASE_URL: "${AI_AUDIO_BASE_URL:-}"
+      AI_AUDIO_API_KEY: "${AI_AUDIO_API_KEY:-}"
+      AI_TIMEOUT_SECONDS: "${AI_TIMEOUT_SECONDS:-300}"
+      YTDLP_COOKIES_FILE: "${YTDLP_COOKIES_FILE:-}"
     volumes:
       - /mnt/tower/appdata/mealie/data:/mnt/data
     healthcheck:
