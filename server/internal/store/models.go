@@ -19,6 +19,28 @@ type ApiToken struct {
 	CreatedAt  time.Time
 }
 
+type Category struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	Name      string
+	Slug      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Food struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	Name        string
+	PluralName  string
+	Description string
+	LabelID     *uuid.UUID
+	Aliases     []string
+	Extras      []byte
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Group struct {
 	ID        uuid.UUID
 	Name      string
@@ -36,6 +58,18 @@ type Household struct {
 	FirstDayOfWeek int16
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+type HouseholdFood struct {
+	HouseholdID uuid.UUID
+	FoodID      uuid.UUID
+	GroupID     uuid.UUID
+}
+
+type HouseholdTool struct {
+	HouseholdID uuid.UUID
+	ToolID      uuid.UUID
+	GroupID     uuid.UUID
 }
 
 type Instance struct {
@@ -56,6 +90,15 @@ type Invite struct {
 	CreatedAt   time.Time
 }
 
+type Label struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	Name      string
+	Color     string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type PasswordReset struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
@@ -73,6 +116,41 @@ type Session struct {
 	LastSeenAt time.Time
 	UserAgent  string
 	CreatedAt  time.Time
+}
+
+type Tag struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	Name      string
+	Slug      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Tool struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	Name      string
+	Slug      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Unit struct {
+	ID                 uuid.UUID
+	GroupID            uuid.UUID
+	Name               string
+	PluralName         string
+	Description        string
+	Abbreviation       string
+	PluralAbbreviation string
+	UseAbbreviation    bool
+	Fraction           bool
+	Aliases            []string
+	StandardQuantity   *float64
+	StandardUnit       *string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 type User struct {

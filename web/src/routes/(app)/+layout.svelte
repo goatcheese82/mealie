@@ -13,10 +13,16 @@
 
 	const links = [
 		{ href: resolve('/(app)'), label: m.nav_home },
+		{ href: resolve('/(app)/data'), label: m.nav_data },
 		{ href: resolve('/(app)/household'), label: m.nav_household },
 		{ href: resolve('/(app)/profile'), label: m.nav_profile },
 		{ href: resolve('/(app)/profile/tokens'), label: m.nav_tokens }
 	];
+
+	// A link is current on its own page. Data is also current on its sub-pages.
+	const dataHref = resolve('/(app)/data');
+	const isCurrent = (href: string) =>
+		page.url.pathname === href || (href === dataHref && page.url.pathname.startsWith(href + '/'));
 
 	async function signOut() {
 		await api.POST('/api/v1/auth/logout');
@@ -32,10 +38,10 @@
 			{#each links as link (link.href)}
 				<a
 					href={link.href}
-					aria-current={page.url.pathname === link.href ? 'page' : undefined}
+					aria-current={isCurrent(link.href) ? 'page' : undefined}
 					class={cn(
 						'rounded-md px-3 py-1.5 text-sm hover:bg-accent',
-						page.url.pathname === link.href && 'bg-accent font-medium'
+						isCurrent(link.href) && 'bg-accent font-medium'
 					)}
 				>
 					{link.label()}

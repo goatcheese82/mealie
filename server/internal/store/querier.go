@@ -13,44 +13,85 @@ import (
 type Querier interface {
 	CountUsers(ctx context.Context) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (CreateAPITokenRow, error)
+	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
+	CreateFood(ctx context.Context, arg CreateFoodParams) (Food, error)
 	CreateGroup(ctx context.Context, arg CreateGroupParams) (Group, error)
 	CreateHousehold(ctx context.Context, arg CreateHouseholdParams) (Household, error)
 	CreateInvite(ctx context.Context, arg CreateInviteParams) (CreateInviteRow, error)
+	CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
+	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
+	CreateTool(ctx context.Context, arg CreateToolParams) (Tool, error)
+	CreateUnit(ctx context.Context, arg CreateUnitParams) (Unit, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteAPIToken(ctx context.Context, arg DeleteAPITokenParams) (int64, error)
+	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
+	DeleteFood(ctx context.Context, arg DeleteFoodParams) (int64, error)
 	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
+	DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error)
 	DeleteSession(ctx context.Context, tokenHash []byte) error
+	DeleteTag(ctx context.Context, arg DeleteTagParams) (int64, error)
+	DeleteTool(ctx context.Context, arg DeleteToolParams) (int64, error)
+	DeleteUnit(ctx context.Context, arg DeleteUnitParams) (int64, error)
 	DeleteUserSessions(ctx context.Context, userID uuid.UUID) error
 	DeleteUserSessionsExcept(ctx context.Context, arg DeleteUserSessionsExceptParams) error
 	EnsureInstance(ctx context.Context) (EnsureInstanceRow, error)
 	GetAPITokenUser(ctx context.Context, tokenHash []byte) (GetAPITokenUserRow, error)
+	GetCategory(ctx context.Context, arg GetCategoryParams) (Category, error)
+	GetFood(ctx context.Context, arg GetFoodParams) (GetFoodRow, error)
 	GetGroup(ctx context.Context, id uuid.UUID) (Group, error)
 	GetHousehold(ctx context.Context, arg GetHouseholdParams) (Household, error)
+	GetLabel(ctx context.Context, arg GetLabelParams) (Label, error)
 	// Returns the user behind a live session.
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
+	GetTag(ctx context.Context, arg GetTagParams) (Tag, error)
+	GetTool(ctx context.Context, arg GetToolParams) (GetToolRow, error)
+	GetUnit(ctx context.Context, arg GetUnitParams) (Unit, error)
 	GetUser(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	// Matches an email or a username, without regard to case.
 	GetUserByLogin(ctx context.Context, login string) (User, error)
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ListAPITokensRow, error)
+	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
+	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
+	ListFoods(ctx context.Context, arg ListFoodsParams) ([]ListFoodsRow, error)
 	ListHouseholdMembers(ctx context.Context, arg ListHouseholdMembersParams) ([]User, error)
 	ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
+	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
+	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
+	ListTags(ctx context.Context, arg ListTagsParams) ([]ListTagsRow, error)
+	ListTools(ctx context.Context, arg ListToolsParams) ([]ListToolsRow, error)
+	ListUnits(ctx context.Context, arg ListUnitsParams) ([]ListUnitsRow, error)
 	ListUsers(ctx context.Context) ([]User, error)
 	// Serializes first-run setup within a transaction.
 	LockSetup(ctx context.Context) error
 	// Counts a failed login and locks the account when it reaches max_attempts.
 	RecordFailedLogin(ctx context.Context, arg RecordFailedLoginParams) (RecordFailedLoginRow, error)
 	ResetFailedLogins(ctx context.Context, id uuid.UUID) error
+	// rows is a JSON array of {name, plural_name, label_name}.
+	SeedFoods(ctx context.Context, arg SeedFoodsParams) (int64, error)
+	SeedLabels(ctx context.Context, arg SeedLabelsParams) (int64, error)
+	// rows is a JSON array of objects. A standard_quantity of 0 means none.
+	SeedUnits(ctx context.Context, arg SeedUnitsParams) (int64, error)
+	SetFoodOnHand(ctx context.Context, arg SetFoodOnHandParams) error
 	SetMemberPermissions(ctx context.Context, arg SetMemberPermissionsParams) (User, error)
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
+	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
+	UnsetFoodOnHand(ctx context.Context, arg UnsetFoodOnHandParams) error
+	UnsetToolOnHand(ctx context.Context, arg UnsetToolOnHandParams) error
+	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
+	UpdateFood(ctx context.Context, arg UpdateFoodParams) (Food, error)
 	UpdateHousehold(ctx context.Context, arg UpdateHouseholdParams) (Household, error)
+	UpdateLabel(ctx context.Context, arg UpdateLabelParams) (Label, error)
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
+	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
+	UpdateTool(ctx context.Context, arg UpdateToolParams) (Tool, error)
+	UpdateUnit(ctx context.Context, arg UpdateUnitParams) (Unit, error)
 	// Takes one use from a live invite. No row means the invite is used up, expired or unknown.
 	UseInvite(ctx context.Context, tokenHash []byte) (UseInviteRow, error)
 	UsePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
