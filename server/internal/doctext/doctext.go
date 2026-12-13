@@ -71,12 +71,14 @@ func Supported(fileName string) bool {
 // Reader gets the text of documents.
 type Reader struct {
 	pdftotext string
+	pdftoppm  string
 }
 
-// New returns a Reader. It finds pdftotext on the PATH.
+// New returns a Reader. It finds pdftotext and pdftoppm on the PATH.
 func New() *Reader {
-	p, _ := exec.LookPath("pdftotext")
-	return &Reader{pdftotext: p}
+	text, _ := exec.LookPath("pdftotext")
+	pages, _ := exec.LookPath("pdftoppm")
+	return &Reader{pdftotext: text, pdftoppm: pages}
 }
 
 // CanReadPDF tells if pdftotext is installed.
@@ -124,7 +126,7 @@ func (r *Reader) pdf(ctx context.Context, data []byte) (string, error) {
 	if r.pdftotext == "" {
 		return "", ErrNoPDFTool
 	}
-	if !bytes.HasPrefix(bytes.TrimLeft(data[:min(len(data), 1024)], "\x00\t\n\f\r \xef\xbb\xbf"), []byte("%PDF-")) {
+	if !isPDF(data) {
 		return "", ErrUnreadable
 	}
 	f, err := os.CreateTemp("", "mealie-doc-*.pdf")

@@ -2,6 +2,7 @@ package ingredient
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -57,6 +58,20 @@ func (s *Service) Index(ctx context.Context, groupID uuid.UUID) (*Index, error) 
 // Parse reads each line and finds its unit and its food in the group. The
 // answer has one item for each line, in the same order.
 func (s *Service) Parse(ctx context.Context, sc catalog.Scope, lines []string) ([]Line, error) {
+	return s.resolve(ctx, sc, lines, nil)
+}
+
+// ParseParts finds the unit and the food of each line in the group, for
+// lines that something other than the rules read into their parts.
+// parts has one item for each line.
+func (s *Service) ParseParts(ctx context.Context, sc catalog.Scope, lines []string, parts []Parsed) ([]Line, error) {
+	if len(parts) != len(lines) {
+		return nil, fmt.Errorf("ingredient: %d parts for %d lines", len(parts), len(lines))
+	}
+	return s.resolve(ctx, sc, lines, parts)
+}
+
+func (s *Service) resolve(ctx context.Context, sc catalog.Scope, lines []string, parts []Parsed) ([]Line, error) {
 	index, err := s.Index(ctx, sc.GroupID)
 	if err != nil {
 		return nil, err
@@ -65,7 +80,11 @@ func (s *Service) Parse(ctx context.Context, sc catalog.Scope, lines []string) (
 	var foodIDs []uuid.UUID
 	seen := map[uuid.UUID]bool{}
 	for i, line := range lines {
-		out[i] = index.Resolve(line)
+		if parts != nil {
+			out[i] = index.ResolveParts(line, parts[i])
+		} else {
+			out[i] = index.Resolve(line)
+		}
 		if f := out[i].Food; f != nil && !seen[f.ID] {
 			seen[f.ID] = true
 			foodIDs = append(foodIDs, f.ID)

@@ -117,22 +117,65 @@ func fetchErr(err error) error {
 // FromURL fetches the page at the first web address in text and saves its
 // recipe for the actor.
 func (s *Service) FromURL(ctx context.Context, a recipes.Actor, text string, opts Options) (Result, error) {
-	address, err := FindURL(text)
+	page, err := s.Fetch(ctx, text)
 	if err != nil {
 		return Result{}, err
+	}
+	d, err := page.Draft()
+	if err != nil {
+		return Result{}, err
+	}
+	return s.Save(ctx, a, d, opts)
+}
+
+// WebPage is a page that the server got from the web.
+type WebPage struct {
+	// Address is the address that the cook gave. A recipe keeps it as its source.
+	Address string
+	// Final is the address after redirects. It selects the reader of the site.
+	Final string
+	// HTML is the page in UTF-8.
+	HTML []byte
+}
+
+// Fetch gets the page at the first web address in text.
+func (s *Service) Fetch(ctx context.Context, text string) (WebPage, error) {
+	address, err := FindURL(text)
+	if err != nil {
+		return WebPage{}, err
 	}
 	page, err := s.fetch.Get(ctx, address, acceptPage, MaxPageBytes)
 	if err != nil {
-		return Result{}, fetchErr(err)
+		return WebPage{}, fetchErr(err)
 	}
-	// The address after redirects selects the reader of the site. The
-	// recipe keeps the address that the cook gave.
-	d, err := Parse(page.UTF8(), page.URL)
+	return WebPage{Address: address, Final: page.URL, HTML: page.UTF8()}, nil
+}
+
+// Draft reads the recipe of the page. The error is ErrNoRecipe when the
+// page has no recipe data and no title.
+func (p WebPage) Draft() (Draft, error) {
+	d, err := Parse(p.HTML, p.Final)
 	if err != nil {
-		return Result{}, err
+		return Draft{}, err
 	}
-	d.Recipe.SourceURL = address
-	return s.save(ctx, a, d, opts)
+	d.Recipe.SourceURL = p.Address
+	return d, nil
+}
+
+// CheckURL reports whether the server may open the web address: nil, or
+// ErrBadURL or ErrBlocked. It opens no connection to the address.
+func (s *Service) CheckURL(ctx context.Context, address string) error {
+	if _, err := FindURL(address); err != nil {
+		return err
+	}
+	if c, ok := s.fetch.(interface {
+		Check(ctx context.Context, rawURL string) error
+	}); ok {
+		if err := c.Check(ctx, address); err != nil {
+			return fetchErr(err)
+		}
+	}
+	return nil
 }
 
 // FromData saves the recipe in pasted text for the actor. The text is the
@@ -152,10 +195,11 @@ func (s *Service) FromData(ctx context.Context, a recipes.Actor, data, sourceURL
 	if err != nil {
 		return Result{}, err
 	}
-	return s.save(ctx, a, d, opts)
+	return s.Save(ctx, a, d, opts)
 }
 
-func (s *Service) save(ctx context.Context, a recipes.Actor, d Draft, opts Options) (Result, error) {
+// Save saves a draft for the actor and gets its picture.
+func (s *Service) Save(ctx context.Context, a recipes.Actor, d Draft, opts Options) (Result, error) {
 	sc := catalog.Scope{GroupID: a.GroupID, HouseholdID: a.HouseholdID}
 	var err error
 	if opts.Tags {

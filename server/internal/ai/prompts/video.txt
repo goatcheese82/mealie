@@ -1,0 +1,6 @@
+
+The source is a video. It has the caption of the video (its title and description) and the transcript of its speech.
+- The transcript is the primary source for instructions.
+- The caption is the primary source for the ingredient list and the title.
+- If there is a conflict (e.g., the caption says "1 cup" but the transcript says "1.5 cups"), trust the transcript.
+- If the video is not about a recipe, leave every field empty.
