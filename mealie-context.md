@@ -38,6 +38,8 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | `SMTP_PASSWORD` | No | Secret: Dockhand env editor only |
 | `SMTP_FROM` | No | `mealie@euphoriatech.xyz` |
 | `SMTP_SECURITY` | No | `starttls`, `tls` (port 465) or `none` |
+| `HTTP_ALLOW_HOSTS` | No | Empty. Host names, addresses or ranges on the LAN that a recipe import can read, with commas: `recipes.lan,10.0.2.50` |
+| `HTTP_DENY_HOSTS` | No | Empty. Hosts that a recipe import must never read. Wins over the allow list |
 
 The compose file uses `${VAR:?...}` for the required ones, so the stack refuses to start without them.
 

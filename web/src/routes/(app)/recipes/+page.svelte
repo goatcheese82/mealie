@@ -150,6 +150,9 @@
 	<a href={resolve('/(app)/recipes/finder')} class={buttonVariants({ variant: 'outline' })}>
 		{m.finder_title()}
 	</a>
+	<a href={resolve('/(app)/recipes/import')} class={buttonVariants({ variant: 'outline' })}>
+		{m.recipes_import()}
+	</a>
 	<a href={resolve('/(app)/recipes/new')} class={buttonVariants()}>{m.recipes_new()}</a>
 </div>
 

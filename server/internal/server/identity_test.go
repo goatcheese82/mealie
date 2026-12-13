@@ -25,6 +25,8 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
+	"github.com/goatcheese82/mealie/server/internal/safehttp"
+	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/testdb"
 )
@@ -155,9 +157,15 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 		BaseURL: "http://mealie.test", SessionTTL: 24 * time.Hour, MaxLoginAttempts: 3,
 		LockoutDuration: time.Hour, InviteTTL: time.Hour, ResetTTL: time.Hour, AllowSignup: allowSignup,
 	}, log)
+	// The tests fetch pages from a test server on this machine.
+	fetcher, err := safehttp.New(safehttp.Config{AllowHosts: []string{"127.0.0.1"}, DenyHosts: []string{"denied.test"}, Timeout: 5 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalogSvc, recipeSvc := catalog.NewService(pool), recipes.NewService(pool, media.New(dataDir), log)
 	srv := httptest.NewServer(New(log, api.Deps{
-		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalog.NewService(pool),
-		Recipes:      recipes.NewService(pool, media.New(dataDir), log),
+		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalogSvc,
+		Recipes: recipeSvc, Scrape: scrape.NewService(fetcher, recipeSvc, catalogSvc, log),
 		EmailEnabled: true, Log: log,
 	}, ui))
 	t.Cleanup(srv.Close)

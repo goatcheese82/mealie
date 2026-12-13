@@ -25,6 +25,8 @@ services:
       SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
       SMTP_FROM: "${SMTP_FROM:-mealie@localhost}"
       SMTP_SECURITY: "${SMTP_SECURITY:-starttls}"
+      HTTP_ALLOW_HOSTS: "${HTTP_ALLOW_HOSTS:-}"
+      HTTP_DENY_HOSTS: "${HTTP_DENY_HOSTS:-}"
     volumes:
       - /mnt/tower/appdata/mealie/data:/mnt/data
     healthcheck:

@@ -23,6 +23,8 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
+	"github.com/goatcheese82/mealie/server/internal/safehttp"
+	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/server"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/version"
@@ -81,9 +83,15 @@ func run() error {
 	if !files.CanConvertImages() {
 		log.Warn("vipsthumbnail and vipsheader are not on the PATH: recipe image uploads are refused until the libvips tools are installed")
 	}
+	fetcher, err := safehttp.New(safehttp.Config{AllowHosts: cfg.HTTPAllowHosts, DenyHosts: cfg.HTTPDenyHosts, Log: log})
+	if err != nil {
+		return fmt.Errorf("HTTP_ALLOW_HOSTS and HTTP_DENY_HOSTS: %w", err)
+	}
+	catalogSvc, recipeSvc := catalog.NewService(pool), recipes.NewService(pool, files, log)
 	deps := api.Deps{
-		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalog.NewService(pool),
-		Recipes:       recipes.NewService(pool, files, log),
+		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalogSvc,
+		Recipes:       recipeSvc,
+		Scrape:        scrape.NewService(fetcher, recipeSvc, catalogSvc, log),
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
 	}
 	srv := &http.Server{
