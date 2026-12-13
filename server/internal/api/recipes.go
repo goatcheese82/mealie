@@ -290,18 +290,7 @@ func recipeOut(r recipes.Recipe) RecipeOut {
 			ID: i.ID, Title: i.Title, Quantity: i.Quantity, Note: i.Note, OriginalText: i.OriginalText,
 			Substitutions: substitutionsOut(i.Substitutions),
 		}
-		if u := i.Unit; u != nil {
-			line.Unit = &IngredientUnitOut{
-				ID: u.ID, Name: u.Name, PluralName: u.PluralName, Abbreviation: u.Abbreviation,
-				PluralAbbreviation: u.PluralAbbreviation, UseAbbreviation: u.UseAbbreviation, Fraction: u.Fraction,
-			}
-		}
-		if f := i.Food; f != nil {
-			line.Food = &IngredientFoodOut{
-				ID: f.ID, Name: f.Name, PluralName: f.PluralName, LabelID: f.LabelID,
-				Substitutions: substitutionsOut(f.Substitutions),
-			}
-		}
+		line.Unit, line.Food = ingredientUnitOut(i.Unit), ingredientFoodOut(i.Food)
 		if ref := i.Recipe; ref != nil {
 			line.Recipe = &RecipeRefOut{ID: ref.ID, Name: ref.Name, Slug: ref.Slug}
 		}

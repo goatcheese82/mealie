@@ -20,6 +20,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/database"
+	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
@@ -85,6 +86,7 @@ func run() error {
 		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalog.NewService(pool),
 		Recipes:       recipes.NewService(pool, files, log),
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
+		Ingredients: ingredient.NewService(pool),
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),

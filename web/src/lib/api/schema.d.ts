@@ -470,6 +470,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingredients/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read ingredient lines
+         * @description Reads ingredient lines such as "2 cups flour, sifted" into a quantity, a unit, a food and a note. It saves nothing.
+         *
+         *     The reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.
+         *
+         *     When your group does not have the unit or the food, unit or food is absent, and unitText or foodText has the text. Words that say how the food is, such as "large" or "chopped", go to the note when the rest is a food of your group.
+         */
+        post: operations["parse-ingredients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labels": {
         parameters: {
             query?: never;
@@ -1274,6 +1298,16 @@ export interface components {
             pluralName: string;
             useAbbreviation: boolean;
         };
+        InputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/InputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The ingredient lines, one ingredient in each */
+            lines: string[] | null;
+        };
         InviteOut: {
             /** Format: date-time */
             createdAt: string;
@@ -1468,6 +1502,37 @@ export interface components {
             items: components["schemas"]["UnitOut"][];
             /** @description Cursor of the next page. Absent on the last page. */
             nextCursor?: string;
+        };
+        ParsedIngredientOut: {
+            /** @description The food of your group. Absent when your group does not have the food. */
+            food?: components["schemas"]["IngredientFoodOut"];
+            /** @description The name of the food as the line writes it */
+            foodText: string;
+            /** @description The line as you sent it */
+            input: string;
+            /** @description The rest of the line: how to prepare the food, sizes and alternatives */
+            note: string;
+            /**
+             * Format: double
+             * @description Absent when the line has no quantity. For a range such as 2-3, the smaller number.
+             */
+            quantity?: number;
+            /** @description The unit of your group. Absent when the line has no unit, or your group does not have the unit. */
+            unit?: components["schemas"]["IngredientUnitOut"];
+            /** @description A name for the unit, in the singular. Use it to make the unit when unit is absent. */
+            unitName: string;
+            /** @description The unit as the line writes it. Empty when the line has no unit. */
+            unitText: string;
+        };
+        ParsedIngredientsOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ParsedIngredientsOut.json
+             */
+            readonly $schema?: string;
+            /** @description One item for each line, in the same order */
+            items: components["schemas"]["ParsedIngredientOut"][];
         };
         PasswordInputBody: {
             /**
@@ -3867,6 +3932,57 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "parse-ingredients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParsedIngredientsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
