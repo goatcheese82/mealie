@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { api } from '#lib/api/client.js';
+	import { problemMessage } from '#lib/api/problem.js';
 	import Alert from '#lib/components/ui/alert.svelte';
 	import Button from '#lib/components/ui/button.svelte';
 	import Field from '#lib/components/ui/field.svelte';
@@ -17,6 +18,7 @@
 		type IngredientUnit,
 		type Option
 	} from './draft.js';
+	import { loadImportOptions } from './import-options.js';
 	import { createFood, createUnit, searchFoods, searchUnits } from './lookups.js';
 	import { moved } from './move.js';
 	import {
@@ -63,17 +65,24 @@
 	const canParse = $derived(ingredients.some(isTextOnly));
 	const parsedCount = $derived(ingredients.filter((i) => parsed[i.key]).length);
 
-	async function parse() {
+	// True when the server has an AI model that can read the lines.
+	let hasAI = $state(false);
+
+	async function parse(reader: 'rules' | 'ai' = 'rules') {
 		const lines = ingredients.filter(isTextOnly);
 		if (lines.length === 0 || parsing) return;
 		parsing = true;
 		parseError = '';
-		const { data } = await api.POST('/api/v1/ingredients/parse', {
-			body: { lines: lines.map((i) => i.note.trim()) }
-		});
+		const result = await api
+			.POST('/api/v1/ingredients/parse', {
+				body: { lines: lines.map((i) => i.note.trim()), reader }
+			})
+			.catch(() => undefined);
 		parsing = false;
+		const data = result?.data;
 		if (!data || data.items.length !== lines.length) {
-			parseError = m.recipe_parse_failed();
+			// The server says why the model did not read the lines.
+			parseError = problemMessage(result?.error, m.recipe_parse_failed());
 			return;
 		}
 		const read = new Map(lines.map((line, n) => [line.key, data.items[n]]));
@@ -127,6 +136,7 @@
 	}
 
 	onMount(async () => {
+		void loadImportOptions().then((options) => (hasAI = options.aiPages));
 		if (!autoParse || !canParse) return;
 		await parse();
 		await tick();
@@ -138,11 +148,21 @@
 	<div class="mb-3 grid gap-2" bind:this={status}>
 		{#if canParse || parsing}
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-				<Button variant="outline" onclick={parse} disabled={parsing}>{m.recipe_parse()}</Button>
+				<Button variant="outline" onclick={() => parse()} disabled={parsing}>
+					{m.recipe_parse()}
+				</Button>
+				{#if hasAI}
+					<Button variant="outline" onclick={() => parse('ai')} disabled={parsing}>
+						{m.recipe_parse_ai()}
+					</Button>
+				{/if}
 				<p class="text-sm text-muted-foreground">
 					{parsing ? m.recipe_parse_busy() : m.recipe_parse_hint()}
 				</p>
 			</div>
+			{#if hasAI && !parsing}
+				<p class="text-sm text-muted-foreground">{m.recipe_parse_ai_hint()}</p>
+			{/if}
 		{/if}
 		{#if parseError}
 			<Alert tone="error">{parseError}</Alert>

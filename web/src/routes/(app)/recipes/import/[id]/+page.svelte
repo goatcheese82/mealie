@@ -11,13 +11,14 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import {
 		RETRY_KEY,
+		itemSource,
 		parseBatchEvent,
 		retryText,
 		settled,
 		type ImportBatch,
 		type ImportError,
 		type ImportItem,
-		type ImportWarning
+		type ItemWarning
 	} from '#lib/recipes/import.js';
 	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
@@ -39,20 +40,39 @@
 		invalid_recipe: m.import_error_invalid_recipe,
 		user_gone: m.import_error_user_gone,
 		interrupted: m.import_error_interrupted,
-		internal: m.import_error_internal
+		internal: m.import_error_internal,
+		ai_off: m.import_error_ai_off,
+		ai_failed: m.import_error_ai_failed,
+		ai_rate_limited: m.import_error_ai_rate_limited,
+		ai_bad_answer: m.import_error_ai_bad_answer,
+		bad_file: m.import_error_bad_file,
+		tool_missing: m.import_error_tool_missing,
+		video_failed: m.import_error_video_failed,
+		video_too_long: m.import_error_video_too_long,
+		video_no_text: m.import_error_video_no_text
 	};
-	const warningText: Record<ImportWarning, () => string> = {
+	const warningText: Record<ItemWarning, () => string> = {
 		no_recipe_data: m.import_warning_no_recipe_data,
 		image_failed: m.import_warning_image_failed,
-		asset_failed: m.import_warning_asset_failed,
-		ingredients_as_text: m.import_warning_ingredients_as_text
+		made_by_ai: m.import_warning_made_by_ai
 	};
+
+	/** What the item is, with its kind when it is not a web page. */
+	function source(item: ImportItem): string {
+		const text = itemSource(item);
+		if (item.kind === 'video') return m.import_kind_video({ url: text });
+		if (item.kind === 'images') return m.import_kind_images({ names: text });
+		if (item.kind === 'document') return m.import_kind_document({ name: text });
+		return text;
+	}
 
 	// The newest state from the server's events. The loaded batch is the start.
 	let live = $state<ImportBatch | undefined>();
 	const batch = $derived(live?.id === data.batch.id ? live : data.batch);
 	const count = $derived(settled(batch));
 	const retry = $derived(retryText(batch));
+	// The recipe of an import that has one item. The page then offers the recipe, not the list of recipes.
+	const only = $derived(batch.items.length === 1 ? batch.items[0].recipe : undefined);
 	// The batch was deleted while this page showed it.
 	let gone = $state(false);
 	// The events stopped, so the page possibly shows an old state.
@@ -66,6 +86,9 @@
 	function why(item: ImportItem): string {
 		if (item.error === 'fetch_failed' && item.httpStatus) {
 			return m.import_error_fetch_failed_status({ status: item.httpStatus });
+		}
+		if (item.error === 'ai_failed' && item.httpStatus) {
+			return m.import_error_ai_failed_status({ status: item.httpStatus });
 		}
 		return item.error ? errorText[item.error]() : '';
 	}
@@ -180,9 +203,21 @@
 					</Button>
 					<Button variant="outline" onclick={() => (confirming = false)}>{m.cancel()}</Button>
 				{:else}
-					<a href={resolve('/(app)/recipes')} class={buttonVariants()}>
-						{m.import_batch_recipes()}
-					</a>
+					{#if only}
+						<a href={resolve('/(app)/recipe/[slug]', { slug: only.slug })} class={buttonVariants()}>
+							{m.import_open()}
+						</a>
+						<a
+							href={resolve('/(app)/recipe/[slug]/edit', { slug: only.slug })}
+							class={buttonVariants({ variant: 'outline' })}
+						>
+							{m.import_edit()}
+						</a>
+					{:else}
+						<a href={resolve('/(app)/recipes')} class={buttonVariants()}>
+							{m.import_batch_recipes()}
+						</a>
+					{/if}
 					{#if batch.finished && retry}
 						<Button variant="outline" onclick={tryAgain}>{m.import_batch_retry()}</Button>
 					{/if}
@@ -224,7 +259,14 @@
 							</a>
 						{/if}
 					</div>
-					<p class="font-mono text-xs break-all text-muted-foreground">{item.url}</p>
+					<p
+						class={cn(
+							'text-xs break-all text-muted-foreground',
+							item.kind === 'url' && 'font-mono'
+						)}
+					>
+						{source(item)}
+					</p>
 					{#if item.status === 'failed'}
 						<p class="text-destructive">{why(item)}</p>
 					{:else if item.status === 'done' && !item.recipe}

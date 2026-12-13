@@ -13,12 +13,18 @@
 	import Textarea from '#lib/components/ui/textarea.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { loadImportOptions } from '#lib/recipes/import-options.js';
 	import {
 		IMPORT_KEY,
 		MAX_BULK_URLS,
+		MAX_DOCUMENT_BYTES,
 		MAX_FILE_BYTES,
+		MAX_PHOTO_BYTES,
+		NO_AI,
 		RETRY_KEY,
+		availableModes,
 		bulkLines,
+		documentAccept,
 		parseImportChoices,
 		settled,
 		startURL,
@@ -36,11 +42,16 @@
 		asset_failed: m.import_warning_asset_failed,
 		ingredients_as_text: m.import_warning_ingredients_as_text
 	};
+	const fileInput =
+		'w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm file:font-medium';
 	const modes: { mode: ImportMode; label: () => string }[] = [
 		{ mode: 'url', label: m.import_from_url },
 		{ mode: 'bulk', label: m.import_from_bulk },
 		{ mode: 'text', label: m.import_from_text },
-		{ mode: 'file', label: m.import_from_file }
+		{ mode: 'file', label: m.import_from_file },
+		{ mode: 'photo', label: m.import_from_photo },
+		{ mode: 'document', label: m.import_from_document },
+		{ mode: 'video', label: m.import_from_video }
 	];
 
 	function stored(): string | null {
@@ -77,16 +88,47 @@
 	let text = $state('');
 	let textURL = $state('');
 	let file = $state<File | null>(null);
+	let photos = $state<File[]>([]);
+	let video = $state('');
 	let choices = $state(parseImportChoices(stored()));
 	let busy = $state(false);
 	let error = $state('');
 
-	// The file field goes away with its mode, so the file it had goes too.
+	// What the server can do with an AI model. Until it answers, the page shows no AI choice.
+	let options = $state(NO_AI);
+	const offered = $derived(availableModes(options));
+	// A model reads the pages that have no recipe data.
+	const pagesWithAI = $derived(options.aiPages && choices.useAI);
+	// These imports run in the background, and the page of the import shows them.
+	const background = $derived(
+		mode === 'bulk' ||
+			mode === 'photo' ||
+			mode === 'document' ||
+			mode === 'video' ||
+			(mode === 'url' && pagesWithAI)
+	);
+	const usesAI = $derived(
+		mode === 'photo' ||
+			mode === 'document' ||
+			mode === 'video' ||
+			((mode === 'url' || mode === 'bulk') && pagesWithAI)
+	);
+
+	// The file field goes away with its mode, so the files it had go too.
 	function choose(next: ImportMode) {
 		if (next === mode) return;
 		mode = next;
 		file = null;
+		photos = [];
 		error = '';
+	}
+
+	function photosProblem(list: File[]): string {
+		if (list.length > options.maxPhotos) {
+			return m.import_photos_too_many({ max: options.maxPhotos });
+		}
+		if (list.some((photo) => photo.size > MAX_PHOTO_BYTES)) return m.import_photo_too_big();
+		return '';
 	}
 
 	// An import that worked, but not completely. A complete one opens the recipe.
@@ -102,26 +144,30 @@
 	});
 
 	$effect(() => {
+		void loadImportOptions().then((next) => (options = next));
+	});
+
+	$effect(() => {
 		void api
 			.GET('/api/v1/recipes/import/batches')
 			.then(({ data }) => (recent = data?.items ?? []))
 			.catch(() => undefined);
 	});
 
-	async function runBulk() {
-		if (bulkCount > MAX_BULK_URLS) {
-			error = m.import_bulk_too_many({ count: bulkCount, max: MAX_BULK_URLS });
-			return;
-		}
+	/** Starts an import of web addresses in the background and opens its page. */
+	async function runAddresses(urls: string[], source: 'pages' | 'videos') {
 		busy = true;
 		error = '';
 		partial = undefined;
+		const pages = source === 'pages';
 		const result = await api
 			.POST('/api/v1/recipes/import/batches', {
 				body: {
-					urls: bulkLines(bulk),
-					importTags: choices.importTags,
-					importCategories: choices.importCategories
+					urls,
+					source,
+					importTags: pages && choices.importTags,
+					importCategories: pages && choices.importCategories,
+					useAI: pages && pagesWithAI
 				}
 			})
 			.catch(() => undefined);
@@ -133,11 +179,59 @@
 		await goto(resolve('/(app)/recipes/import/[id]', { id: result.data.id }));
 	}
 
+	/** Sends photos or a document. A model reads them in the background. */
+	async function runFiles(files: File[]) {
+		busy = true;
+		error = '';
+		partial = undefined;
+		const result = await api
+			.POST('/api/v1/recipes/import/uploads', {
+				// The generated type names the files as text. The serializer sends the form.
+				body: { files: files.map((f) => f.name) },
+				bodySerializer: () => {
+					const data = new FormData();
+					for (const f of files) data.append('files', f);
+					return data;
+				}
+			})
+			.catch(() => undefined);
+		busy = false;
+		if (!result?.data) {
+			// A broken connection has no answer, for example when a proxy refuses a large file.
+			error = problemMessage(result?.error, m.upload_failed());
+			return;
+		}
+		await goto(resolve('/(app)/recipes/import/[id]', { id: result.data.id }));
+	}
+
 	async function run(e: SubmitEvent) {
 		e.preventDefault();
 		if (busy) return;
 		if (mode === 'bulk') {
-			await runBulk();
+			if (bulkCount > MAX_BULK_URLS) {
+				error = m.import_bulk_too_many({ count: bulkCount, max: MAX_BULK_URLS });
+				return;
+			}
+			await runAddresses(bulkLines(bulk), 'pages');
+			return;
+		}
+		if (mode === 'url' && pagesWithAI) {
+			await runAddresses([url.trim()], 'pages');
+			return;
+		}
+		if (mode === 'video') {
+			await runAddresses([video.trim()], 'videos');
+			return;
+		}
+		if (mode === 'photo') {
+			error = photos.length === 0 ? m.import_file_missing() : photosProblem(photos);
+			if (!error) await runFiles(photos);
+			return;
+		}
+		if (mode === 'document') {
+			if (!file) error = m.import_file_missing();
+			else if (file.size > MAX_DOCUMENT_BYTES) error = m.import_document_too_big();
+			else await runFiles([file]);
 			return;
 		}
 		if (mode === 'text' && tooBig(text)) {
@@ -198,7 +292,7 @@
 <Card>
 	<form class="grid gap-4" onsubmit={run}>
 		<div role="group" aria-label={m.import_mode()} class="flex flex-wrap gap-1">
-			{#each modes as choice (choice.mode)}
+			{#each modes.filter((choice) => offered.includes(choice.mode)) as choice (choice.mode)}
 				<button
 					type="button"
 					aria-pressed={mode === choice.mode}
@@ -261,10 +355,64 @@
 						file = e.currentTarget.files?.[0] ?? null;
 						error = '';
 					}}
-					class="w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm file:font-medium"
+					class={fileInput}
 				/>
 				<p id="import-file-hint" class="text-xs text-muted-foreground">{m.import_file_hint()}</p>
 			</div>
+		{:else if mode === 'photo'}
+			<div class="grid gap-1.5">
+				<label for="import-photos" class="text-sm font-medium">{m.import_photos()}</label>
+				<input
+					id="import-photos"
+					type="file"
+					accept="image/*"
+					multiple
+					aria-describedby="import-photos-hint"
+					onchange={(e) => {
+						photos = Array.from(e.currentTarget.files ?? []);
+						error = photosProblem(photos);
+					}}
+					class={fileInput}
+				/>
+				<p id="import-photos-hint" class="text-xs text-muted-foreground">
+					{m.import_photos_hint({ max: options.maxPhotos })}
+				</p>
+				{#if photos.length > 0}
+					<p class="text-sm text-muted-foreground">
+						{m.import_photos_chosen({ count: photos.length })}
+					</p>
+				{/if}
+			</div>
+		{:else if mode === 'document'}
+			<div class="grid gap-1.5">
+				<label for="import-document" class="text-sm font-medium">{m.import_document()}</label>
+				<input
+					id="import-document"
+					type="file"
+					accept={documentAccept(options)}
+					aria-describedby="import-document-hint"
+					onchange={(e) => {
+						file = e.currentTarget.files?.[0] ?? null;
+						error = file && file.size > MAX_DOCUMENT_BYTES ? m.import_document_too_big() : '';
+					}}
+					class={fileInput}
+				/>
+				<p id="import-document-hint" class="text-xs text-muted-foreground">
+					{m.import_document_hint({ kinds: options.documents.join(', ') })}
+				</p>
+			</div>
+		{:else if mode === 'video'}
+			<Field
+				label={m.import_video()}
+				hint={options.videoSpeech ? m.import_video_hint_speech() : m.import_video_hint()}
+				bind:value={video}
+				inputmode="url"
+				autocapitalize="off"
+				autocomplete="off"
+				spellcheck="false"
+				maxlength={4096}
+				required
+			/>
 		{:else}
 			<Textarea
 				label={m.import_text()}
@@ -286,25 +434,32 @@
 			/>
 		{/if}
 
-		{#if mode !== 'file'}
+		{#if mode === 'url' || mode === 'bulk' || mode === 'text'}
 			<div class="grid gap-2">
 				<Checkbox label={m.import_tags()} bind:checked={choices.importTags} />
 				<Checkbox label={m.import_categories()} bind:checked={choices.importCategories} />
+				{#if options.aiPages && mode !== 'text'}
+					<Checkbox label={m.import_use_ai()} bind:checked={choices.useAI} />
+				{/if}
 			</div>
+		{/if}
+
+		{#if usesAI}
+			<p class="text-sm text-muted-foreground">{m.import_ai_notice()}</p>
 		{/if}
 
 		{#if error}<Alert tone="error">{error}</Alert>{/if}
 
 		<div class="flex flex-wrap items-center gap-3">
 			<Button type="submit" disabled={busy}>
-				{mode === 'bulk' ? m.import_bulk_submit() : m.import_submit()}
+				{background ? m.import_bulk_submit() : m.import_submit()}
 			</Button>
 			<a href={resolve('/(app)/recipes')} class={buttonVariants({ variant: 'outline' })}>
 				{m.cancel()}
 			</a>
 			<!-- The text is always in the page, so a screen reader hears when it changes. -->
 			<p class="text-sm text-muted-foreground" role="status">
-				{busy && mode !== 'bulk' ? m.import_busy() : ''}
+				{busy && !background ? m.import_busy() : ''}
 			</p>
 		</div>
 	</form>
