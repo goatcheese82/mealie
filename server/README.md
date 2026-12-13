@@ -160,6 +160,19 @@ tags.slug IN ["dinner", "quick"] AND (totalSeconds <= 1800 OR NOT locked = true)
 
 The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
 
+## Ingredient parser
+
+`POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
+
+The reader is in `internal/ingredient`. It works with rules, not with a language model:
+
+- **Quantity.** Whole and decimal numbers (`1.5`, `1,5`), fractions (`1/2`, `½`, `1 1/2`, `1½`), the English words for one to twelve, `a`, `an` and `half`. For a range (`2-3`, `2 to 3`) the quantity is the smaller number and the range goes to the note.
+- **Unit.** A word is a unit when it is a name, a plural name, an abbreviation or an alias of a unit of the group, or a spelling of a common English unit (`tbsp`, `lbs`, `fl oz`). The units of the group come first. A unit that the group does not have is in `unitText`, with a name for it in `unitName`, and `unit` is absent.
+- **Food.** The reader compares the name with the names, plural names and aliases of the foods of the group. It ignores case and accents, tries the singular, and accepts a small spelling error when each word is alike (`zuchini`), so `coconut milk` does not become `coconut oil`. Words that say how the food is (`large`, `fresh`, `chopped`) go to the note, but only when the rest is a food of the group. A food that the group does not have is in `foodText`, and `food` is absent.
+- **Note.** Text in parentheses, text after a comma, a second measure (`1 (14 oz) can`, `2 x 400 g tins`, `1 cup plus 2 tablespoons`) and phrases such as `to taste` go to the note.
+
+The words for numbers, the common units and the descriptors are English. For another language, the reader knows the units of the group and the numbers, and the rest of the line is the name of the food.
+
 ## Import from Mealie
 
 `mealie-import` copies a backup of Mealie 3.33 (the Python application) into this server. Make the backup in Mealie under Settings, Backups, and download the zip file.
@@ -213,6 +226,7 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 | `internal/mail`         | SMTP sender                                                           |
 | `internal/slug`         | URL slugs for group and household names                               |
 | `internal/catalog`      | Tags, categories, tools, labels, units and foods                      |
+| `internal/ingredient`   | Reads ingredient lines into quantity, unit, food and note             |
 | `internal/seed`         | Starter foods, labels and units in 42 languages (Mealie's seed files) |
 | `internal/recipes`      | Recipes: content, permissions, search, sort and paging                |
 | `internal/media`        | Recipe images (libvips tools) and attached files on disk              |

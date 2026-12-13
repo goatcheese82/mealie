@@ -21,6 +21,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/imports"
+	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
@@ -104,6 +105,7 @@ func run() error {
 		Scrape:        scrapeSvc,
 		Imports:       importSvc,
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
+		Ingredients: ingredient.NewService(pool),
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),

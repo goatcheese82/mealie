@@ -137,6 +137,10 @@ type Querier interface {
 	ListImportItems(ctx context.Context, batchID uuid.UUID) ([]ListImportItemsRow, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
+	// Every food of a group with all its names, for the ingredient parser.
+	ListParserFoods(ctx context.Context, groupID uuid.UUID) ([]ListParserFoodsRow, error)
+	// Every unit of a group with all its spellings, for the ingredient parser.
+	ListParserUnits(ctx context.Context, groupID uuid.UUID) ([]ListParserUnitsRow, error)
 	ListRecipeAssets(ctx context.Context, recipeID uuid.UUID) ([]RecipeAsset, error)
 	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
 	ListRecipeIngredientIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)

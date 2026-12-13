@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { api } from '#lib/api/client.js';
 	import { problemMessage } from '#lib/api/problem.js';
 	import Alert from '#lib/components/ui/alert.svelte';
@@ -53,6 +54,7 @@
 		{error}
 		onsave={save}
 		oncancel={() => goto(view(data.recipe.slug), { refreshAll: true })}
+		parseIngredients={page.url.searchParams.has('parse')}
 	/>
 {:else}
 	<Alert tone="error">{m.recipe_cannot_edit()}</Alert>

@@ -13,6 +13,7 @@
 	import { timeText } from '#lib/recipes/duration.js';
 	import { lineSubstitutions, substitutionList } from '#lib/data/substitutions.js';
 	import { ingredientParts, ingredientText } from '#lib/recipes/ingredient-text.js';
+	import { startsWithQuantity } from '#lib/recipes/parse.js';
 	import Markdown from '#lib/recipes/Markdown.svelte';
 	import { fileSize } from '#lib/recipes/media.js';
 	import { nutrientLabel } from '#lib/recipes/nutrition.js';
@@ -196,6 +197,17 @@
 			</div>
 			{#if recipe.ingredients.length === 0}
 				<p class="text-sm text-muted-foreground">{m.recipe_no_ingredients()}</p>
+			{/if}
+			{#if recipe.canEdit && recipe.ingredients.some(startsWithQuantity)}
+				<p class="mb-3 rounded-md bg-muted px-3 py-2 text-sm">
+					{m.recipe_parse_offer()}
+					<a
+						class="font-medium underline"
+						href="{resolve('/(app)/recipe/[slug]/edit', { slug: recipe.slug })}?parse"
+					>
+						{m.recipe_parse()}
+					</a>
+				</p>
 			{/if}
 			<ul class="grid gap-2">
 				{#each recipe.ingredients as ing (ing.id)}
