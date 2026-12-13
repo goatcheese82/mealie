@@ -263,3 +263,25 @@ func TestGet(t *testing.T) {
 		}
 	})
 }
+
+// Check examines an address for a program that opens it itself.
+func TestCheck(t *testing.T) {
+	ctx := context.Background()
+	c := newClient(t, Config{AllowHosts: []string{"10.1.2.3"}, DenyHosts: []string{"denied.test", "1.0.0.1"}})
+	for _, target := range []string{"http://localhost:1/", "http://[::1]:1/", "http://169.254.169.254/x", "http://10.0.0.1/", "http://[::ffff:127.0.0.1]/", "http://denied.test/video", "https://1.0.0.1/"} {
+		if err := c.Check(ctx, target); !errors.Is(err, ErrBlocked) {
+			t.Errorf("%s: err = %v, want ErrBlocked", target, err)
+		}
+	}
+	for _, target := range []string{"", "video", "ftp://example.com/x", "file:///etc/passwd", "https://user:secret@example.com/", "-o/tmp/x"} {
+		if err := c.Check(ctx, target); !errors.Is(err, ErrBadURL) {
+			t.Errorf("%q: err = %v, want ErrBadURL", target, err)
+		}
+	}
+	// A public address and an address on the allow list pass. Nothing connects to them.
+	for _, target := range []string{"https://1.1.1.1/watch?v=1", " http://10.1.2.3:8096/video "} {
+		if err := c.Check(ctx, target); err != nil {
+			t.Errorf("%s: %v", target, err)
+		}
+	}
+}

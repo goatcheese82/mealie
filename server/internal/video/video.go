@@ -74,6 +74,11 @@ func New(cookiesFile string) *Reader {
 	return &Reader{ytdlp: p, cookies: cookiesFile}
 }
 
+// NewWithProgram returns a Reader that runs the program at path as yt-dlp.
+func NewWithProgram(path, cookiesFile string) *Reader {
+	return &Reader{ytdlp: path, cookies: cookiesFile}
+}
+
 // Available tells if yt-dlp is installed.
 func (r *Reader) Available() bool { return r != nil && r.ytdlp != "" }
 
