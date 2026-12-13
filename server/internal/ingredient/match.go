@@ -335,3 +335,11 @@ func similarity(a, b string) float64 {
 	}
 	return float64(2*prev[len(rb)]) / float64(len(ra)+len(rb))
 }
+
+// UnitNamed finds a unit of the group by one of its spellings, or gives nil.
+func (x *Index) UnitNamed(name string) *recipes.Unit { return x.units[fold(name)] }
+
+// FoodNamed finds a food of the group by one of its names, also when the
+// name is a plural of it or has other spaces. It does not guess: a name
+// with a spelling error finds nothing.
+func (x *Index) FoodNamed(name string) *recipes.Food { return x.exact(fold(name)) }
