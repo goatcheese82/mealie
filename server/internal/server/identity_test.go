@@ -23,6 +23,8 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/mail"
+	"github.com/goatcheese82/mealie/server/internal/media"
+	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/testdb"
 )
@@ -135,6 +137,8 @@ type env struct {
 	pool *pgxpool.Pool
 	auth *auth.Service
 	box  *outbox
+	// dataDir is the folder that holds the uploaded files.
+	dataDir string
 }
 
 func newEnv(t *testing.T, allowSignup bool) *env {
@@ -146,16 +150,18 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 		t.Fatal(err)
 	}
 	box := &outbox{}
+	dataDir := t.TempDir()
 	svc := auth.NewService(pool, box, auth.Config{
 		BaseURL: "http://mealie.test", SessionTTL: 24 * time.Hour, MaxLoginAttempts: 3,
 		LockoutDuration: time.Hour, InviteTTL: time.Hour, ResetTTL: time.Hour, AllowSignup: allowSignup,
 	}, log)
 	srv := httptest.NewServer(New(log, api.Deps{
 		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalog.NewService(pool),
+		Recipes:      recipes.NewService(pool, media.New(dataDir), log),
 		EmailEnabled: true, Log: log,
 	}, ui))
 	t.Cleanup(srv.Close)
-	return &env{url: srv.URL, pool: pool, auth: svc, box: box}
+	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir}
 }
 
 // setup creates the first admin and returns a signed-in client.
@@ -267,7 +273,7 @@ func TestIdentity(t *testing.T) {
 
 	t.Run("permissions", func(t *testing.T) {
 		ann.want(403, "POST", "/api/v1/households/self/invites", map[string]any{}, nil)
-		ann.want(403, "PUT", "/api/v1/households/self", map[string]any{"name": "Mine", "private": false, "firstDayOfWeek": 0}, nil)
+		ann.want(403, "PUT", "/api/v1/households/self", map[string]any{"name": "Mine", "private": false, "lockRecipeEdits": true, "firstDayOfWeek": 0}, nil)
 		ann.want(403, "POST", "/api/v1/groups/self/households", map[string]string{"name": "Mine"}, nil)
 		ann.want(403, "GET", "/api/v1/admin/users", nil, nil)
 		admin.want(403, "PUT", "/api/v1/households/self/members/"+adminMe.ID+"/permissions", map[string]bool{"manageHousehold": true, "invite": false, "organize": true}, nil)

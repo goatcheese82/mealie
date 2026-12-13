@@ -110,7 +110,7 @@
 						style:background-color={item.color}
 						aria-hidden="true"
 					></span>
-					<span class="min-w-0 flex-1 font-medium">{item.name}</span>
+					<span class="min-w-0 flex-1 basis-full font-medium sm:basis-0">{item.name}</span>
 					{#if editable}
 						<RowActions
 							name={item.name}

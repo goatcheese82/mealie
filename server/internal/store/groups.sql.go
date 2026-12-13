@@ -47,7 +47,7 @@ func (q *Queries) CreateGroup(ctx context.Context, arg CreateGroupParams) (Group
 
 const createHousehold = `-- name: CreateHousehold :one
 INSERT INTO households (group_id, name, slug) VALUES ($1, $2, $3)
-RETURNING id, group_id, name, slug, private, first_day_of_week, created_at, updated_at
+RETURNING id, group_id, name, slug, private, first_day_of_week, created_at, updated_at, lock_recipe_edits
 `
 
 type CreateHouseholdParams struct {
@@ -68,6 +68,7 @@ func (q *Queries) CreateHousehold(ctx context.Context, arg CreateHouseholdParams
 		&i.FirstDayOfWeek,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LockRecipeEdits,
 	)
 	return i, err
 }
@@ -90,7 +91,7 @@ func (q *Queries) GetGroup(ctx context.Context, id uuid.UUID) (Group, error) {
 }
 
 const getHousehold = `-- name: GetHousehold :one
-SELECT id, group_id, name, slug, private, first_day_of_week, created_at, updated_at FROM households WHERE id = $1 AND group_id = $2
+SELECT id, group_id, name, slug, private, first_day_of_week, created_at, updated_at, lock_recipe_edits FROM households WHERE id = $1 AND group_id = $2
 `
 
 type GetHouseholdParams struct {
@@ -110,12 +111,13 @@ func (q *Queries) GetHousehold(ctx context.Context, arg GetHouseholdParams) (Hou
 		&i.FirstDayOfWeek,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LockRecipeEdits,
 	)
 	return i, err
 }
 
 const listHouseholds = `-- name: ListHouseholds :many
-SELECT id, group_id, name, slug, private, first_day_of_week, created_at, updated_at FROM households WHERE group_id = $1 ORDER BY name
+SELECT id, group_id, name, slug, private, first_day_of_week, created_at, updated_at, lock_recipe_edits FROM households WHERE group_id = $1 ORDER BY name
 `
 
 func (q *Queries) ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error) {
@@ -136,6 +138,7 @@ func (q *Queries) ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Hous
 			&i.FirstDayOfWeek,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.LockRecipeEdits,
 		); err != nil {
 			return nil, err
 		}
@@ -159,26 +162,29 @@ func (q *Queries) LockSetup(ctx context.Context) error {
 
 const updateHousehold = `-- name: UpdateHousehold :one
 UPDATE households
-SET name = $3, private = $4, first_day_of_week = $5, updated_at = now()
-WHERE id = $1 AND group_id = $2
-RETURNING id, group_id, name, slug, private, first_day_of_week, created_at, updated_at
+SET name = $1, private = $2, first_day_of_week = $3,
+    lock_recipe_edits = $4, updated_at = now()
+WHERE id = $5 AND group_id = $6
+RETURNING id, group_id, name, slug, private, first_day_of_week, created_at, updated_at, lock_recipe_edits
 `
 
 type UpdateHouseholdParams struct {
-	ID             uuid.UUID
-	GroupID        uuid.UUID
-	Name           string
-	Private        bool
-	FirstDayOfWeek int16
+	Name            string
+	Private         bool
+	FirstDayOfWeek  int16
+	LockRecipeEdits bool
+	ID              uuid.UUID
+	GroupID         uuid.UUID
 }
 
 func (q *Queries) UpdateHousehold(ctx context.Context, arg UpdateHouseholdParams) (Household, error) {
 	row := q.db.QueryRow(ctx, updateHousehold,
-		arg.ID,
-		arg.GroupID,
 		arg.Name,
 		arg.Private,
 		arg.FirstDayOfWeek,
+		arg.LockRecipeEdits,
+		arg.ID,
+		arg.GroupID,
 	)
 	var i Household
 	err := row.Scan(
@@ -190,6 +196,7 @@ func (q *Queries) UpdateHousehold(ctx context.Context, arg UpdateHouseholdParams
 		&i.FirstDayOfWeek,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LockRecipeEdits,
 	)
 	return i, err
 }

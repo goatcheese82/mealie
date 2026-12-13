@@ -23,16 +23,17 @@ RUN CGO_ENABLED=0 go build \
     -ldflags "-s -w -X github.com/goatcheese82/mealie/server/internal/version.Version=${VERSION}" \
     -o /out/mealie ./cmd/mealie
 
-# Runtime. vips: image processing. poppler-utils: pdftotext. yt-dlp: video recipes.
+# Runtime. vips-tools: vipsthumbnail and vipsheader for recipe images.
+# vips-heif: HEIC and AVIF input. poppler-utils: pdftotext. yt-dlp: video recipes.
 FROM alpine:3.25
 ARG YTDLP_VERSION=2026.12.06
-RUN apk add --no-cache ca-certificates wget vips poppler-utils \
+RUN apk add --no-cache ca-certificates wget vips-tools vips-heif poppler-utils \
     && wget -qO /usr/local/bin/yt-dlp \
        "https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/yt-dlp_musllinux" \
     && chmod 0755 /usr/local/bin/yt-dlp \
     && mkdir -p /mnt/data && chown 1000:1000 /mnt/data
 COPY --from=build /out/mealie /mealie
 USER 1000:1000
-ENV PORT=9000 DATA_DIR=/mnt/data
+ENV PORT=9000 DATA_DIR=/mnt/data VIPS_BLOCK_UNTRUSTED=1
 EXPOSE 9000
 ENTRYPOINT ["/mealie"]

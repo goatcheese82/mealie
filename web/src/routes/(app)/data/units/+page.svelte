@@ -4,6 +4,7 @@
 	import Alert from '#lib/components/ui/alert.svelte';
 	import Card from '#lib/components/ui/card.svelte';
 	import DataList from '#lib/data/DataList.svelte';
+	import MergeForm from '#lib/data/MergeForm.svelte';
 	import { PagedList } from '#lib/data/paged-list.svelte.js';
 	import { canOrganize } from '#lib/data/permissions.js';
 	import RowActions from '#lib/data/RowActions.svelte';
@@ -11,6 +12,7 @@
 	import UnitForm from '#lib/data/UnitForm.svelte';
 	import { blankUnit, unitBody, unitDraft, type Unit, type UnitDraft } from '#lib/data/units.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { searchUnits } from '#lib/recipes/lookups.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -22,6 +24,8 @@
 	);
 	let draft = $state(blankUnit());
 	let editing = $state<{ id: string; draft: UnitDraft } | null>(null);
+	// The id of the unit whose merge form is open.
+	let merging = $state('');
 	let error = $state('');
 
 	$effect(() => {
@@ -50,6 +54,17 @@
 
 	async function remove(id: string) {
 		await api.DELETE('/api/v1/units/{id}', { params: { path: { id } } });
+		await list.reload();
+	}
+
+	async function merge(id: string, intoId: string) {
+		const { response, error: err } = await api.POST('/api/v1/units/{id}/merge', {
+			params: { path: { id } },
+			body: { intoId }
+		});
+		error = response.ok ? '' : problemMessage(err, m.error_generic());
+		if (!response.ok) return;
+		merging = '';
 		await list.reload();
 	}
 
@@ -82,9 +97,17 @@
 					onsubmit={save}
 					oncancel={() => (editing = null)}
 				/>
+			{:else if merging === item.id}
+				<MergeForm
+					name={item.name}
+					explanation={m.merge_unit_explain({ name: item.name })}
+					search={async (q: string) => (await searchUnits(q)).filter((u) => u.id !== item.id)}
+					onmerge={(into: { id: string }) => merge(item.id, into.id)}
+					oncancel={() => (merging = '')}
+				/>
 			{:else}
 				<div class="flex flex-wrap items-center gap-3">
-					<div class="min-w-0 flex-1">
+					<div class="min-w-0 flex-1 basis-full sm:basis-0">
 						<span class="font-medium">{item.name}</span>
 						{#if item.abbreviation}
 							<span class="text-sm text-muted-foreground">({item.abbreviation})</span>
@@ -97,6 +120,7 @@
 						<RowActions
 							name={item.name}
 							onedit={() => (editing = { id: item.id, draft: unitDraft(item) })}
+							onmerge={() => (merging = item.id)}
 							ondelete={() => remove(item.id)}
 						/>
 					{/if}

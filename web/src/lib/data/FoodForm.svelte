@@ -4,15 +4,18 @@
 	import Select from '#lib/components/ui/select.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { FoodDraft, Label } from './foods.js';
+	import SubstitutionsEditor from './SubstitutionsEditor.svelte';
 
 	type Props = {
 		draft: FoodDraft;
 		labels: Label[];
+		/** The id of the food that is edited. A new food has none. */
+		foodId?: string;
 		submitLabel: string;
 		onsubmit: () => void | Promise<void>;
 		oncancel?: () => void;
 	};
-	let { draft = $bindable(), labels, submitLabel, onsubmit, oncancel }: Props = $props();
+	let { draft = $bindable(), labels, foodId, submitLabel, onsubmit, oncancel }: Props = $props();
 </script>
 
 <form
@@ -36,6 +39,12 @@
 		label={m.data_aliases()}
 		hint={m.data_aliases_hint()}
 		bind:value={draft.aliases}
+	/>
+	<SubstitutionsEditor
+		class="sm:col-span-2"
+		bind:substitutions={draft.substitutions}
+		hint={m.substitutions_food_hint()}
+		except={foodId}
 	/>
 	<div class="flex gap-2 sm:col-span-2">
 		<Button type="submit">{submitLabel}</Button>

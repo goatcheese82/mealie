@@ -26,6 +26,9 @@ var (
 	ErrBadReference = errors.New("catalog: referenced item does not exist")
 	// ErrBadCursor means the page cursor is not one this server made.
 	ErrBadCursor = errors.New("catalog: invalid cursor")
+	// ErrSameItem means a merge names one item as both sides, or a food
+	// names itself as its substitute.
+	ErrSameItem = errors.New("catalog: the two items are the same")
 	// ErrBadLocale means there is no seed data for the locale.
 	ErrBadLocale = errors.New("catalog: unknown seed locale")
 )

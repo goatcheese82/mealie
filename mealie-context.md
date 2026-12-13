@@ -98,7 +98,7 @@ On a new database every page sends you to `/setup`. The form there makes the fir
 | Custom components, no UI kit | shadcn-svelte (components copied into the repo) | Chosen for this project |
 | `MIGRATIONS_DIR` with `.sql` files on disk | goose with the `.sql` files embedded from `server/db/migrations` | The embed is in `server/db`, so it does not need a parent folder. Migrations still run on start and are tracked |
 | Two-stage Alpine Dockerfile | Three stages: Node (UI), Go, Alpine runtime | The Go binary embeds the UI build |
-| Runtime image has only the binary | Runtime has `vips`, `poppler-utils` and `yt-dlp` | Image processing, PDF import and video recipes |
+| Runtime image has only the binary | Runtime has `vips-tools`, `vips-heif`, `poppler-utils` and `yt-dlp` | Recipe images, PDF import and video recipes |
 
 ## Open items
 

@@ -7,6 +7,7 @@ This folder holds the Go rewrite of the Mealie backend. It serves the API under 
 - Go 1.27
 - Docker, for PostgreSQL and the database tests
 - Node 22 and npm, to build the UI
+- The libvips command-line tools (`vipsthumbnail`, `vipsheader`), for recipe images. Debian and Ubuntu: `libvips-tools`. Alpine: `vips-tools`, and `vips-heif` for HEIC and AVIF. Arch: `libvips`. Without them the server starts with a warning and an image upload gives 503
 
 ## Develop
 
@@ -54,6 +55,56 @@ npm run dev
 
 Every list endpoint takes `q` (search), `limit` (1 to 200, default 50) and `cursor`, and returns `{"items": [...], "nextCursor": "..."}`. Send `nextCursor` back as `cursor` for the next page. The last page has no `nextCursor`. Search ignores case and accents; exact matches come first, then names that start with the text, then other matches.
 
+## Substitutions and merges
+
+A food has a list of substitutions that hold in every recipe. An ingredient line has its own list that holds in its recipe only. Each substitution names another food, a note or both. A recipe gives both lists: `ingredients[].substitutions` for the line and `ingredients[].food.substitutions` for the food. Change the food's list with `PUT /api/v1/foods/{id}`.
+
+`POST /api/v1/foods/{id}/merge` and `POST /api/v1/units/{id}/merge` take `{"intoId": "..."}`. A merge moves every use of the item in the path to the item in the body: recipe lines, and for foods also on-hand marks and substitutions. The names of the merged item become aliases of the item that stays, so that search and the ingredient parser still find them. Then the merged item is deleted. A merge cannot be undone.
+
+Tags, categories and tools give `recipeCount`, the number of recipes in the group that use them.
+
+## Recipes
+
+Every member of a group can read all of the group's recipes. The owner and admins can always edit and delete a recipe. Other members can edit a recipe that is not locked, unless they are in another household and the recipe's household has "Only members of this household can edit our recipes" on (the default).
+
+`PUT /api/v1/recipes/{id}` replaces the whole recipe: a list that the body leaves out is empty on the saved recipe. Ingredients and steps keep their ids when the body sends them. A step names its ingredients by id. For a new ingredient, send any new UUID as its id and use the same UUID in the step: the server keeps the link and gives the ingredient its own id.
+
+The times are free text ("1 hour 30 minutes", "overnight"). The server also stores each time in seconds when it can read the text, or when the body sends the seconds.
+
+`GET /api/v1/recipes` also takes:
+
+- `q`: every word must be in the name, the description or an ingredient (its note, its original text or its food).
+- `sort`: `relevance`, `name`, `createdAt`, `updatedAt` or `random`, with `order` `asc` or `desc`. A `seed` makes a random order repeatable.
+- `filter`: an expression in the filter language below.
+
+### Images and files
+
+A recipe can have one image and up to 50 attached files. Both are files below `DATA_DIR/recipes/<recipe id>/`. They are deleted with the recipe.
+
+- `PUT /api/v1/recipes/{id}/image` takes a multipart form with one `file`, 20 MB at most. The server accepts JPEG, PNG, GIF, WebP, TIFF, HEIC, HEIF and AVIF, and it looks at the first bytes of the file, not at its name. It stores three WebP copies: `original` (2048 pixels on the long side at most), `medium` (1024) and `small` (640). A smaller image is not made larger. The copies have no metadata, so the place and the camera of a photo are not kept.
+- `DELETE /api/v1/recipes/{id}/image` removes the image.
+- A recipe gives the three addresses in `image`, or `null` when it has no image. Each address ends in `?v=<version>`, and the version changes with each upload. With the current version in the address, the answer can be cached for a year. Without it, the browser asks again each time.
+- `POST /api/v1/recipes/{id}/assets` takes a multipart form with one `file`, 50 MB at most, and an optional `name`. `DELETE /api/v1/recipes/{id}/assets/{assetId}` removes the file.
+- `GET /api/v1/recipes/{id}/assets/{assetId}` sends the file as a download. Only bitmap images open in the browser. HTML and SVG files are always sent as `application/octet-stream`, so a file cannot run a script on the Mealie address.
+
+Images and files need the same sign-in as the recipe: a member of the group can read them, and nobody else. The edit rules of the recipe apply to uploads and deletes.
+
+The conversion runs `vipsthumbnail` as a separate process with `VIPS_BLOCK_UNTRUSTED=1`, two at a time, with a limit of one minute each. An image with more than 268 million pixels is refused before the conversion.
+
+### Filter language
+
+```
+tags.slug IN ["dinner", "quick"] AND (totalSeconds <= 1800 OR NOT locked = true)
+```
+
+- Conditions join with `AND`, `OR` and `NOT`, and group with parentheses.
+- Operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `IN`, `NOT IN`, `CONTAINS ALL`, `IS NULL`, `IS NOT NULL`.
+- Values: quoted text, numbers, `true`, `false`, bare words such as a UUID or a date (`2026-01-31`), and `$NOW` with an optional offset (`$NOW-30d`; units `s`, `m`, `h`, `d`, `w`, `M`, `y`).
+- `LIKE` ignores case and accents. `%` matches any text and `_` one character.
+- On a field with many values, such as `tags.id`, a comparison is true when one value passes. `!=`, `NOT IN` and `NOT LIKE` are true when no value matches. `CONTAINS ALL` needs every value in the list.
+
+The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
+
 ## Layout
 
 | Path                | Contents                                                              |
@@ -69,6 +120,9 @@ Every list endpoint takes `q` (search), `limit` (1 to 200, default 50) and `curs
 | `internal/slug`     | URL slugs for group and household names                               |
 | `internal/catalog`  | Tags, categories, tools, labels, units and foods                      |
 | `internal/seed`     | Starter foods, labels and units in 42 languages (Mealie's seed files) |
+| `internal/recipes`  | Recipes: content, permissions, search, sort and paging                |
+| `internal/media`    | Recipe images (libvips tools) and attached files on disk              |
+| `internal/filter`   | The filter language of list endpoints                                 |
 | `internal/store`    | Code that sqlc generates. Do not edit                                 |
 | `internal/database` | Connection pool and migrations, including River's tables              |
 | `internal/web`      | Serves the embedded UI build                                          |

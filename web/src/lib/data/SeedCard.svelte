@@ -33,7 +33,7 @@
 
 <Card {title} {description}>
 	<div class="flex flex-wrap items-end gap-3">
-		<Select label={m.seed_language()} bind:value={locale} class="min-w-56">
+		<Select label={m.seed_language()} bind:value={locale} class="max-w-full min-w-56">
 			{#each locales as l (l.code)}
 				<option value={l.code}>{l.name}</option>
 			{/each}

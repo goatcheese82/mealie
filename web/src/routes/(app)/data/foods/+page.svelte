@@ -14,11 +14,14 @@
 		type FoodDraft,
 		type Label
 	} from '#lib/data/foods.js';
+	import MergeForm from '#lib/data/MergeForm.svelte';
 	import { PagedList } from '#lib/data/paged-list.svelte.js';
 	import { canOrganize } from '#lib/data/permissions.js';
 	import RowActions from '#lib/data/RowActions.svelte';
 	import SeedCard from '#lib/data/SeedCard.svelte';
+	import { substitutionList } from '#lib/data/substitutions.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { searchFoods } from '#lib/recipes/lookups.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -37,7 +40,12 @@
 			).data
 	);
 	let draft = $state(blankFood());
-	let editing = $state<{ id: string; draft: FoodDraft; extras: Food['extras'] } | null>(null);
+	let editing = $state<{ id: string; extras: Food['extras'] } | null>(null);
+	// The edit form's fields. They are apart from editing, so that the form
+	// never reads them through a value that is null.
+	let editDraft = $state<FoodDraft>(blankFood());
+	// The id of the food whose merge form is open.
+	let merging = $state('');
 	let error = $state('');
 
 	async function loadLabels() {
@@ -67,7 +75,7 @@
 		if (!editing) return;
 		const { response, error: err } = await api.PUT('/api/v1/foods/{id}', {
 			params: { path: { id: editing.id } },
-			body: foodBody(editing.draft, editing.extras)
+			body: foodBody(editDraft, editing.extras)
 		});
 		error = response.ok ? '' : problemMessage(err, m.error_generic());
 		if (!response.ok) return;
@@ -77,6 +85,17 @@
 
 	async function remove(id: string) {
 		await api.DELETE('/api/v1/foods/{id}', { params: { path: { id } } });
+		await list.reload();
+	}
+
+	async function merge(id: string, intoId: string) {
+		const { response, error: err } = await api.POST('/api/v1/foods/{id}/merge', {
+			params: { path: { id } },
+			body: { intoId }
+		});
+		error = response.ok ? '' : problemMessage(err, m.error_generic());
+		if (!response.ok) return;
+		merging = '';
 		await list.reload();
 	}
 
@@ -121,19 +140,33 @@
 		{#snippet row(item: Food)}
 			{#if editing?.id === item.id}
 				<FoodForm
-					bind:draft={editing.draft}
+					bind:draft={editDraft}
 					{labels}
+					foodId={item.id}
 					submitLabel={m.data_save()}
 					onsubmit={save}
 					oncancel={() => (editing = null)}
 				/>
+			{:else if merging === item.id}
+				<MergeForm
+					name={item.name}
+					explanation={m.merge_food_explain({ name: item.name })}
+					search={async (q: string) => (await searchFoods(q)).filter((f) => f.id !== item.id)}
+					onmerge={(into: { id: string }) => merge(item.id, into.id)}
+					oncancel={() => (merging = '')}
+				/>
 			{:else}
 				{@const label = item.labelId ? labelById.get(item.labelId) : undefined}
 				<div class="flex flex-wrap items-center gap-3">
-					<div class="min-w-0 flex-1">
+					<div class="min-w-0 flex-1 basis-full sm:basis-0">
 						<span class="font-medium">{item.name}</span>
 						{#if item.pluralName}
 							<span class="text-sm text-muted-foreground">· {item.pluralName}</span>
+						{/if}
+						{#if item.substitutions.length > 0}
+							<span class="block text-sm text-muted-foreground">
+								{m.substitution_list({ list: substitutionList(item.substitutions) })}
+							</span>
 						{/if}
 					</div>
 					{#if label}
@@ -158,8 +191,11 @@
 					{#if editable}
 						<RowActions
 							name={item.name}
-							onedit={() =>
-								(editing = { id: item.id, draft: foodDraft(item), extras: item.extras })}
+							onedit={() => {
+								editDraft = foodDraft(item);
+								editing = { id: item.id, extras: item.extras };
+							}}
+							onmerge={() => (merging = item.id)}
 							ondelete={() => remove(item.id)}
 						/>
 					{/if}

@@ -69,9 +69,10 @@ func (h *handlers) registerHouseholds(a huma.API) {
 
 	type updateHouseholdInput struct {
 		Body struct {
-			Name           string `json:"name" minLength:"1" maxLength:"64"`
-			Private        bool   `json:"private"`
-			FirstDayOfWeek int    `json:"firstDayOfWeek" minimum:"0" maximum:"6"`
+			Name            string `json:"name" minLength:"1" maxLength:"64"`
+			Private         bool   `json:"private"`
+			LockRecipeEdits bool   `json:"lockRecipeEdits"`
+			FirstDayOfWeek  int    `json:"firstDayOfWeek" minimum:"0" maximum:"6"`
 		}
 	}
 	huma.Register(a, huma.Operation{
@@ -85,7 +86,7 @@ func (h *handlers) registerHouseholds(a huma.API) {
 		}
 		hh, err := h.Store.UpdateHousehold(ctx, store.UpdateHouseholdParams{
 			ID: p.User.HouseholdID, GroupID: p.User.GroupID, Name: strings.TrimSpace(in.Body.Name),
-			Private: in.Body.Private, FirstDayOfWeek: int16(in.Body.FirstDayOfWeek),
+			Private: in.Body.Private, LockRecipeEdits: in.Body.LockRecipeEdits, FirstDayOfWeek: int16(in.Body.FirstDayOfWeek),
 		})
 		if err != nil {
 			return nil, h.fail(ctx, "update household", auth.MapUnique(err))

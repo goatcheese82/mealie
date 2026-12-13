@@ -1,7 +1,8 @@
 -- name: ListTags :many
 -- Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 SELECT x.id, x.group_id, x.name, x.slug, x.created_at, x.updated_at,
-       x.rank::int AS rank, search_norm(x.name) AS sort_name
+       x.rank::int AS rank, search_norm(x.name) AS sort_name,
+       (SELECT count(*) FROM recipe_tags l WHERE l.tag_id = x.id) AS recipe_count
 FROM (
     SELECT t.*, search_rank(t.name, @q::text) AS rank
     FROM tags t
@@ -30,7 +31,8 @@ DELETE FROM tags WHERE id = $1 AND group_id = $2;
 -- name: ListCategories :many
 -- Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 SELECT x.id, x.group_id, x.name, x.slug, x.created_at, x.updated_at,
-       x.rank::int AS rank, search_norm(x.name) AS sort_name
+       x.rank::int AS rank, search_norm(x.name) AS sort_name,
+       (SELECT count(*) FROM recipe_categories l WHERE l.category_id = x.id) AS recipe_count
 FROM (
     SELECT t.*, search_rank(t.name, @q::text) AS rank
     FROM categories t
@@ -58,7 +60,8 @@ DELETE FROM categories WHERE id = $1 AND group_id = $2;
 
 -- name: ListTools :many
 SELECT x.id, x.group_id, x.name, x.slug, x.created_at, x.updated_at,
-       x.on_hand::bool AS on_hand, x.rank::int AS rank, search_norm(x.name) AS sort_name
+       x.on_hand::bool AS on_hand, x.rank::int AS rank, search_norm(x.name) AS sort_name,
+       (SELECT count(*) FROM recipe_tools l WHERE l.tool_id = x.id) AS recipe_count
 FROM (
     SELECT t.*, search_rank(t.name, @q::text) AS rank,
            EXISTS (SELECT 1 FROM household_tools ht

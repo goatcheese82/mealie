@@ -7,7 +7,11 @@ steps:
   test-server:
     image: golang:1.27-alpine
     directory: server
+    environment:
+      # The image tests fail, and do not skip, when the libvips tools are missing.
+      MEALIE_REQUIRE_VIPS: "1"
     commands:
+      - apk add --no-cache vips-tools
       - go vet ./...
       - go build ./...
       - go test -short ./...

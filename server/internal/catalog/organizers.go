@@ -22,7 +22,7 @@ const (
 	Tools      Kind = "tool"
 )
 
-// Organizer is a tag, category or tool. Its fields match the store rows.
+// Organizer is a tag, category or tool.
 type Organizer struct {
 	ID        uuid.UUID
 	GroupID   uuid.UUID
@@ -30,6 +30,42 @@ type Organizer struct {
 	Slug      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	// RecipeCount is the number of recipes in the group that use it.
+	RecipeCount int64
+}
+
+// organizerRow has the fields of the store rows for tags, categories and tools.
+type organizerRow struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	Name      string
+	Slug      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (r organizerRow) organizer(recipes int64) Organizer {
+	return Organizer{
+		ID: r.ID, GroupID: r.GroupID, Name: r.Name, Slug: r.Slug,
+		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, RecipeCount: recipes,
+	}
+}
+
+// counted adds the recipe count to a row that a query returned.
+func (s *Service) counted(ctx context.Context, kind Kind, row organizerRow, err error) (Organizer, error) {
+	if err != nil {
+		return Organizer{}, mapErr(err)
+	}
+	var n int64
+	switch kind {
+	case Tags:
+		n, err = s.q.CountTagRecipes(ctx, row.ID)
+	case Categories:
+		n, err = s.q.CountCategoryRecipes(ctx, row.ID)
+	case Tools:
+		n, err = s.q.CountToolRecipes(ctx, row.ID)
+	}
+	return row.organizer(n), err
 }
 
 // Tool is a tool and whether the caller's household has it.
@@ -67,7 +103,10 @@ func (s *Service) ListOrganizers(ctx context.Context, kind Kind, sc Scope, pq Pa
 	return page(rows, pq.Limit,
 		func(r store.ListTagsRow) cursor { return cursor{Rank: r.Rank, Name: r.SortName, ID: r.ID} },
 		func(r store.ListTagsRow) Organizer {
-			return Organizer{ID: r.ID, GroupID: r.GroupID, Name: r.Name, Slug: r.Slug, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+			return Organizer{
+				ID: r.ID, GroupID: r.GroupID, Name: r.Name, Slug: r.Slug,
+				CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, RecipeCount: r.RecipeCount,
+			}
 		}), nil
 }
 
@@ -76,10 +115,10 @@ func (s *Service) GetOrganizer(ctx context.Context, kind Kind, sc Scope, id uuid
 	switch kind {
 	case Tags:
 		t, err := s.q.GetTag(ctx, store.GetTagParams{ID: id, GroupID: sc.GroupID})
-		return Organizer(t), mapErr(err)
+		return s.counted(ctx, kind, organizerRow(t), err)
 	case Categories:
 		c, err := s.q.GetCategory(ctx, store.GetCategoryParams{ID: id, GroupID: sc.GroupID})
-		return Organizer(c), mapErr(err)
+		return s.counted(ctx, kind, organizerRow(c), err)
 	case Tools:
 		t, err := s.GetTool(ctx, sc, id)
 		return t.Organizer, err
@@ -94,13 +133,13 @@ func (s *Service) CreateOrganizer(ctx context.Context, kind Kind, sc Scope, name
 	switch kind {
 	case Tags:
 		t, err := s.q.CreateTag(ctx, args)
-		return Organizer(t), mapErr(err)
+		return organizerRow(t).organizer(0), mapErr(err)
 	case Categories:
 		c, err := s.q.CreateCategory(ctx, store.CreateCategoryParams(args))
-		return Organizer(c), mapErr(err)
+		return organizerRow(c).organizer(0), mapErr(err)
 	case Tools:
 		t, err := s.q.CreateTool(ctx, store.CreateToolParams(args))
-		return Organizer(t), mapErr(err)
+		return organizerRow(t).organizer(0), mapErr(err)
 	}
 	return Organizer{}, fmt.Errorf("catalog: unknown kind %q", kind)
 }
@@ -112,13 +151,13 @@ func (s *Service) UpdateOrganizer(ctx context.Context, kind Kind, sc Scope, id u
 	switch kind {
 	case Tags:
 		t, err := s.q.UpdateTag(ctx, args)
-		return Organizer(t), mapErr(err)
+		return s.counted(ctx, kind, organizerRow(t), err)
 	case Categories:
 		c, err := s.q.UpdateCategory(ctx, store.UpdateCategoryParams(args))
-		return Organizer(c), mapErr(err)
+		return s.counted(ctx, kind, organizerRow(c), err)
 	case Tools:
 		t, err := s.q.UpdateTool(ctx, store.UpdateToolParams(args))
-		return Organizer(t), mapErr(err)
+		return s.counted(ctx, kind, organizerRow(t), err)
 	}
 	return Organizer{}, fmt.Errorf("catalog: unknown kind %q", kind)
 }
@@ -153,8 +192,11 @@ func (s *Service) ListTools(ctx context.Context, sc Scope, pq PageQuery) (Page[T
 		func(r store.ListToolsRow) cursor { return cursor{Rank: r.Rank, Name: r.SortName, ID: r.ID} },
 		func(r store.ListToolsRow) Tool {
 			return Tool{
-				Organizer: Organizer{ID: r.ID, GroupID: r.GroupID, Name: r.Name, Slug: r.Slug, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt},
-				OnHand:    r.OnHand,
+				Organizer: Organizer{
+					ID: r.ID, GroupID: r.GroupID, Name: r.Name, Slug: r.Slug,
+					CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, RecipeCount: r.RecipeCount,
+				},
+				OnHand: r.OnHand,
 			}
 		}), nil
 }
@@ -165,7 +207,8 @@ func (s *Service) GetTool(ctx context.Context, sc Scope, id uuid.UUID) (Tool, er
 	if err != nil {
 		return Tool{}, mapErr(err)
 	}
-	return Tool{Organizer: Organizer(row.Tool), OnHand: row.OnHand}, nil
+	o, err := s.counted(ctx, Tools, organizerRow(row.Tool), nil)
+	return Tool{Organizer: o, OnHand: row.OnHand}, err
 }
 
 // SetToolOnHand records whether the caller's household has the tool.

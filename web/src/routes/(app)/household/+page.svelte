@@ -66,6 +66,7 @@
 			body: {
 				name: household.name,
 				private: household.private,
+				lockRecipeEdits: household.lockRecipeEdits,
 				firstDayOfWeek: household.firstDayOfWeek
 			}
 		});
@@ -133,6 +134,7 @@
 		<form class="grid max-w-md gap-4" onsubmit={saveSettings}>
 			{#if settingsMsg}<Alert tone={settingsMsg.tone}>{settingsMsg.text}</Alert>{/if}
 			<Field label={m.household_name()} bind:value={household.name} maxlength={64} required />
+			<Checkbox label={m.household_lock_recipe_edits()} bind:checked={household.lockRecipeEdits} />
 			<Checkbox label={m.household_private()} bind:checked={household.private} />
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.household_first_day()}
