@@ -11,6 +11,7 @@ import (
 
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
+	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -31,6 +32,7 @@ type Deps struct {
 	Catalog       *catalog.Service
 	Recipes       *recipes.Service
 	Scrape        *scrape.Service
+	Imports       *imports.Service
 	SecureCookies bool
 	EmailEnabled  bool
 	Log           *slog.Logger
@@ -67,6 +69,7 @@ func Register(a huma.API, d Deps) {
 	h.registerRecipeMedia(a)
 	h.registerRecipeSuggestions(a)
 	h.registerRecipeImports(a)
+	h.registerRecipeImportBatches(a)
 }
 
 type handlers struct {

@@ -22,6 +22,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/database"
+	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
@@ -163,9 +164,22 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 		t.Fatal(err)
 	}
 	catalogSvc, recipeSvc := catalog.NewService(pool), recipes.NewService(pool, media.New(dataDir), log)
+	scrapeSvc := scrape.NewService(fetcher, recipeSvc, catalogSvc, log)
+	importSvc, err := imports.New(pool, scrapeSvc, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := importSvc.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = importSvc.Stop(ctx)
+	})
 	srv := httptest.NewServer(New(log, api.Deps{
 		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalogSvc,
-		Recipes: recipeSvc, Scrape: scrape.NewService(fetcher, recipeSvc, catalogSvc, log),
+		Recipes: recipeSvc, Scrape: scrapeSvc, Imports: importSvc,
 		EmailEnabled: true, Log: log,
 	}, ui))
 	t.Cleanup(srv.Close)

@@ -20,6 +20,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/database"
+	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
@@ -88,10 +89,20 @@ func run() error {
 		return fmt.Errorf("HTTP_ALLOW_HOSTS and HTTP_DENY_HOSTS: %w", err)
 	}
 	catalogSvc, recipeSvc := catalog.NewService(pool), recipes.NewService(pool, files, log)
+	scrapeSvc := scrape.NewService(fetcher, recipeSvc, catalogSvc, log)
+	// The workers import web addresses in the background.
+	importSvc, err := imports.New(pool, scrapeSvc, log)
+	if err != nil {
+		return err
+	}
+	if err := importSvc.Start(ctx); err != nil {
+		return fmt.Errorf("start the import workers: %w", err)
+	}
 	deps := api.Deps{
 		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes:       recipeSvc,
-		Scrape:        scrape.NewService(fetcher, recipeSvc, catalogSvc, log),
+		Scrape:        scrapeSvc,
+		Imports:       importSvc,
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
 	}
 	srv := &http.Server{
@@ -112,8 +123,17 @@ func run() error {
 		log.Info("shutting down")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
+		// The streams of progress end first: an open stream keeps the HTTP server from stopping.
+		importSvc.Close()
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			return fmt.Errorf("shutdown: %w", err)
+		}
+		// An import that runs gets a short time to finish. After that it
+		// stops, and its address waits for the next start.
+		stopCtx, cancelStop := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancelStop()
+		if err := importSvc.Stop(stopCtx); err != nil {
+			log.Warn("stop the import workers", "error", err)
 		}
 	}
 	return nil

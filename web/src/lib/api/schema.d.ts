@@ -613,6 +613,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/import/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the batches of your household
+         * @description The batches that people of your household started, the newest first. The server deletes a batch after 30 days. The recipes stay.
+         */
+        get: operations["list-recipe-import-batches"];
+        put?: never;
+        /**
+         * Import recipes from several web addresses
+         * @description Starts the import of a list of web addresses and returns at once. The server imports the addresses after that, two at a time, each one as the import of one address does. You own the new recipes.
+         *
+         *     Send one address in each line. A line can have other text around the address. An address that is in the list two times is imported one time. A line without a web address becomes an item that failed. A batch can have 200 addresses.
+         *
+         *     To follow the work, read the batch again, or open its events.
+         */
+        post: operations["create-recipe-import-batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/import/batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a batch and the state of each address */
+        get: operations["get-recipe-import-batch"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a batch
+         * @description The addresses of the batch that wait are not imported. An import that runs now can still make its recipe. The recipes that the batch made stay.
+         */
+        delete: operations["delete-recipe-import-batch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/import/batches/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Follow a batch as the server works on it
+         * @description A stream of server-sent events (text/event-stream) for one batch.
+         *
+         *     - progress: the data is the batch as JSON, in the form of the batch that GET returns. The server sends it when the stream opens and each time the batch changes.
+         *     - gone: the batch was deleted. The data is an empty object.
+         *
+         *     The stream ends after the progress event of a finished batch and after a gone event. A line that starts with a colon is a comment that keeps the connection open.
+         */
+        get: operations["watch-recipe-import-batch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/import/html": {
         parameters: {
             query?: never;
@@ -1091,6 +1165,20 @@ export interface components {
              */
             readonly $schema?: string;
             name: string;
+        };
+        CreateInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CreateInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Add the categories of the page */
+            importCategories?: boolean;
+            /** @description Add the keywords of the page as tags */
+            importTags?: boolean;
+            /** @description The web addresses, one in each line. Empty lines are ignored. */
+            urls: string[] | null;
         };
         CreateInviteInputBody: {
             /**
@@ -1644,6 +1732,96 @@ export interface components {
             original: string;
             /** @description At most 640 pixels wide and high */
             small: string;
+        };
+        RecipeImportBatchOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeImportBatchOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: int64
+             * @description The number of addresses that became a recipe
+             */
+            done: number;
+            /**
+             * Format: int64
+             * @description The number of addresses that failed
+             */
+            failed: number;
+            /** @description True when no address waits */
+            finished: boolean;
+            id: string;
+            importCategories: boolean;
+            importTags: boolean;
+            /** @description The addresses in the order of the request */
+            items: components["schemas"]["RecipeImportItemOut"][];
+            /**
+             * Format: int64
+             * @description The number of addresses
+             */
+            total: number;
+        };
+        RecipeImportBatchSummaryOut: {
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: int64
+             * @description The number of addresses that became a recipe
+             */
+            done: number;
+            /**
+             * Format: int64
+             * @description The number of addresses that failed
+             */
+            failed: number;
+            /** @description True when no address waits */
+            finished: boolean;
+            id: string;
+            importCategories: boolean;
+            importTags: boolean;
+            /**
+             * Format: int64
+             * @description The number of addresses
+             */
+            total: number;
+        };
+        RecipeImportBatchesOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeImportBatchesOut.json
+             */
+            readonly $schema?: string;
+            /** @description The newest first, 20 at most */
+            items: components["schemas"]["RecipeImportBatchSummaryOut"][];
+        };
+        RecipeImportItemOut: {
+            /**
+             * @description Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the page has no recipe and no title. too_large: the page is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe of the page. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server.
+             * @enum {string}
+             */
+            error?: "bad_url" | "blocked" | "no_recipe" | "too_large" | "fetch_failed" | "invalid_recipe" | "user_gone" | "interrupted" | "internal";
+            /**
+             * Format: int64
+             * @description The status of the site's answer, for fetch_failed when the site answered
+             */
+            httpStatus?: number;
+            id: string;
+            /** @description The recipe that the import made. Absent when the item is not done, and when the recipe was deleted. */
+            recipe?: components["schemas"]["RecipeRefOut"];
+            /**
+             * @description pending: it waits. running: the server imports it now.
+             * @enum {string}
+             */
+            status: "pending" | "running" | "done" | "failed";
+            /** @description The web address. For a line without a web address, the line as you sent it. */
+            url: string;
+            /** @description What did not work for an item that is done. See the import of one address. */
+            warnings: ("no_recipe_data" | "image_failed")[];
         };
         RecipeImportOut: {
             /**
@@ -4714,6 +4892,276 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-recipe-import-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportBatchesOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-recipe-import-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInputBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportBatchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-recipe-import-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportBatchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-recipe-import-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "watch-recipe-import-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A stream of server-sent events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
