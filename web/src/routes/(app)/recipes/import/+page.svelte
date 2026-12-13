@@ -80,6 +80,15 @@
 	let choices = $state(parseImportChoices(stored()));
 	let busy = $state(false);
 	let error = $state('');
+
+	// The file field goes away with its mode, so the file it had goes too.
+	function choose(next: ImportMode) {
+		if (next === mode) return;
+		mode = next;
+		file = null;
+		error = '';
+	}
+
 	// An import that worked, but not completely. A complete one opens the recipe.
 	let partial = $state<RecipeImport | undefined>();
 
@@ -197,7 +206,7 @@
 						'rounded-md px-3 py-1.5 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
 						mode === choice.mode && 'bg-accent font-medium'
 					)}
-					onclick={() => (mode = choice.mode)}
+					onclick={() => choose(choice.mode)}
 				>
 					{choice.label()}
 				</button>
@@ -248,7 +257,10 @@
 					type="file"
 					accept=".zip,.json,application/zip,application/json"
 					aria-describedby="import-file-hint"
-					onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
+					onchange={(e) => {
+						file = e.currentTarget.files?.[0] ?? null;
+						error = '';
+					}}
 					class="w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm file:font-medium"
 				/>
 				<p id="import-file-hint" class="text-xs text-muted-foreground">{m.import_file_hint()}</p>

@@ -146,6 +146,38 @@ Every person of the household sees the batches of the household. A household can
 
 The work is a job queue ([River](https://riverqueue.com), in the same database), so a restart of the server does not lose the addresses that wait. An address that was in work when the server stopped is imported again after the start, 3 times at most. An item that still waits 6 hours after the start of its batch shows as failed with `interrupted`.
 
+### Recipe files
+
+A recipe goes out of Mealie as a file and comes back in from a file. Use it to give a recipe to a person on another server, or to keep a copy.
+
+- `GET /api/v1/recipes/{id}/export/recipe.zip` gives an archive with `recipe.json`, the picture of the recipe as `image.webp`, and the attached files in `assets/`. `GET /api/v1/recipes/{id}/export/recipe.json` gives only the document. Every person who can see the recipe can export it.
+- `POST /api/v1/recipes/import/file` takes a multipart form with one field, `file`. The file is an archive or a `recipe.json` alone. It answers 201 with the new recipe and a list of warnings. `POST /api/v1/recipes/import/html` also accepts the text of a `recipe.json` in `data`.
+
+The document has `"format": "mealie-recipe"` and `"version": 1`. It has no ids of the server that made it. It names units, foods, tags, categories, tools and linked recipes, so a different group can read it. `internal/recipezip` has the format.
+
+The import connects each name to the unit, food, tag, category or tool of the group that has that name, with the same rules as the ingredient parser. For a name that the group does not have:
+
+- A person who can organize recipes gets a new unit, food, tag, category or tool.
+- For other people, an ingredient line with an unknown unit or food is saved as text, and the answer has the warning `ingredients_as_text`. An unknown tag, category or tool is left out.
+
+A line that links to another recipe keeps the link only when the group has a recipe with the same slug and the same name. If not, the line is saved as text. A substitute food that is not known goes into the note of the substitution.
+
+The import also reads the zip file that Mealie 3 gives for one recipe (`<slug>.json` and the picture). Ratings, comments and the timeline of a Mealie 3 recipe are not in that file.
+
+Warnings: `image_failed` and `asset_failed` mean that the recipe was made without its picture or without one or more of its attached files.
+
+Errors: 413 for an archive over 256 MiB, a document over 4 MiB, a picture over 20 MiB, an attached file over 50 MiB, or more than 200 entries. 422 for a file that is not a recipe file, and for a document with a `version` that this server does not know.
+
+`internal/zipsafe` opens every zip file that comes from a person. It examines the number of entries before it reads them, and it stops an entry that gives more data than its limit.
+
+### Text from documents
+
+`internal/doctext` gives the text of a document: PDF, DOCX, ODT, RTF, HTML, Markdown and plain text. No operation uses it yet. The operations that make a recipe from a document with an AI provider will use it.
+
+- PDF needs the `pdftotext` program (`poppler-utils`, which the runtime image has). The reader gives the first 200 pages and stops after 60 seconds. A PDF that has only pictures of pages has no text, and the reader says so.
+- DOCX, ODT and RTF are read in Go. Tables become lines, and footnotes, comments and deleted text are left out.
+- A file can be 50 MiB. The text that comes back is 1 MiB at most.
+
 ### Filter language
 
 ```
@@ -233,6 +265,9 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 | `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON            |
 | `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public      |
 | `internal/imports`      | Imports a list of addresses in the background (River workers)         |
+| `internal/recipezip`    | Recipe files: the export format, its reader and the Mealie 3 reader   |
+| `internal/zipsafe`      | Opens zip files from people with limits on entries and sizes          |
+| `internal/doctext`      | Gives the text of PDF, DOCX, ODT, RTF and HTML documents              |
 | `internal/mealieimport` | Reads a Mealie 3.33 backup for `cmd/mealie-import`                    |
 | `internal/filter`       | The filter language of list endpoints                                 |
 | `internal/store`        | Code that sqlc generates. Do not edit                                 |

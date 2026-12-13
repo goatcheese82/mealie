@@ -178,10 +178,18 @@ func TestPDF(t *testing.T) {
 		t.Skip("pdftotext is not installed")
 	}
 	// fpdf2 made the files. The first has two pages of text.
-	got := text(t, "pancakes.pdf", file(t, "pancakes.pdf"))
+	// Versions of pdftotext put empty lines in different places, so the test
+	// compares the lines that have text.
+	var lines []string
+	for _, line := range strings.Split(text(t, "pancakes.pdf", file(t, "pancakes.pdf")), "\n") {
+		if line != "" {
+			lines = append(lines, line)
+		}
+	}
+	got := strings.Join(lines, "\n")
 	want := strings.Join([]string{
 		"Grandma's Pancakes", "Thin pancakes for a slow Sunday.", "250 g flour", "3 eggs", "500 ml milk",
-		"Mix the flour and the eggs. Then add the milk.", "", "Fry each pancake for 2 minutes.",
+		"Mix the flour and the eggs. Then add the milk.", "Fry each pancake for 2 minutes.",
 	}, "\n")
 	if got != want {
 		t.Fatalf("text:\n%q\nwant:\n%q", got, want)
