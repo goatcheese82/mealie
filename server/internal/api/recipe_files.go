@@ -45,11 +45,11 @@ func (h *handlers) registerRecipeFiles(a huma.API) {
 	tags := []string{"Recipes"}
 
 	type exportInput struct {
-		ID     uuid.UUID `path:"id"`
-		Format string    `query:"format" enum:"zip,json" default:"zip" doc:"zip: an archive with recipe.json, the picture and the attached files. json: only recipe.json."`
+		ID   uuid.UUID `path:"id"`
+		File string    `path:"file" enum:"recipe.zip,recipe.json" doc:"recipe.zip: an archive with recipe.json, the picture and the attached files. recipe.json: only recipe.json."`
 	}
 	huma.Register(a, huma.Operation{
-		OperationID: "export-recipe", Method: http.MethodGet, Path: "/api/v1/recipes/{id}/export",
+		OperationID: "export-recipe", Method: http.MethodGet, Path: "/api/v1/recipes/{id}/export/{file}",
 		Summary: "Export a recipe as a file",
 		Description: "The file has all of the recipe, so another Mealie server can import it with POST /api/v1/recipes/import/file. " +
 			"It names the tags, categories, tools, units and foods of the recipe, because their ids are different on each server. " +
@@ -61,7 +61,7 @@ func (h *handlers) registerRecipeFiles(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		asZip := in.Format != "json"
+		asZip := in.File != "recipe.json"
 		e, err := h.RecipeFiles.Export(ctx, who, in.ID, asZip)
 		if err != nil {
 			return nil, h.fail(ctx, "export recipe", err)
@@ -97,7 +97,7 @@ func (h *handlers) registerRecipeFiles(a huma.API) {
 	huma.Register(a, huma.Operation{
 		OperationID: "import-recipe-file", Method: http.MethodPost, Path: "/api/v1/recipes/import/file",
 		Summary: "Import a recipe from a recipe file",
-		Description: "Send a multipart form with the file in the field \"file\", at most 256 MB. The file is the zip or the JSON file from GET /api/v1/recipes/{id}/export, " +
+		Description: "Send a multipart form with the file in the field \"file\", at most 256 MB. The file is the zip or the JSON file from GET /api/v1/recipes/{id}/export/{file}, " +
 			"or a recipe zip file from Mealie 3. You own the new recipe, and it belongs to your household.\n\n" +
 			"The names in the file find the tags, categories, tools, units and foods of your group. When you can edit reference data, a name that your group does not have becomes a new item. " +
 			"When you cannot, a tag, category or tool is left out, and an ingredient line with such a unit or food is saved as text. " +

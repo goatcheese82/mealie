@@ -34,22 +34,23 @@ const (
 // The limits of a saved recipe. They are the limits of the recipe API, so
 // that an imported recipe can always be edited and saved again.
 const (
-	maxName          = 256
-	maxDescription   = 10000
-	maxTime          = 64
-	maxYieldText     = 128
-	maxURL           = 2048
-	maxAmount        = 64
-	maxHeading       = 256
-	maxLine          = 2048
-	maxText          = 20000
-	maxIngredients   = 500
-	maxSteps         = 500
-	maxNotes         = 100
-	maxOrganizers    = 100
-	maxOrganizer     = 128
-	maxSubstitutions = 20
-	maxExtrasBytes   = 64 << 10
+	maxName             = 256
+	maxDescription      = 10000
+	maxTime             = 64
+	maxYieldText        = 128
+	maxURL              = 2048
+	maxAmount           = 64
+	maxHeading          = 256
+	maxLine             = 2048
+	maxText             = 20000
+	maxIngredients      = 500
+	maxSteps            = 500
+	maxNotes            = 100
+	maxOrganizers       = 100
+	maxOrganizer        = 128
+	maxSubstitutions    = 20
+	maxSubstitutionNote = 512
+	maxExtrasBytes      = 64 << 10
 )
 
 var (

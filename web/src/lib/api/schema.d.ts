@@ -711,6 +711,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/import/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a recipe from a recipe file
+         * @description Send a multipart form with the file in the field "file", at most 256 MB. The file is the zip or the JSON file from GET /api/v1/recipes/{id}/export/{file}, or a recipe zip file from Mealie 3. You own the new recipe, and it belongs to your household.
+         *
+         *     The names in the file find the tags, categories, tools, units and foods of your group. When you can edit reference data, a name that your group does not have becomes a new item. When you cannot, a tag, category or tool is left out, and an ingredient line with such a unit or food is saved as text. A line that uses another recipe as its ingredient keeps that link only when your group has a recipe with the same slug and name.
+         *
+         *     The recipe is saved also when its picture or an attached file cannot be saved. warnings tells you about that.
+         */
+        post: operations["import-recipe-file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/import/html": {
         parameters: {
             query?: never;
@@ -723,6 +747,8 @@ export interface paths {
         /**
          * Import a recipe from the text of a page
          * @description Use this when the server cannot fetch a page, for example a page behind a sign-in: copy the source of the page from your browser and send it. The body can be 10 MB. The server still downloads the picture that the page names.
+         *
+         *     The text can also be the JSON of a recipe that Mealie exported. The server then imports it as a recipe file, without a picture, and does not use url, importTags and importCategories.
          *
          *     The server reads schema.org recipe data (JSON-LD and microdata), and it has its own reader for about 750 recipe sites. Each ingredient line is saved as text: nothing splits it into a quantity, a unit and a food. Tools that the page names are always added. A tag, category or tool that your group does not have is made when you can edit reference data, and left out when you cannot.
          *
@@ -871,6 +897,26 @@ export interface paths {
          * @description Needs permission to edit the recipe.
          */
         delete: operations["delete-recipe-asset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/{id}/export/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export a recipe as a file
+         * @description The file has all of the recipe, so another Mealie server can import it with POST /api/v1/recipes/import/file. It names the tags, categories, tools, units and foods of the recipe, because their ids are different on each server. It does not have the comments and the owner of the recipe.
+         */
+        get: operations["export-recipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1898,8 +1944,8 @@ export interface components {
              */
             readonly $schema?: string;
             recipe: components["schemas"]["RecipeOut"];
-            /** @description What did not work. no_recipe_data: the page has no ingredients and no steps that the server can read, so the recipe has only the name, the description and the picture of the page. image_failed: the picture was not saved. */
-            warnings: ("no_recipe_data" | "image_failed")[];
+            /** @description What did not work. no_recipe_data: the page has no ingredients and no steps that the server can read, so the recipe has only the name, the description and the picture of the page. image_failed: the picture was not saved. asset_failed: one or more attached files of a recipe file were not saved. ingredients_as_text: one or more ingredient lines of a recipe file are saved as text, because your group does not have their unit or food and you cannot make it. */
+            warnings: ("no_recipe_data" | "image_failed" | "asset_failed" | "ingredients_as_text")[];
         };
         RecipeIngredientBody: {
             foodId?: string;
@@ -5307,6 +5353,72 @@ export interface operations {
             };
         };
     };
+    "import-recipe-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description A recipe file: the zip or the JSON file that the export of a recipe gives, or a recipe zip file from Mealie 3
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "import-recipe-html": {
         parameters: {
             query?: never;
@@ -5918,6 +6030,67 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "export-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description recipe.zip: an archive with recipe.json, the picture and the attached files. recipe.json: only recipe.json. */
+                file: "recipe.zip" | "recipe.json";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipe file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                    "application/zip": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -364,10 +364,10 @@ func (m *mapper) ingredient(line Ingredient) (recipes.IngredientInput, error) {
 		if err != nil {
 			return in, err
 		}
-		note := clip(sub.Note, maxLine)
+		note := clip(sub.Note, maxSubstitutionNote)
 		if !ok {
 			// The name of the food stays in the note.
-			note = clip(strings.TrimSuffix(sub.Food.Name+", "+note, ", "), maxLine)
+			note = clip(strings.TrimSuffix(sub.Food.Name+", "+note, ", "), maxSubstitutionNote)
 		}
 		in.Substitutions = append(in.Substitutions, catalog.SubstitutionInput{FoodID: id, Note: note})
 	}
