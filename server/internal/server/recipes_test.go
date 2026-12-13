@@ -26,6 +26,9 @@ type recipe struct {
 	HouseholdID, OwnerID        string
 	PrepTime, TotalTime         string
 	PrepSeconds, TotalSeconds   *int32
+	PerformSeconds              *int32
+	SourceURL                   string
+	Image                       *struct{ Original, Medium, Small string }
 	Servings                    float64
 	Tags, Categories, Tools     []recipeRef
 	Nutrition                   map[string]string

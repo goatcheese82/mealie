@@ -2,11 +2,13 @@ package catalog
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/goatcheese82/mealie/server/internal/slug"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -226,4 +228,77 @@ func (s *Service) SetToolOnHand(ctx context.Context, sc Scope, id uuid.UUID, onH
 		return Tool{}, mapErr(err)
 	}
 	return s.GetTool(ctx, sc, id)
+}
+
+// organizerTables names the table of each kind. The names are fixed text,
+// so they are safe to put into SQL.
+var organizerTables = map[Kind]string{Tags: "tags", Categories: "categories", Tools: "tools"}
+
+// MaxOrganizerName is the longest name of a tag, category or tool.
+const MaxOrganizerName = 128
+
+// EnsureOrganizers returns the ids of the tags, categories or tools with
+// these names, in the order of the names. With create, a name that the
+// group does not have becomes a new one. Without it, the name is skipped.
+//
+// Two names are the same when they give the same slug, so "Quick Dinner"
+// finds "quick dinner". A name without a letter or a digit that a slug
+// can hold is skipped, because it cannot be told apart from other such names.
+func (s *Service) EnsureOrganizers(ctx context.Context, kind Kind, sc Scope, names []string, create bool) ([]uuid.UUID, error) {
+	table, ok := organizerTables[kind]
+	if !ok {
+		return nil, fmt.Errorf("catalog: unknown kind %q", kind)
+	}
+	type row struct {
+		Name string `json:"name"`
+		Slug string `json:"slug"`
+	}
+	const none = "-"
+	rows, slugs, seen := []row{}, []string{}, map[string]bool{}
+	for _, name := range names {
+		name = strings.Join(strings.Fields(name), " ")
+		if name == "" || len(name) > MaxOrganizerName {
+			continue
+		}
+		sl := slug.Make(name, none)
+		if sl == none || seen[sl] {
+			continue
+		}
+		seen[sl] = true
+		rows, slugs = append(rows, row{Name: name, Slug: sl}), append(slugs, sl)
+	}
+	if len(rows) == 0 {
+		return []uuid.UUID{}, nil
+	}
+	if create {
+		doc, err := json.Marshal(rows)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := s.pool.Exec(ctx, `INSERT INTO `+table+` (group_id, name, slug)
+			SELECT $1, n.name, n.slug FROM jsonb_to_recordset($2::jsonb) AS n(name text, slug text)
+			ON CONFLICT (group_id, slug) DO NOTHING`, sc.GroupID, doc); err != nil {
+			return nil, err
+		}
+	}
+	found, err := s.pool.Query(ctx, `SELECT id, slug FROM `+table+` WHERE group_id = $1 AND slug = ANY($2::text[])`, sc.GroupID, slugs)
+	if err != nil {
+		return nil, err
+	}
+	bySlug := map[string]uuid.UUID{}
+	var id uuid.UUID
+	var sl string
+	if _, err := pgx.ForEachRow(found, []any{&id, &sl}, func() error {
+		bySlug[sl] = id
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, 0, len(slugs))
+	for _, sl := range slugs {
+		if id, ok := bySlug[sl]; ok {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
 }

@@ -613,6 +613,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/import/html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a recipe from the text of a page
+         * @description Use this when the server cannot fetch a page, for example a page behind a sign-in: copy the source of the page from your browser and send it. The body can be 10 MB. The server still downloads the picture that the page names.
+         *
+         *     The server reads schema.org recipe data (JSON-LD and microdata), and it has its own reader for about 750 recipe sites. Each ingredient line is saved as text: nothing splits it into a quantity, a unit and a food. Tools that the page names are always added. A tag, category or tool that your group does not have is made when you can edit reference data, and left out when you cannot.
+         *
+         *     The recipe is saved also when its picture does not load, or when the page has a title but no recipe data. warnings tells you about that.
+         */
+        post: operations["import-recipe-html"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/import/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a recipe from a web address
+         * @description The server fetches the page and saves its recipe. You own the new recipe, and it belongs to your household. The server only opens addresses on the public internet, unless its administrator allows others.
+         *
+         *     The server reads schema.org recipe data (JSON-LD and microdata), and it has its own reader for about 750 recipe sites. Each ingredient line is saved as text: nothing splits it into a quantity, a unit and a food. Tools that the page names are always added. A tag, category or tool that your group does not have is made when you can edit reference data, and left out when you cannot.
+         *
+         *     The recipe is saved also when its picture does not load, or when the page has a title but no recipe data. warnings tells you about that.
+         */
+        post: operations["import-recipe-url"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/slug/{slug}": {
         parameters: {
             query?: never;
@@ -1257,6 +1305,22 @@ export interface components {
             private: boolean;
             slug: string;
         };
+        HtmlInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/HtmlInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description The HTML of a page, or schema.org recipe data as JSON */
+            data: string;
+            /** @description Add the categories of the page */
+            importCategories?: boolean;
+            /** @description Add the keywords of the page as tags */
+            importTags?: boolean;
+            /** @description Where the text is from. It becomes the source of the recipe, and it selects the reader for that site. */
+            url?: string;
+        };
         IngredientFoodOut: {
             id: string;
             labelId?: string;
@@ -1580,6 +1644,17 @@ export interface components {
             original: string;
             /** @description At most 640 pixels wide and high */
             small: string;
+        };
+        RecipeImportOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeImportOut.json
+             */
+            readonly $schema?: string;
+            recipe: components["schemas"]["RecipeOut"];
+            /** @description What did not work. no_recipe_data: the page has no ingredients and no steps that the server can read, so the recipe has only the name, the description and the picture of the page. image_failed: the picture was not saved. */
+            warnings: ("no_recipe_data" | "image_failed")[];
         };
         RecipeIngredientBody: {
             foodId?: string;
@@ -2010,6 +2085,20 @@ export interface components {
             lockRecipeEdits: boolean;
             name: string;
             private: boolean;
+        };
+        UrlInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/UrlInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Add the categories of the page */
+            importCategories?: boolean;
+            /** @description Add the keywords of the page as tags */
+            importTags?: boolean;
+            /** @description The address of the page. It can be inside other text, as when a phone shares "Title - https://site/recipe". */
+            url: string;
         };
         UserOut: {
             /**
@@ -4643,6 +4732,126 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "import-recipe-html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HtmlInputBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "import-recipe-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UrlInputBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

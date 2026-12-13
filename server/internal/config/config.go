@@ -41,6 +41,14 @@ type Config struct {
 	SMTPFrom     string `env:"SMTP_FROM" envDefault:"mealie@localhost"`
 	// SMTPSecurity is starttls, tls or none.
 	SMTPSecurity string `env:"SMTP_SECURITY" envDefault:"starttls"`
+
+	// HTTPAllowHosts are host names, addresses and address ranges that the
+	// server can fetch recipes from although they are not on the public
+	// internet, separated by commas. Example: "recipes.lan,192.168.1.0/24".
+	HTTPAllowHosts []string `env:"HTTP_ALLOW_HOSTS" envSeparator:","`
+	// HTTPDenyHosts are host names, addresses and address ranges that the
+	// server never fetches from, separated by commas.
+	HTTPDenyHosts []string `env:"HTTP_DENY_HOSTS" envSeparator:","`
 }
 
 // Load reads the configuration from the environment.

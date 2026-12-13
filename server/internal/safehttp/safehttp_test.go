@@ -238,6 +238,14 @@ func TestGet(t *testing.T) {
 		}
 	})
 
+	t.Run("a denied name is refused without a lookup", func(t *testing.T) {
+		c := newClient(t, Config{DenyHosts: []string{"Denied.Example"}})
+		start := time.Now()
+		if _, err := c.Get(ctx, "http://denied.example/page", "text/html", 1000); !errors.Is(err, ErrBlocked) || time.Since(start) > time.Second {
+			t.Fatalf("err = %v after %v, want ErrBlocked at once", err, time.Since(start))
+		}
+	})
+
 	t.Run("a host name can be allowed", func(t *testing.T) {
 		u, _ := url.Parse(srv.URL)
 		c := newClient(t, Config{AllowHosts: []string{"localhost"}})

@@ -12,6 +12,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/filter"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
+	"github.com/goatcheese82/mealie/server/internal/scrape"
 )
 
 // fail maps a service error to an HTTP error. It logs every error that becomes a 500.
@@ -19,6 +20,7 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 	var (
 		badFilter *filter.Error
 		badRecipe *recipes.InvalidError
+		noPage    *scrape.FetchError
 		ready     huma.StatusError
 	)
 	switch {
@@ -29,6 +31,22 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("The filter is not valid: " + badFilter.Msg + " (position " + strconv.Itoa(badFilter.Pos+1) + ").")
 	case errors.As(err, &badRecipe):
 		return huma.Error422UnprocessableEntity(badRecipe.Msg)
+	case errors.Is(err, scrape.ErrBadURL):
+		return huma.Error422UnprocessableEntity("That is not a web address. Use an address that starts with http:// or https://.")
+	case errors.Is(err, scrape.ErrBlocked):
+		return huma.Error422UnprocessableEntity("This server may not open that address. It is not an address on the public internet, or the administrator blocked it.")
+	case errors.Is(err, scrape.ErrNoRecipe):
+		return huma.Error422UnprocessableEntity("No recipe was found. The page has no recipe data that Mealie can read.")
+	case errors.Is(err, scrape.ErrEmpty):
+		return huma.Error422UnprocessableEntity("There is no text to read a recipe from.")
+	case errors.Is(err, scrape.ErrTooLarge):
+		return huma.Error422UnprocessableEntity("The page is too large to read.")
+	case errors.As(err, &noPage):
+		h.Log.WarnContext(ctx, "a page did not load", "op", op, "error", err)
+		if noPage.Status != 0 {
+			return huma.Error502BadGateway("The site did not send the page. It answered with status " + strconv.Itoa(noPage.Status) + ".")
+		}
+		return huma.Error502BadGateway("The site did not answer. Check the address and try again.")
 	case errors.Is(err, media.ErrNotImage):
 		return huma.Error422UnprocessableEntity("The file is not an image that Mealie can read. Use a JPEG, PNG, WebP, GIF, TIFF, HEIC or AVIF image.")
 	case errors.Is(err, media.ErrTooManyPixels):

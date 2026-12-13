@@ -195,6 +195,11 @@ func (c *Client) dial(ctx context.Context, network, address string) (net.Conn, e
 	if err != nil {
 		return nil, err
 	}
+	// A denied name is refused before anything asks the network about it.
+	if c.deny.hosts[strings.ToLower(host)] {
+		c.log.Warn("blocked an outgoing request", "host", host, "reason", "the host is on the deny list")
+		return nil, fmt.Errorf("%w: %s is on the deny list", ErrBlocked, host)
+	}
 	var ips []netip.Addr
 	if ip, err := netip.ParseAddr(host); err == nil {
 		ips = []netip.Addr{ip}
