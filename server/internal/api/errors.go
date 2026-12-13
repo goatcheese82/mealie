@@ -7,6 +7,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/filter"
@@ -28,6 +29,7 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		badFilter *filter.Error
 		badRecipe *recipes.InvalidError
 		noPage    *scrape.FetchError
+		noModel   *ai.ProviderError
 		ready     huma.StatusError
 	)
 	switch {
@@ -46,6 +48,25 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("A batch can have 200 web addresses. Send the rest in another batch.")
 	case errors.Is(err, imports.ErrBusy):
 		return huma.Error409Conflict("Too many web addresses of your household wait for an import. Try again when some are done.")
+	case errors.Is(err, imports.ErrAIOff), errors.Is(err, ai.ErrOff):
+		return huma.Error409Conflict("This server has no AI model for that. Its administrator can set one.")
+	case errors.Is(err, imports.ErrNoFiles):
+		return huma.Error422UnprocessableEntity("Send one file or more in the field \"files\".")
+	case errors.Is(err, imports.ErrMixedFiles):
+		return huma.Error422UnprocessableEntity("Send the photos of one recipe, or one document, but not both and not two documents.")
+	case errors.Is(err, imports.ErrFileType):
+		return huma.Error422UnprocessableEntity("Mealie cannot read a file of this kind. Use photos, or a PDF, DOCX, ODT, RTF, HTML, Markdown or text file.")
+	case errors.Is(err, imports.ErrFileTooLarge):
+		return huma.Error413RequestEntityTooLarge("A file is too large. A photo can be 20 MB and a document 50 MB.")
+	case errors.Is(err, ai.ErrRateLimited):
+		return huma.Error503ServiceUnavailable("The AI provider refused the request because of a limit. Try again later.")
+	case errors.As(err, &noModel):
+		// The answer of the provider stays in the log: it can have details of its network.
+		h.Log.WarnContext(ctx, "the AI provider failed", "op", op, "error", err)
+		return huma.Error502BadGateway("The AI provider did not answer, or answered with an error.")
+	case errors.Is(err, ai.ErrRefused), errors.Is(err, ai.ErrCutOff), errors.Is(err, ai.ErrBadAnswer):
+		h.Log.WarnContext(ctx, "the AI model gave no usable answer", "op", op, "error", err)
+		return huma.Error502BadGateway("The AI model gave an answer that Mealie cannot use. Try again, or use the reader with rules.")
 	case errors.Is(err, scrape.ErrBadURL):
 		return huma.Error422UnprocessableEntity("That is not a web address. Use an address that starts with http:// or https://.")
 	case errors.Is(err, scrape.ErrBlocked):

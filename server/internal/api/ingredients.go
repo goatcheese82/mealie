@@ -30,7 +30,9 @@ type ParsedIngredientsOut struct {
 
 const parseIngredientsDoc = `Reads ingredient lines such as "2 cups flour, sifted" into a quantity, a unit, a food and a note. It saves nothing.
 
-The reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.
+With reader "ai", a language model reads the lines. It knows more languages and more ways to write a line than the rules, and it takes some seconds. It needs a model on the server: see aiPages in GET /api/v1/recipes/import/options. The server then finds the unit and the food of your group in the same way for both readers. The lines go to the provider of the model.
+
+With reader "rules", which is the default, the reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.
 
 When your group does not have the unit or the food, unit or food is absent, and unitText or foodText has the text. Words that say how the food is, such as "large" or "chopped", go to the note when the rest is a food of your group.`
 
@@ -57,7 +59,8 @@ func ingredientFoodOut(f *recipes.Food) *IngredientFoodOut {
 func (h *handlers) registerIngredients(a huma.API) {
 	type input struct {
 		Body struct {
-			Lines []string `json:"lines" minItems:"1" maxItems:"500" maxLength:"2048" doc:"The ingredient lines, one ingredient in each"`
+			Lines  []string `json:"lines" minItems:"1" maxItems:"500" maxLength:"2048" doc:"The ingredient lines, one ingredient in each"`
+			Reader string   `json:"reader,omitempty" enum:"rules,ai" default:"rules" doc:"What reads the lines"`
 		}
 	}
 	type output struct{ Body ParsedIngredientsOut }
@@ -67,7 +70,7 @@ func (h *handlers) registerIngredients(a huma.API) {
 		OperationID: "parse-ingredients", Method: http.MethodPost, Path: path,
 		Summary: "Read ingredient lines", Description: parseIngredientsDoc,
 		Tags: []string{"Recipes"}, Security: signedIn, DefaultStatus: http.StatusOK,
-		Errors: []int{http.StatusUnauthorized, http.StatusUnprocessableEntity},
+		Errors: []int{http.StatusUnauthorized, http.StatusConflict, http.StatusUnprocessableEntity, http.StatusBadGateway, http.StatusServiceUnavailable},
 	}, func(ctx context.Context, in *input) (*output, error) {
 		sc, err := member(ctx)
 		if err != nil {
@@ -78,8 +81,21 @@ func (h *handlers) registerIngredients(a huma.API) {
 				return nil, huma.Error422UnprocessableEntity("a line is longer than 2048 bytes")
 			}
 		}
-		lines, err := h.Ingredients.Parse(ctx, sc, in.Body.Lines)
-		if err != nil {
+		var lines []ingredient.Line
+		if in.Body.Reader == "ai" {
+			read, err := h.AI.ParseIngredients(ctx, in.Body.Lines)
+			if err != nil {
+				return nil, h.fail(ctx, "parse ingredients with a model", err)
+			}
+			parts := make([]ingredient.Parsed, len(read))
+			for i, r := range read {
+				parts[i] = ingredient.Parsed{Quantity: r.Quantity, Unit: r.Unit, Food: r.Food, Note: r.Note}
+			}
+			lines, err = h.Ingredients.ParseParts(ctx, sc, in.Body.Lines, parts)
+			if err != nil {
+				return nil, h.fail(ctx, "parse ingredients with a model", err)
+			}
+		} else if lines, err = h.Ingredients.Parse(ctx, sc, in.Body.Lines); err != nil {
 			return nil, h.fail(ctx, "parse ingredients", err)
 		}
 		out := &output{Body: ParsedIngredientsOut{Items: make([]ParsedIngredientOut, len(lines))}}

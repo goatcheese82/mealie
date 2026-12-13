@@ -28,6 +28,9 @@ type Querier interface {
 	// imported: the server stopped while it worked on it too many times. The
 	// queries below show such an item as failed with the code "interrupted".
 	CreateImportBatch(ctx context.Context, arg CreateImportBatchParams) (RecipeImportBatch, error)
+	// The only item of a batch of uploaded files. The caller makes the id,
+	// because the files are in a folder with that name before the row exists.
+	CreateImportFileItem(ctx context.Context, arg CreateImportFileItemParams) error
 	CreateImportItems(ctx context.Context, arg CreateImportItemsParams) ([]CreateImportItemsRow, error)
 	CreateInvite(ctx context.Context, arg CreateInviteParams) (CreateInviteRow, error)
 	CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error)
@@ -134,6 +137,8 @@ type Querier interface {
 	ListHouseholdToolIDs(ctx context.Context, arg ListHouseholdToolIDsParams) ([]uuid.UUID, error)
 	ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error)
 	ListImportBatches(ctx context.Context, arg ListImportBatchesParams) ([]ListImportBatchesRow, error)
+	// The items of a batch that have files in the data folder.
+	ListImportFileItems(ctx context.Context, arg ListImportFileItemsParams) ([]uuid.UUID, error)
 	ListImportItems(ctx context.Context, batchID uuid.UUID) ([]ListImportItemsRow, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
@@ -160,6 +165,8 @@ type Querier interface {
 	ListTools(ctx context.Context, arg ListToolsParams) ([]ListToolsRow, error)
 	ListUnits(ctx context.Context, arg ListUnitsParams) ([]ListUnitsRow, error)
 	ListUsers(ctx context.Context) ([]User, error)
+	// The items with files that a worker can still take.
+	ListWaitingImportFileItems(ctx context.Context) ([]uuid.UUID, error)
 	// Serializes writers of one recipe.
 	LockRecipeForUpdate(ctx context.Context, arg LockRecipeForUpdateParams) (Recipe, error)
 	// Serializes first-run setup within a transaction.

@@ -1,6 +1,7 @@
-// Package imports imports recipes from a list of web addresses after the
-// request returns. A batch is the list, and each address is an item. A
-// River worker imports each item, and the batch shows how far the work is.
+// Package imports imports recipes after the request returns. A batch is a
+// list of web addresses, or the photos or the document of one recipe. Each
+// address, and each set of files, is an item. A River worker imports each
+// item, and the batch shows how far the work is.
 package imports
 
 import (
@@ -9,6 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -19,7 +22,10 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 
+	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
+	"github.com/goatcheese82/mealie/server/internal/doctext"
+	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -51,6 +57,18 @@ const (
 	Failed  = "failed"
 )
 
+// The kinds of an item.
+const (
+	// KindURL is a web page.
+	KindURL = "url"
+	// KindVideo is a video on the web.
+	KindVideo = "video"
+	// KindImages is one or more photos of one recipe.
+	KindImages = "images"
+	// KindDocument is one document.
+	KindDocument = "document"
+)
+
 // The reasons that an item failed.
 const (
 	CodeBadURL      = "bad_url"
@@ -62,6 +80,26 @@ const (
 	CodeUserGone    = "user_gone"
 	CodeInterrupted = "interrupted"
 	CodeInternal    = "internal"
+	// The server has no model, or not the model that the item needs.
+	CodeAIOff = "ai_off"
+	// The provider of the model did not answer or answered with an error.
+	CodeAIFailed = "ai_failed"
+	// The provider refused the request because of a limit, three times.
+	CodeAIRateLimited = "ai_rate_limited"
+	// The model gave an answer that is not a recipe: it refused, the
+	// answer was cut off, or it was not in the form that the server asked for.
+	CodeAIBadAnswer = "ai_bad_answer"
+	// The server cannot read the file.
+	CodeBadFile = "bad_file"
+	// A program that the import needs is not installed on the server.
+	CodeToolMissing = "tool_missing"
+	// yt-dlp could not get the video.
+	CodeVideoFailed = "video_failed"
+	// The video is longer than two hours, or it is a live stream.
+	CodeVideoTooLong = "video_too_long"
+	// The video has no subtitles, no description with a recipe, and no
+	// speech that the server can write down.
+	CodeVideoNoText = "video_no_text"
 )
 
 var (
@@ -73,12 +111,27 @@ var (
 	ErrTooMany = errors.New("imports: too many addresses")
 	// ErrBusy means the household has too many addresses that wait.
 	ErrBusy = errors.New("imports: too many addresses wait")
+	// ErrAIOff means the server has no model for the import that the request asks for.
+	ErrAIOff = errors.New("imports: the server has no model for this import")
+	// ErrNoFiles means the request has no file.
+	ErrNoFiles = errors.New("imports: no files")
+	// ErrMixedFiles means the files are not the photos of one recipe and not one document.
+	ErrMixedFiles = errors.New("imports: send photos of one recipe, or one document")
+	// ErrFileType means the server cannot read a file of this kind.
+	ErrFileType = errors.New("imports: a file of this kind cannot be read")
+	// ErrFileTooLarge means a file is over its limit.
+	ErrFileTooLarge = errors.New("imports: a file is too large")
 )
 
-// Item is one address of a batch.
+// Item is one address of a batch, or the files of one recipe.
 type Item struct {
-	ID     uuid.UUID
-	URL    string
+	ID uuid.UUID
+	// Kind is one of the Kind constants.
+	Kind string
+	// URL is the web address. It is empty for photos and documents.
+	URL string
+	// Files are the names of the uploaded files.
+	Files  []string
 	Status string
 	// ErrorCode says why the item failed. HTTPStatus is the status of the
 	// site's answer when the code is CodeFetchFailed and the site answered.
@@ -96,9 +149,11 @@ type Summary struct {
 	CreatedAt        time.Time
 	ImportTags       bool
 	ImportCategories bool
-	Total            int
-	Done             int
-	Failed           int
+	// UseAI is true when a model reads the pages that have no recipe data.
+	UseAI  bool
+	Total  int
+	Done   int
+	Failed int
 }
 
 // Finished reports whether no item waits.
@@ -114,6 +169,10 @@ type Batch struct {
 type Options struct {
 	Tags       bool
 	Categories bool
+	// UseAI lets a model read a page that has no recipe data.
+	UseAI bool
+	// Videos says that the addresses are videos.
+	Videos bool
 }
 
 // Importer saves the recipe of one page. *scrape.Service is one.
@@ -121,11 +180,30 @@ type Importer interface {
 	FromURL(ctx context.Context, a recipes.Actor, text string, opts scrape.Options) (scrape.Result, error)
 }
 
+// AIImporter saves recipes that a language model makes. *aiimport.Service is one.
+type AIImporter interface {
+	Importer
+	Abilities() aiimport.Abilities
+	FromVideo(ctx context.Context, a recipes.Actor, text string, opts scrape.Options) (scrape.Result, error)
+	FromImages(ctx context.Context, a recipes.Actor, photos [][]byte, opts scrape.Options) (scrape.Result, error)
+	FromDocument(ctx context.Context, a recipes.Actor, fileName string, data []byte, opts scrape.Options) (scrape.Result, error)
+}
+
+// Upload is a file of a request.
+type Upload struct {
+	// Name is the file name as the person gave it.
+	Name string
+	Data []byte
+}
+
 // Service makes batches and runs the workers.
 type Service struct {
 	pool     *pgxpool.Pool
 	q        *store.Queries
 	importer Importer
+	ai       AIImporter
+	// filesDir is where the uploaded files of the items wait.
+	filesDir string
 	log      *slog.Logger
 	river    *river.Client[pgx.Tx]
 
@@ -147,10 +225,12 @@ func (q quiet) WithAttrs(attrs []slog.Attr) slog.Handler { return quiet{q.Handle
 
 func (q quiet) WithGroup(name string) slog.Handler { return quiet{q.Handler.WithGroup(name)} }
 
-// New returns a Service. Call Start to run the workers.
-func New(pool *pgxpool.Pool, importer Importer, log *slog.Logger) (*Service, error) {
+// New returns a Service. Call Start to run the workers. ai makes the
+// recipes that need a language model. dataDir is the data folder of the
+// server: the uploaded files wait in its folder "imports".
+func New(pool *pgxpool.Pool, importer Importer, ai AIImporter, dataDir string, log *slog.Logger) (*Service, error) {
 	s := &Service{
-		pool: pool, q: store.New(pool), importer: importer, log: log,
+		pool: pool, q: store.New(pool), importer: importer, ai: ai, filesDir: filepath.Join(dataDir, "imports"), log: log,
 		watchers: map[uuid.UUID]map[chan struct{}]struct{}{}, closing: make(chan struct{}),
 	}
 	registry := river.NewWorkers()
@@ -169,7 +249,39 @@ func New(pool *pgxpool.Pool, importer Importer, log *slog.Logger) (*Service, err
 
 // Start runs the workers until Stop.
 func (s *Service) Start(ctx context.Context) error {
+	s.sweep(ctx)
 	return s.river.Start(ctx)
+}
+
+// Abilities says which imports with a language model the server can do.
+func (s *Service) Abilities() aiimport.Abilities { return s.ai.Abilities() }
+
+// itemDir is the folder of the files of an item.
+func (s *Service) itemDir(itemID uuid.UUID) string { return filepath.Join(s.filesDir, itemID.String()) }
+
+// sweep removes the folders of files that no worker will read: the files
+// of an item that is done, failed or deleted while the server was stopped.
+func (s *Service) sweep(ctx context.Context) {
+	entries, err := os.ReadDir(s.filesDir)
+	if err != nil {
+		return
+	}
+	waiting, err := s.q.ListWaitingImportFileItems(ctx)
+	if err != nil {
+		s.log.WarnContext(ctx, "the old files of imports were not removed", "error", err)
+		return
+	}
+	keep := map[string]bool{}
+	for _, id := range waiting {
+		keep[id.String()] = true
+	}
+	for _, e := range entries {
+		if !keep[e.Name()] {
+			if err := os.RemoveAll(filepath.Join(s.filesDir, e.Name())); err != nil {
+				s.log.WarnContext(ctx, "the files of an import were not removed", "folder", e.Name(), "error", err)
+			}
+		}
+	}
 }
 
 // Closing is closed when the server starts to stop. A stream of progress
@@ -266,6 +378,13 @@ func cut(s string, max int) string {
 
 // Create makes a batch for the actor and gives its addresses to the workers.
 func (s *Service) Create(ctx context.Context, a recipes.Actor, lines []string, opts Options) (Batch, error) {
+	can, kind := s.ai.Abilities(), KindURL
+	if opts.Videos {
+		kind, opts.UseAI = KindVideo, true
+	}
+	if (opts.UseAI && !can.Pages) || (opts.Videos && !can.Videos) {
+		return Batch{}, ErrAIOff
+	}
 	rows := plan(lines)
 	switch {
 	case len(rows) == 0:
@@ -292,13 +411,13 @@ func (s *Service) Create(ctx context.Context, a recipes.Actor, lines []string, o
 		}
 		batch, err := q.CreateImportBatch(ctx, store.CreateImportBatchParams{
 			GroupID: a.GroupID, HouseholdID: a.HouseholdID, UserID: &a.UserID,
-			ImportTags: opts.Tags, ImportCategories: opts.Categories,
+			ImportTags: opts.Tags, ImportCategories: opts.Categories, UseAi: opts.UseAI,
 		})
 		if err != nil {
 			return err
 		}
 		batchID = batch.ID
-		items, err := q.CreateImportItems(ctx, store.CreateImportItemsParams{BatchID: batch.ID, Rows: raw})
+		items, err := q.CreateImportItems(ctx, store.CreateImportItemsParams{BatchID: batch.ID, Kind: kind, Rows: raw})
 		if err != nil {
 			return err
 		}
@@ -337,17 +456,20 @@ func (s *Service) Get(ctx context.Context, sc catalog.Scope, id uuid.UUID) (Batc
 	b := Batch{
 		Summary: Summary{
 			ID: row.ID, CreatedAt: row.CreatedAt, ImportTags: row.ImportTags, ImportCategories: row.ImportCategories,
-			Total: len(rows),
+			UseAI: row.UseAi, Total: len(rows),
 		},
 		Items: make([]Item, len(rows)),
 	}
 	for i, r := range rows {
 		item := Item{
-			ID: r.ID, URL: r.Url, Status: r.Status, ErrorCode: r.ErrorCode, HTTPStatus: int(r.ErrorStatus),
-			Warnings: r.Warnings,
+			ID: r.ID, Kind: r.Kind, URL: r.Url, Files: r.Files, Status: r.Status, ErrorCode: r.ErrorCode,
+			HTTPStatus: int(r.ErrorStatus), Warnings: r.Warnings,
 		}
 		if item.Warnings == nil {
 			item.Warnings = []string{}
+		}
+		if item.Files == nil {
+			item.Files = []string{}
 		}
 		if r.RecipeID != nil && r.RecipeName != nil && r.RecipeSlug != nil {
 			item.Recipe = &recipes.Ref{ID: *r.RecipeID, Name: *r.RecipeName, Slug: *r.RecipeSlug}
@@ -375,7 +497,7 @@ func (s *Service) List(ctx context.Context, sc catalog.Scope) ([]Summary, error)
 	for i, r := range rows {
 		out[i] = Summary{
 			ID: r.ID, CreatedAt: r.CreatedAt, ImportTags: r.ImportTags, ImportCategories: r.ImportCategories,
-			Total: int(r.Total), Done: int(r.Done), Failed: int(r.Failed),
+			UseAI: r.UseAi, Total: int(r.Total), Done: int(r.Done), Failed: int(r.Failed),
 		}
 	}
 	return out, nil
@@ -384,6 +506,15 @@ func (s *Service) List(ctx context.Context, sc catalog.Scope) ([]Summary, error)
 // Delete removes a batch. Its addresses that still wait are not imported.
 // The recipes that it made stay.
 func (s *Service) Delete(ctx context.Context, sc catalog.Scope, id uuid.UUID) error {
+	withFiles, err := s.q.ListImportFileItems(ctx, store.ListImportFileItemsParams{ID: id, HouseholdID: sc.HouseholdID, GroupID: sc.GroupID})
+	if err != nil {
+		return err
+	}
+	defer func() {
+		for _, itemID := range withFiles {
+			s.removeFiles(ctx, itemID)
+		}
+	}()
 	n, err := s.q.DeleteImportBatch(ctx, store.DeleteImportBatchParams{ID: id, HouseholdID: sc.HouseholdID, GroupID: sc.GroupID})
 	if err != nil {
 		return err
@@ -393,4 +524,132 @@ func (s *Service) Delete(ctx context.Context, sc catalog.Scope, id uuid.UUID) er
 	}
 	s.notify(id)
 	return nil
+}
+
+// removeFiles removes the uploaded files of an item.
+func (s *Service) removeFiles(ctx context.Context, itemID uuid.UUID) {
+	if err := os.RemoveAll(s.itemDir(itemID)); err != nil {
+		s.log.WarnContext(ctx, "the files of an import were not removed", "item", itemID, "error", err)
+	}
+}
+
+// fileName is the name of the file of an upload in the folder of its item:
+// its number in the request. The name that the person gave is not a path.
+func fileName(i int) string { return fmt.Sprintf("%02d", i) }
+
+// CreateFromFiles makes a batch with one item for the actor: the photos of
+// one recipe, or one document. A model makes the recipe from them.
+func (s *Service) CreateFromFiles(ctx context.Context, a recipes.Actor, uploads []Upload) (Batch, error) {
+	if len(uploads) == 0 {
+		return Batch{}, ErrNoFiles
+	}
+	can := s.ai.Abilities()
+	kind, err := kindOf(uploads, can)
+	if err != nil {
+		return Batch{}, err
+	}
+	names := make([]string, len(uploads))
+	for i, u := range uploads {
+		names[i] = media.CleanFileName(u.Name)
+	}
+
+	itemID, err := uuid.NewV7()
+	if err != nil {
+		return Batch{}, err
+	}
+	dir := s.itemDir(itemID)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return Batch{}, err
+	}
+	saved := false
+	defer func() {
+		if !saved {
+			s.removeFiles(context.WithoutCancel(ctx), itemID)
+		}
+	}()
+	for i, u := range uploads {
+		if err := os.WriteFile(filepath.Join(dir, fileName(i)), u.Data, 0o640); err != nil {
+			return Batch{}, err
+		}
+	}
+
+	var batchID uuid.UUID
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.DeleteOldImportBatches(ctx, a.HouseholdID); err != nil {
+			return err
+		}
+		waiting, err := q.CountWaitingImportItems(ctx, a.HouseholdID)
+		if err != nil {
+			return err
+		}
+		if waiting+1 > MaxWaiting {
+			return ErrBusy
+		}
+		batch, err := q.CreateImportBatch(ctx, store.CreateImportBatchParams{
+			GroupID: a.GroupID, HouseholdID: a.HouseholdID, UserID: &a.UserID, UseAi: true,
+		})
+		if err != nil {
+			return err
+		}
+		batchID = batch.ID
+		if err := q.CreateImportFileItem(ctx, store.CreateImportFileItemParams{ID: itemID, BatchID: batch.ID, Kind: kind, Files: names}); err != nil {
+			return err
+		}
+		_, err = s.river.InsertTx(ctx, tx, urlArgs{ItemID: itemID}, nil)
+		return err
+	})
+	if err != nil {
+		return Batch{}, err
+	}
+	saved = true
+	return s.Get(ctx, catalog.Scope{GroupID: a.GroupID, HouseholdID: a.HouseholdID}, batchID)
+}
+
+// kindOf decides what the uploads are: the photos of one recipe, or one
+// document. The start of a file says if it is a picture; the extension of
+// its name says which document it is.
+func kindOf(uploads []Upload, can aiimport.Abilities) (string, error) {
+	pictures := 0
+	for _, u := range uploads {
+		if media.IsImage(u.Data) {
+			pictures++
+		}
+	}
+	switch {
+	case pictures == len(uploads):
+		if !can.Photos {
+			return "", ErrAIOff
+		}
+		if pictures > aiimport.MaxImages {
+			return "", ErrTooMany
+		}
+		for _, u := range uploads {
+			if len(u.Data) > aiimport.MaxImageBytes {
+				return "", ErrFileTooLarge
+			}
+		}
+		return KindImages, nil
+	case pictures > 0 || len(uploads) > 1:
+		return "", ErrMixedFiles
+	}
+	doc := uploads[0]
+	if !doctext.Supported(doc.Name) {
+		return "", ErrFileType
+	}
+	if len(can.Documents) == 0 {
+		return "", ErrAIOff
+	}
+	supported := false
+	for _, ext := range can.Documents {
+		supported = supported || ext == doctext.Extension(doc.Name)
+	}
+	if !supported {
+		// A PDF on a server without pdftotext.
+		return "", ErrFileType
+	}
+	if len(doc.Data) > doctext.MaxFileBytes {
+		return "", ErrFileTooLarge
+	}
+	return KindDocument, nil
 }

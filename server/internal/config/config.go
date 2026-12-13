@@ -49,6 +49,34 @@ type Config struct {
 	// HTTPDenyHosts are host names, addresses and address ranges that the
 	// server never fetches from, separated by commas.
 	HTTPDenyHosts []string `env:"HTTP_DENY_HOSTS" envSeparator:","`
+
+	// The language model. The AI imports are off when AIModel is empty.
+	// AIBaseURL is the address of an API in the form of OpenAI's chat
+	// completions, for example http://ollama:11434/v1.
+	AIBaseURL string `env:"AI_BASE_URL" envDefault:"https://api.openai.com/v1"`
+	// AIAPIKey is the key of the provider. A local server needs none.
+	AIAPIKey string `env:"AI_API_KEY"`
+	// AIModel is the model that makes recipes from text.
+	AIModel string `env:"AI_MODEL"`
+	// AIImageModel is the model that reads photos. It can be the same as
+	// AIModel. The import of photos is off when it is empty.
+	AIImageModel string `env:"AI_IMAGE_MODEL"`
+	// AIImageBaseURL and AIImageAPIKey are for an image model at another
+	// provider. Empty means the same as for AIModel.
+	AIImageBaseURL string `env:"AI_IMAGE_BASE_URL"`
+	AIImageAPIKey  string `env:"AI_IMAGE_API_KEY"`
+	// AIAudioModel is the model that writes down the speech of a video,
+	// for example whisper-1. Without it, a video needs subtitles.
+	AIAudioModel string `env:"AI_AUDIO_MODEL"`
+	// AIAudioBaseURL and AIAudioAPIKey are for a speech model at another
+	// provider. Empty means the same as for AIModel.
+	AIAudioBaseURL string `env:"AI_AUDIO_BASE_URL"`
+	AIAudioAPIKey  string `env:"AI_AUDIO_API_KEY"`
+	// AITimeoutSeconds is the limit of one request to a model.
+	AITimeoutSeconds int `env:"AI_TIMEOUT_SECONDS" envDefault:"300"`
+	// YTDLPCookiesFile is a cookie file in the Netscape format that yt-dlp
+	// uses for video sites that want a login.
+	YTDLPCookiesFile string `env:"YTDLP_COOKIES_FILE"`
 }
 
 // Load reads the configuration from the environment.
@@ -72,10 +100,39 @@ func Load() (Config, error) {
 	default:
 		return Config{}, fmt.Errorf("SMTP_SECURITY must be starttls, tls or none, got %q", cfg.SMTPSecurity)
 	}
+	if cfg.AITimeoutSeconds < 1 || cfg.AITimeoutSeconds > 3600 {
+		return Config{}, fmt.Errorf("AI_TIMEOUT_SECONDS must be between 1 and 3600, got %d", cfg.AITimeoutSeconds)
+	}
 	if cfg.LogFormat != "text" && cfg.LogFormat != "json" {
 		return Config{}, fmt.Errorf("LOG_FORMAT must be text or json, got %q", cfg.LogFormat)
 	}
 	return cfg, nil
+}
+
+// or returns value, or fallback when value is empty.
+func or(value, fallback string) string {
+	if strings.TrimSpace(value) == "" {
+		return fallback
+	}
+	return value
+}
+
+// AI returns the settings of the language models for the ai package. The
+// image model and the speech model use the address and the key of the
+// text model when they have none of their own.
+func (c Config) AI() (text, image, audio struct{ BaseURL, APIKey, Model string }) {
+	text.BaseURL, text.APIKey, text.Model = c.AIBaseURL, c.AIAPIKey, c.AIModel
+	image.BaseURL, image.Model = or(c.AIImageBaseURL, c.AIBaseURL), c.AIImageModel
+	audio.BaseURL, audio.Model = or(c.AIAudioBaseURL, c.AIBaseURL), c.AIAudioModel
+	// A key goes only to the address that it was given for.
+	image.APIKey, audio.APIKey = c.AIImageAPIKey, c.AIAudioAPIKey
+	if strings.TrimSpace(c.AIImageBaseURL) == "" {
+		image.APIKey = or(c.AIImageAPIKey, c.AIAPIKey)
+	}
+	if strings.TrimSpace(c.AIAudioBaseURL) == "" {
+		audio.APIKey = or(c.AIAudioAPIKey, c.AIAPIKey)
+	}
+	return text, image, audio
 }
 
 // Address returns the listen address for the HTTP server.
