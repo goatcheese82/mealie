@@ -43,6 +43,8 @@ npm run dev
 | `SMTP_USER`, `SMTP_PASSWORD` | empty                                                              | SMTP login                                                      |
 | `SMTP_FROM`                  | `mealie@localhost`                                                 | Sender address                                                  |
 | `SMTP_SECURITY`              | `starttls`                                                         | `starttls`, `tls` or `none`                                     |
+| `HTTP_ALLOW_HOSTS`           | empty                                                              | Private hosts that a recipe import can read. See below          |
+| `HTTP_DENY_HOSTS`            | empty                                                              | Hosts that a recipe import must never read                      |
 
 ## Auth
 
@@ -102,6 +104,34 @@ The conversion runs `vipsthumbnail` as a separate process with `VIPS_BLOCK_UNTRU
 - `filter` takes the filter language below, and `limit` is 20 by default and 100 at most. The answer has no pages.
 
 The order is: fewest missing tools, fewest missing foods, most foods of `foodIds` used, most foods used through a substitute, name. An ingredient line without a food is not counted, so a recipe that has only text lines is never found through foods.
+
+### Import from the web
+
+Two operations make a recipe from a page of a recipe site. Both answer 201 with the new recipe and a list of warnings.
+
+- `POST /api/v1/recipes/import/url` takes `url`. The server gets the page and reads it.
+- `POST /api/v1/recipes/import/html` takes `data`, the HTML of a page or the schema.org JSON of a recipe, and optionally `url`, the address that it came from. The server gets no page. Use it for a page that the server cannot get, such as a page behind a login. The body can be 10 MiB.
+
+`importTags` and `importCategories` (both `false` by default) add the keywords of the page as tags and its categories as categories. Only a person who can organize recipes makes new tags and categories; for other people the import uses the ones that exist. Tools of the page are always added in the same way.
+
+The page reader is [patonus-labs/recipe](https://github.com/patonus-labs/recipe) (MIT), a Go port of recipe-scrapers. It reads schema.org data (JSON-LD and microdata) and has rules for some hundreds of sites. `internal/scrape` changes its result into a recipe:
+
+- Each ingredient line stays text. The name of a group of ingredients is the title of the first line of the group.
+- The name of a section of steps is the title of its first step. A tip in the steps becomes a note.
+- Times become seconds. A yield such as "4 servings" becomes servings; other yields become a quantity and a text.
+- The image of the page is downloaded and stored as the image of the recipe.
+- The source address of the recipe is the address that you gave.
+
+Warnings: `no_recipe_data` means that the page had a title but no recipe, so the recipe has only a name, a description and an image. `image_failed` means that the recipe was made without its image.
+
+Errors: 422 for an address that is not a web address, an address that the guard refuses, a page that is too large, and a page that has no recipe and no title. 502 when the site does not answer or answers with an error.
+
+**Address guard.** `internal/safehttp` gets every page and image. It resolves the host name, refuses the request when one of the addresses is not public (loopback, private, link-local, carrier NAT, multicast, reserved and the same ranges in IPv6), and then connects to the address that it examined. It examines each redirect (5 at most) in the same way. It does not use a proxy. A request has a limit of 20 seconds, a page of 10 MiB and an image of 20 MiB.
+
+- `HTTP_ALLOW_HOSTS` is a list, with commas, of host names, addresses and ranges (`recipes.lan,10.0.2.0/24`) that the guard lets through although they are not public.
+- `HTTP_DENY_HOSTS` is a list of the same form that the guard always refuses. It wins over the allow list.
+
+The server gets a page with Go's HTTP client. A site that examines the TLS handshake to keep programs out can refuse it. For such a site, save the page in the browser and use `import/html`.
 
 ### Filter language
 
@@ -173,6 +203,8 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 | `internal/seed`         | Starter foods, labels and units in 42 languages (Mealie's seed files) |
 | `internal/recipes`      | Recipes: content, permissions, search, sort and paging                |
 | `internal/media`        | Recipe images (libvips tools) and attached files on disk              |
+| `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON            |
+| `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public      |
 | `internal/mealieimport` | Reads a Mealie 3.33 backup for `cmd/mealie-import`                    |
 | `internal/filter`       | The filter language of list endpoints                                 |
 | `internal/store`        | Code that sqlc generates. Do not edit                                 |
