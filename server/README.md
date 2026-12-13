@@ -91,6 +91,18 @@ Images and files need the same sign-in as the recipe: a member of the group can 
 
 The conversion runs `vipsthumbnail` as a separate process with `VIPS_BLOCK_UNTRUSTED=1`, two at a time, with a limit of one minute each. An image with more than 268 million pixels is refused before the conversion.
 
+### Recipe finder
+
+`GET /api/v1/recipes/suggestions` finds the recipes that fit the foods and the tools that you have. It gives each recipe with the foods that are missing, the foods that a substitute covers, and the tools that are missing.
+
+- `foodIds`: the foods that you have. Repeat the parameter for each food. With `includeFoodsOnHand` (the default), the foods that your household has on hand count too.
+- A recipe is in the answer when it uses one or more of the foods in `foodIds`, itself or as a substitute, and needs at most `maxMissingFoods` (default 5) foods that you do not have. A request without `foodIds` and without `toolIds` uses the foods on hand as `foodIds`.
+- With `includeSubstitutions` (the default), a food that you do not have is not missing when you have one of its substitutes. A substitution on the ingredient line of the recipe comes before a substitution of the food.
+- `toolIds`: the tools that you have. A recipe can then need at most `maxMissingTools` (default 5) other tools. With `includeToolsOnHand` (the default), the tools of your household count too. A request without `toolIds` does not look at tools.
+- `filter` takes the filter language below, and `limit` is 20 by default and 100 at most. The answer has no pages.
+
+The order is: fewest missing tools, fewest missing foods, most foods of `foodIds` used, most foods used through a substitute, name. An ingredient line without a food is not counted, so a recipe that has only text lines is never found through foods.
+
 ### Filter language
 
 ```
