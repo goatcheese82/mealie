@@ -4,6 +4,8 @@ export type ListFilter = {
 	tagIds: string[];
 	/** Recipes must be in one of these categories. */
 	categoryIds: string[];
+	/** Recipes must use all of these tools. */
+	toolIds: string[];
 	/** The longest total time, in minutes. 0 is any. */
 	maxMinutes: number;
 	/** Only recipes of this household. Empty is all. */
@@ -39,7 +41,18 @@ export function filterExpression(f: ListFilter): string | undefined {
 	const parts: string[] = [];
 	if (f.tagIds.length > 0) parts.push(`tags.id CONTAINS ALL [${f.tagIds.join(', ')}]`);
 	if (f.categoryIds.length > 0) parts.push(`categories.id IN [${f.categoryIds.join(', ')}]`);
+	if (f.toolIds.length > 0) parts.push(`tools.id CONTAINS ALL [${f.toolIds.join(', ')}]`);
 	if (f.maxMinutes > 0) parts.push(`totalSeconds <= ${f.maxMinutes * 60}`);
 	if (f.householdId) parts.push(`householdId = ${f.householdId}`);
 	return parts.length > 0 ? parts.join(' AND ') : undefined;
+}
+
+/** The address parameters that hold the tags, categories and tools of the recipe list. */
+export const ORGANIZER_PARAMS = { tags: 'tag', categories: 'category', tools: 'tool' } as const;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Reads the ids of one address parameter. It drops text that is not an id, and an id that is there twice. */
+export function idsParam(params: Pick<URLSearchParams, 'getAll'>, key: string): string[] {
+	return [...new Set(params.getAll(key).filter((id) => UUID.test(id)))];
 }

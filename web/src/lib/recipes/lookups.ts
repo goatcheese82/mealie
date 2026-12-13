@@ -73,3 +73,21 @@ export function searchRecipes(except?: string): (q: string) => Promise<Option[]>
 		return (data?.items ?? []).filter((r) => r.id !== except).map(option);
 	};
 }
+
+/**
+ * Gets tags, categories or tools by id, in the order of the ids. An id that
+ * the group does not have is left out.
+ */
+export async function organizersByID(
+	kind: 'tags' | 'categories' | 'tools',
+	ids: string[]
+): Promise<Option[]> {
+	const one = async (id: string) => {
+		const params = { path: { id } };
+		if (kind === 'tags') return (await api.GET('/api/v1/tags/{id}', { params })).data;
+		if (kind === 'categories') return (await api.GET('/api/v1/categories/{id}', { params })).data;
+		return (await api.GET('/api/v1/tools/{id}', { params })).data;
+	};
+	const found = await Promise.all(ids.map(one));
+	return found.filter((o) => o !== undefined).map(option);
+}

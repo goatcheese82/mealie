@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { problemMessage } from '#lib/api/problem.js';
 	import type { User } from '#lib/auth/session.svelte.js';
 	import Alert from '#lib/components/ui/alert.svelte';
@@ -6,6 +7,7 @@
 	import Card from '#lib/components/ui/card.svelte';
 	import Field from '#lib/components/ui/field.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { ORGANIZER_PARAMS } from '#lib/recipes/list-filter.js';
 	import DataList from './DataList.svelte';
 	import { organizerOps, setToolOnHand, type Organizer, type OrganizerKind } from './organizers.js';
 	import { PagedList } from './paged-list.svelte.js';
@@ -17,6 +19,9 @@
 
 	const ops = $derived(organizerOps[kind]);
 	const editable = $derived(canOrganize(user));
+	// The recipe list with this one picked.
+	const recipesWith = (id: string) =>
+		`${resolve('/(app)/recipes')}?${new URLSearchParams({ [ORGANIZER_PARAMS[kind]]: id })}`;
 	const list = new PagedList<Organizer>((q, cursor) => organizerOps[kind].list(q, cursor));
 
 	let newName = $state('');
@@ -90,7 +95,21 @@
 					<div class="min-w-0 flex-1 basis-full sm:basis-0">
 						<span class="font-medium">{item.name}</span>
 						<span class="text-sm text-muted-foreground">
-							· {m.data_recipe_count({ count: item.recipeCount })}
+							·
+							{#if item.recipeCount > 0}
+								<!-- The address has a query, so there is no route to resolve. -->
+								<!-- eslint-disable svelte/no-navigation-without-resolve -->
+								<a
+									href={recipesWith(item.id)}
+									class="underline underline-offset-2 hover:text-foreground"
+									aria-label={m.data_recipe_count_link({ name: item.name })}
+								>
+									{m.data_recipe_count({ count: item.recipeCount })}
+								</a>
+								<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							{:else}
+								{m.data_recipe_count({ count: item.recipeCount })}
+							{/if}
 						</span>
 					</div>
 					{#if kind === 'tools'}
