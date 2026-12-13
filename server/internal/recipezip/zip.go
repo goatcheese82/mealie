@@ -3,14 +3,15 @@ package recipezip
 import (
 	"archive/zip"
 	"bytes"
-	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"path"
 	"strings"
 
 	"github.com/goatcheese82/mealie/server/internal/media"
+	"github.com/goatcheese82/mealie/server/internal/zipsafe"
 )
 
 // The limits of an archive that the server reads. A zip file can say that
@@ -20,7 +21,6 @@ const (
 	// MaxArchiveBytes is the largest archive.
 	MaxArchiveBytes = 256 << 20
 	maxEntries      = 200
-	maxDirectory    = 1 << 20
 	// MaxDocumentBytes is the largest recipe.json.
 	MaxDocumentBytes = 4 << 20
 	maxImage         = 20 << 20
@@ -80,34 +80,6 @@ type Archive struct {
 	assets   []*zip.File
 }
 
-// directory examines the end of a zip file before the zip reader makes
-// an item in memory for each entry. It refuses a file with too many
-// entries.
-func directory(r io.ReaderAt, size int64) error {
-	// The record is the last 22 bytes, or it is before a comment of at most 65535 bytes.
-	const record, maxComment = 22, 65535
-	n := min(size, int64(record+maxComment))
-	if n < record {
-		return ErrNotRecipe
-	}
-	tail := make([]byte, n)
-	if _, err := r.ReadAt(tail, size-n); err != nil && err != io.EOF {
-		return ErrNotRecipe
-	}
-	at := bytes.LastIndex(tail, []byte{'P', 'K', 5, 6})
-	if at < 0 || at+record > len(tail) {
-		return ErrNotRecipe
-	}
-	entries := binary.LittleEndian.Uint16(tail[at+10:])
-	bytesOfDirectory := binary.LittleEndian.Uint32(tail[at+12:])
-	// 0xffff means a zip64 file, which is for more entries or more bytes
-	// than a recipe file can have.
-	if entries > maxEntries || bytesOfDirectory > maxDirectory {
-		return ErrTooLarge
-	}
-	return nil
-}
-
 // Open reads the document of an archive. It reads archives that this
 // package wrote and the recipe zip files of Mealie 3, which have the
 // recipe as <slug>.json and the picture as original.webp.
@@ -115,15 +87,9 @@ func Open(r io.ReaderAt, size int64) (*Archive, error) {
 	if size > MaxArchiveBytes {
 		return nil, ErrTooLarge
 	}
-	if err := directory(r, size); err != nil {
-		return nil, err
-	}
-	zr, err := zip.NewReader(r, size)
+	zr, err := zipsafe.NewReader(r, size, maxEntries)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrNotRecipe, err)
-	}
-	if len(zr.File) > maxEntries {
-		return nil, ErrTooLarge
+		return nil, zipErr(err)
 	}
 	files := map[string]*zip.File{}
 	var doc, webp *zip.File
@@ -194,58 +160,25 @@ func (a *Archive) Asset(i int) (io.ReadCloser, error) {
 	return open(a.assets[i], maxAsset)
 }
 
+// zipErr gives the error of this package for an error of the zip reader.
+func zipErr(err error) error {
+	if errors.Is(err, zipsafe.ErrTooLarge) {
+		return ErrTooLarge
+	}
+	return fmt.Errorf("%w: %v", ErrNotRecipe, err)
+}
+
 func open(f *zip.File, limit int64) (io.ReadCloser, error) {
 	if f == nil {
-		return nil, fmt.Errorf("recipezip: the archive does not have the file")
+		return nil, errors.New("recipezip: the archive does not have the file")
 	}
-	rc, err := f.Open()
-	if err != nil {
-		return nil, err
-	}
-	return &capped{rc: rc, left: limit}, nil
+	return zipsafe.Open(f, limit)
 }
 
 func readAll(f *zip.File, limit int64) ([]byte, error) {
-	rc, err := open(f, limit)
+	data, err := zipsafe.ReadAll(f, limit)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrNotRecipe, err)
-	}
-	defer rc.Close()
-	data, err := io.ReadAll(rc)
-	if err != nil {
-		if err == ErrTooLarge {
-			return nil, err
-		}
-		return nil, fmt.Errorf("%w: %v", ErrNotRecipe, err)
+		return nil, zipErr(err)
 	}
 	return data, nil
 }
-
-// capped reads at most left bytes and then gives ErrTooLarge if there is more.
-type capped struct {
-	rc   io.ReadCloser
-	left int64
-}
-
-func (c *capped) Read(p []byte) (int, error) {
-	if c.left <= 0 {
-		var one [1]byte
-		for {
-			n, err := c.rc.Read(one[:])
-			if n > 0 {
-				return 0, ErrTooLarge
-			}
-			if err != nil {
-				return 0, err
-			}
-		}
-	}
-	if int64(len(p)) > c.left {
-		p = p[:c.left]
-	}
-	n, err := c.rc.Read(p)
-	c.left -= int64(n)
-	return n, err
-}
-
-func (c *capped) Close() error { return c.rc.Close() }

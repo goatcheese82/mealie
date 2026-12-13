@@ -43,7 +43,9 @@
 	};
 	const warningText: Record<ImportWarning, () => string> = {
 		no_recipe_data: m.import_warning_no_recipe_data,
-		image_failed: m.import_warning_image_failed
+		image_failed: m.import_warning_image_failed,
+		asset_failed: m.import_warning_asset_failed,
+		ingredients_as_text: m.import_warning_ingredients_as_text
 	};
 
 	// The newest state from the server's events. The loaded batch is the start.

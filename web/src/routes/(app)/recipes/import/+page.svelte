@@ -16,6 +16,7 @@
 	import {
 		IMPORT_KEY,
 		MAX_BULK_URLS,
+		MAX_FILE_BYTES,
 		RETRY_KEY,
 		bulkLines,
 		parseImportChoices,
@@ -31,12 +32,15 @@
 
 	const warningText: Record<ImportWarning, () => string> = {
 		no_recipe_data: m.import_warning_no_recipe_data,
-		image_failed: m.import_warning_image_failed
+		image_failed: m.import_warning_image_failed,
+		asset_failed: m.import_warning_asset_failed,
+		ingredients_as_text: m.import_warning_ingredients_as_text
 	};
 	const modes: { mode: ImportMode; label: () => string }[] = [
 		{ mode: 'url', label: m.import_from_url },
 		{ mode: 'bulk', label: m.import_from_bulk },
-		{ mode: 'text', label: m.import_from_text }
+		{ mode: 'text', label: m.import_from_text },
+		{ mode: 'file', label: m.import_from_file }
 	];
 
 	function stored(): string | null {
@@ -72,6 +76,7 @@
 	let url = $state(startURL(page.url.searchParams));
 	let text = $state('');
 	let textURL = $state('');
+	let file = $state<File | null>(null);
 	let choices = $state(parseImportChoices(stored()));
 	let busy = $state(false);
 	let error = $state('');
@@ -130,20 +135,40 @@
 			error = m.import_text_too_big();
 			return;
 		}
+		const upload = mode === 'file' ? file : null;
+		if (mode === 'file' && !upload) {
+			error = m.import_file_missing();
+			return;
+		}
+		if (upload && upload.size > MAX_FILE_BYTES) {
+			error = m.import_file_too_big();
+			return;
+		}
 		busy = true;
 		error = '';
 		partial = undefined;
 		const options = { importTags: choices.importTags, importCategories: choices.importCategories };
 		const result = await (
-			mode === 'url'
-				? api.POST('/api/v1/recipes/import/url', { body: { url: url.trim(), ...options } })
-				: api.POST('/api/v1/recipes/import/html', {
-						body: { data: text, url: textURL.trim() || undefined, ...options }
+			upload
+				? api.POST('/api/v1/recipes/import/file', {
+						// The generated type names the file as text. The serializer sends the form.
+						body: { file: upload.name },
+						bodySerializer: () => {
+							const data = new FormData();
+							data.append('file', upload);
+							return data;
+						}
 					})
+				: mode === 'url'
+					? api.POST('/api/v1/recipes/import/url', { body: { url: url.trim(), ...options } })
+					: api.POST('/api/v1/recipes/import/html', {
+							body: { data: text, url: textURL.trim() || undefined, ...options }
+						})
 		).catch(() => undefined);
 		busy = false;
 		if (!result?.data) {
-			error = problemMessage(result?.error, m.error_generic());
+			// A broken connection has no answer, for example when a proxy refuses a large file.
+			error = problemMessage(result?.error, upload ? m.upload_failed() : m.error_generic());
 			return;
 		}
 		if (result.data.warnings.length === 0) {
@@ -215,6 +240,19 @@
 					? m.import_bulk_too_many({ count: bulkCount, max: MAX_BULK_URLS })
 					: m.import_bulk_count({ count: bulkCount })}
 			</p>
+		{:else if mode === 'file'}
+			<div class="grid gap-1.5">
+				<label for="import-file" class="text-sm font-medium">{m.import_file()}</label>
+				<input
+					id="import-file"
+					type="file"
+					accept=".zip,.json,application/zip,application/json"
+					aria-describedby="import-file-hint"
+					onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
+					class="w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm file:font-medium"
+				/>
+				<p id="import-file-hint" class="text-xs text-muted-foreground">{m.import_file_hint()}</p>
+			</div>
 		{:else}
 			<Textarea
 				label={m.import_text()}
@@ -236,10 +274,12 @@
 			/>
 		{/if}
 
-		<div class="grid gap-2">
-			<Checkbox label={m.import_tags()} bind:checked={choices.importTags} />
-			<Checkbox label={m.import_categories()} bind:checked={choices.importCategories} />
-		</div>
+		{#if mode !== 'file'}
+			<div class="grid gap-2">
+				<Checkbox label={m.import_tags()} bind:checked={choices.importTags} />
+				<Checkbox label={m.import_categories()} bind:checked={choices.importCategories} />
+			</div>
+		{/if}
 
 		{#if error}<Alert tone="error">{error}</Alert>{/if}
 

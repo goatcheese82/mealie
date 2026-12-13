@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/goatcheese82/mealie/server/internal/recipes"
+	"github.com/goatcheese82/mealie/server/internal/zipsafe"
 )
 
 // Format and Version are the first fields of recipe.json.
@@ -59,7 +60,8 @@ var (
 	// ErrNewerVersion means a newer Mealie wrote the file.
 	ErrNewerVersion = errors.New("recipezip: the file is from a newer version")
 	// ErrTooLarge means the archive or one of its files is over a limit.
-	ErrTooLarge = errors.New("recipezip: the file is too large")
+	// A reader of a picture or an attached file gives it too.
+	ErrTooLarge = zipsafe.ErrTooLarge
 )
 
 // Document is the content of recipe.json.

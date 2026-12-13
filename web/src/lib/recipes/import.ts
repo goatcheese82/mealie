@@ -9,7 +9,7 @@ export type ImportItem = components['schemas']['RecipeImportItemOut'];
 export type ImportError = NonNullable<ImportItem['error']>;
 
 /** Where the recipe to import is. */
-export type ImportMode = 'url' | 'bulk' | 'text';
+export type ImportMode = 'url' | 'bulk' | 'text' | 'file';
 
 /** The choices that the import page keeps between visits. */
 export type ImportChoices = { importTags: boolean; importCategories: boolean };
@@ -19,6 +19,9 @@ export const IMPORT_KEY = 'mealie.import.v1';
 
 /** The largest pasted text, in bytes. It is the limit of the server. */
 export const MAX_TEXT_BYTES = 10 * 1024 * 1024;
+
+/** The largest recipe file. It is the limit of the server. */
+export const MAX_FILE_BYTES = 256 * 1024 * 1024;
 
 /** Reads the stored choices. Anything that it cannot read is off. */
 export function parseImportChoices(text: string | null): ImportChoices {
