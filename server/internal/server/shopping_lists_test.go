@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -524,6 +525,13 @@ func TestShoppingLists(t *testing.T) {
 		if got = get(admin, list.ID); got.text() != "1 bunch leek, 2 leek (thin)" {
 			t.Errorf("after the merge of the foods: %s", got.text())
 		}
+		// The merge of two units too.
+		bundle := create(admin, "/api/v1/units", obj{"name": "bundle"})
+		admin.want(200, "POST", "/api/v1/units/"+bunch+"/merge", obj{"intoId": bundle}, nil)
+		if got = get(admin, list.ID); got.text() != "1 bundle leek, 2 leek (thin)" {
+			t.Errorf("after the merge of the units: %s", got.text())
+		}
+		bunch = bundle
 		admin.want(204, "DELETE", "/api/v1/units/"+bunch, nil, nil)
 		if got = get(admin, list.ID); got.text() != "1 leek, 2 leek (thin)" {
 			t.Errorf("after the unit is deleted: %s", got.text())
@@ -532,6 +540,33 @@ func TestShoppingLists(t *testing.T) {
 		admin.want(204, "DELETE", "/api/v1/foods/"+leek, nil, nil)
 		if got = get(admin, list.ID); got.text() != "1 (leek), 2 (thin)" {
 			t.Errorf("after the food is deleted: %s", got.text())
+		}
+	})
+
+	t.Run("two people at the same time", func(t *testing.T) {
+		list := newList(admin, "Together")
+		const each = 10
+		var wg sync.WaitGroup
+		statuses := make(chan int, 2*each)
+		for _, c := range []*client{admin, ann} {
+			for range each {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					statuses <- c.call("POST", lists+"/"+list.ID+"/items", obj{"items": []obj{{"foodId": milk, "quantity": 1, "unitId": cup}}}, nil)
+				}()
+			}
+		}
+		wg.Wait()
+		close(statuses)
+		for status := range statuses {
+			if status != 200 {
+				t.Errorf("status %d", status)
+			}
+		}
+		// Each request found the item of the request before it.
+		if got := get(admin, list.ID); got.text() != "20 cup milk" {
+			t.Errorf("list: %s", got.text())
 		}
 	})
 

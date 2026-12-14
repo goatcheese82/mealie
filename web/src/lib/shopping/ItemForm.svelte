@@ -66,7 +66,7 @@
 </script>
 
 <form class="grid gap-3 rounded-lg border bg-muted/30 p-3" onsubmit={save} novalidate>
-	<div class="grid gap-3 sm:grid-cols-2">
+	<div class="grid items-start gap-3 sm:grid-cols-2">
 		<Field
 			label={m.recipe_quantity()}
 			hint={m.shopping_item_amount_hint()}
@@ -90,11 +90,21 @@
 	<div class="flex flex-wrap items-center gap-2">
 		<Button type="submit" disabled={busy}>{m.data_save()}</Button>
 		<Button variant="outline" onclick={oncancel}>{m.cancel()}</Button>
-		<Button variant="outline" disabled={!canUp} onclick={() => onmove(-1)}>
-			{m.recipe_move_up({ name })}
+		<Button
+			variant="outline"
+			disabled={!canUp}
+			aria-label={m.recipe_move_up({ name })}
+			onclick={() => onmove(-1)}
+		>
+			{m.shopping_item_up()}
 		</Button>
-		<Button variant="outline" disabled={!canDown} onclick={() => onmove(1)}>
-			{m.recipe_move_down({ name })}
+		<Button
+			variant="outline"
+			disabled={!canDown}
+			aria-label={m.recipe_move_down({ name })}
+			onclick={() => onmove(1)}
+		>
+			{m.shopping_item_down()}
 		</Button>
 		<Button variant="destructive" class="sm:ml-auto" onclick={onremove}>
 			{m.shopping_item_remove()}

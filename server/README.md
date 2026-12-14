@@ -263,7 +263,7 @@ Each household has one meal plan. The plan has entries, and each entry is a reci
 - **Meals.** `entryType` is one of `breakfast`, `lunch`, `dinner`, `side`, `snack`, `drink` and `dessert`.
 - **Lists.** The entries of one day are a list with an order. A new entry goes after the last entry of the same meal. When the day has no entry of that meal, the entry goes before the first later meal. After that, the list keeps the order that a person gives it with `PUT /api/v1/meal-plan/order`. That operation gets all ids of each list that it changes. When another person changed a list in the meantime, the answer is 409 and nothing moves.
 - **Entries for a week.** An entry with `wholeWeek: true` is for 7 days and not for one day. Its `day` is the first of the 7 days, and the planner sends the first day of the week of the household. The entries of one week are a list of their own. A range gets a week entry when the range has one of its 7 days. When a household changes its first day of the week, old week entries keep their days, and the planner shows each of them in the two weeks that it touches.
-- **Batches.** `recipeScale` says how many batches of the recipe the meal needs. The shopping list will use it.
+- **Batches.** `recipeScale` says how many batches of the recipe the meal needs.
 - **A deleted recipe.** The entry stays. When it had no title, the name of the recipe becomes its title.
 - **Who sees the plan.** All members of the household read and change the plan. Other households of the group do not see it.
 
@@ -276,6 +276,52 @@ A rule limits that pick. A rule has a filter in the [filter language](#filter-la
 The page **Rules for random meals** makes a filter from tags, categories and tools: the recipe must have one of the tags, and one of the categories, and one of the tools. The page can also take a filter as text. The server refuses a filter that it cannot read, with the position of the problem.
 
 The code is in `internal/planner`.
+
+## Shopping lists
+
+A household has shopping lists, and all its members read and change them. A household can have 100 lists, and a list can have 1000 items.
+
+| Operation                                          | What it does                                             |
+| -------------------------------------------------- | -------------------------------------------------------- |
+| `GET`, `POST /api/v1/shopping-lists`               | The lists of the household, and a new list               |
+| `GET`, `PUT`, `DELETE /api/v1/shopping-lists/{id}` | A list with its items, a new name, and the end of a list |
+| `POST …/{id}/items`                                | Puts up to 200 items on the list                         |
+| `PUT`, `DELETE …/{id}/items/{itemId}`              | Changes or removes one item                              |
+| `PUT …/{id}/checked`                               | Checks or unchecks some items, or all items              |
+| `DELETE …/{id}/checked-items`                      | Removes the checked items                                |
+| `PUT …/{id}/order`                                 | Puts items in a new order                                |
+| `PUT …/{id}/label-order`                           | Sets the order of the labels on this list                |
+| `POST …/{id}/recipes`                              | Puts the lines of recipes on the list                    |
+| `DELETE …/{id}/recipes/{recipeId}`                 | Takes a recipe, or some batches of it, off the list      |
+
+Each operation that changes the items answers with the whole list. The page of a list asks for the list again each 5 seconds, so two people can shop with the same list. `updatedAt` of a list changes with each change of its items, and of two answers the one with the later `updatedAt` is the newer list.
+
+- **Items.** An item is a food, or only a note such as "paper towels". It can have a quantity and a unit. A quantity of 0 means that the item has no amount.
+- **Labels.** An item shows below the label of its food, or below a label that a person gave to the item. Each list has its own order of labels, for example the order of the aisles of one shop. Labels that the list has no place for come last, by name.
+- **A deleted food.** The item stays. When it has no note, the name of the food becomes its note. A merge of two foods or two units moves the items to the one that stays.
+
+### Items that merge
+
+Two items that are not checked become one item when they are the same thing:
+
+- They are the same food, or they have no food and the same note. Capital letters make no difference.
+- They have the same unit or no unit, or their two units have a standard measure of the same kind: two volumes or two weights. An ounce next to a volume is a fluid ounce.
+
+The quantities add. With two units, the result is in the larger unit, or in the smaller unit when it is less than 1 of the larger unit: 1 cup and 100 ml are 1.42 cups, and a quarter cup and 2 tablespoons are 6 tablespoons. The notes of the two are joined with `|`, each one time.
+
+This happens when an item goes on the list, when an item changes, and when a checked item is not checked any more. Checked items do not merge.
+
+### Recipes on a list
+
+`POST …/{id}/recipes` gets recipes and a number of batches for each one. Each line of a recipe becomes an item, and the items merge with the items of the list.
+
+- A line that is another recipe gives the lines of that recipe, to a depth of 5.
+- A line for a food that the household has on hand is left out. With `ingredientIds`, only the named lines go on the list, and a named line goes on the list also when its food is on hand.
+- A line without a food and without a note uses its original text. A line that has nothing is left out.
+
+Each item knows the recipes that it comes from: for each recipe, the quantity for one batch and the number of batches. The recipes of a list are the recipes of its items that are not checked. When a recipe goes off the list, each of those items loses what the recipe gave to it, and an item with nothing left goes off the list. Checked items stay as they are, because a person has them already. When a recipe is deleted, its items stay and lose only this record.
+
+The code is in `internal/shopping`. `merge.go` has the rules without the database.
 
 ## Ingredient parser
 
@@ -352,6 +398,7 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 | `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON             |
 | `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public       |
 | `internal/planner`      | The meal plan of a household and its rules for random recipes          |
+| `internal/shopping`     | Shopping lists: items that merge, unit conversion, recipes on a list   |
 | `internal/imports`      | Imports addresses and uploaded files in the background (River workers) |
 | `internal/recipezip`    | Recipe files: the export format, its reader and the Mealie 3 reader    |
 | `internal/zipsafe`      | Opens zip files from people with limits on entries and sizes           |

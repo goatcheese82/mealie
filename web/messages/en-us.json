@@ -562,5 +562,7 @@
 	"shopping_labels_title": "Order of the labels",
 	"shopping_labels_hint": "Items show below their labels in this order. The order is for this list only, for example the order of the aisles in your shop.",
 	"shopping_labels_none": "Your group has no labels yet. You make labels on the Data page.",
-	"shopping_labels_reset": "Order by name"
+	"shopping_labels_reset": "Order by name",
+	"shopping_item_up": "Move up",
+	"shopping_item_down": "Move down"
 }
