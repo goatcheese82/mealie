@@ -10,6 +10,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/filter"
+	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
@@ -31,6 +32,14 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("The filter is not valid: " + badFilter.Msg + " (position " + strconv.Itoa(badFilter.Pos+1) + ").")
 	case errors.As(err, &badRecipe):
 		return huma.Error422UnprocessableEntity(badRecipe.Msg)
+	case errors.Is(err, imports.ErrNotFound):
+		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, imports.ErrNoURLs):
+		return huma.Error422UnprocessableEntity("There is no web address to import.")
+	case errors.Is(err, imports.ErrTooMany):
+		return huma.Error422UnprocessableEntity("A batch can have 200 web addresses. Send the rest in another batch.")
+	case errors.Is(err, imports.ErrBusy):
+		return huma.Error409Conflict("Too many web addresses of your household wait for an import. Try again when some are done.")
 	case errors.Is(err, scrape.ErrBadURL):
 		return huma.Error422UnprocessableEntity("That is not a web address. Use an address that starts with http:// or https://.")
 	case errors.Is(err, scrape.ErrBlocked):

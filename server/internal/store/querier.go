@@ -11,16 +11,24 @@ import (
 )
 
 type Querier interface {
+	// A worker takes an item. An item that another run left as "running" is taken again.
+	ClaimImportItem(ctx context.Context, id uuid.UUID) (ClaimImportItemRow, error)
 	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
 	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountTagRecipes(ctx context.Context, tagID uuid.UUID) (int64, error)
 	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
+	CountWaitingImportItems(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (CreateAPITokenRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
 	CreateFood(ctx context.Context, arg CreateFoodParams) (Food, error)
 	CreateGroup(ctx context.Context, arg CreateGroupParams) (Group, error)
 	CreateHousehold(ctx context.Context, arg CreateHouseholdParams) (Household, error)
+	// An item that still waits six hours after its batch was made will not be
+	// imported: the server stopped while it worked on it too many times. The
+	// queries below show such an item as failed with the code "interrupted".
+	CreateImportBatch(ctx context.Context, arg CreateImportBatchParams) (RecipeImportBatch, error)
+	CreateImportItems(ctx context.Context, arg CreateImportItemsParams) ([]CreateImportItemsRow, error)
 	CreateInvite(ctx context.Context, arg CreateInviteParams) (CreateInviteRow, error)
 	CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
@@ -36,8 +44,10 @@ type Querier interface {
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteFood(ctx context.Context, arg DeleteFoodParams) (int64, error)
 	DeleteFoodSubstitutions(ctx context.Context, arg DeleteFoodSubstitutionsParams) error
+	DeleteImportBatch(ctx context.Context, arg DeleteImportBatchParams) (int64, error)
 	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
 	DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error)
+	DeleteOldImportBatches(ctx context.Context, householdID uuid.UUID) error
 	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
 	DeleteRecipeAsset(ctx context.Context, arg DeleteRecipeAssetParams) (int64, error)
 	DeleteRecipeCategories(ctx context.Context, recipeID uuid.UUID) error
@@ -55,11 +65,13 @@ type Querier interface {
 	DeleteUserSessions(ctx context.Context, userID uuid.UUID) error
 	DeleteUserSessionsExcept(ctx context.Context, arg DeleteUserSessionsExceptParams) error
 	EnsureInstance(ctx context.Context) (EnsureInstanceRow, error)
+	FinishImportItem(ctx context.Context, arg FinishImportItemParams) error
 	GetAPITokenUser(ctx context.Context, tokenHash []byte) (GetAPITokenUserRow, error)
 	GetCategory(ctx context.Context, arg GetCategoryParams) (Category, error)
 	GetFood(ctx context.Context, arg GetFoodParams) (GetFoodRow, error)
 	GetGroup(ctx context.Context, id uuid.UUID) (Group, error)
 	GetHousehold(ctx context.Context, arg GetHouseholdParams) (Household, error)
+	GetImportBatch(ctx context.Context, arg GetImportBatchParams) (RecipeImportBatch, error)
 	GetLabel(ctx context.Context, arg GetLabelParams) (Label, error)
 	GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, error)
 	GetRecipeAsset(ctx context.Context, arg GetRecipeAssetParams) (RecipeAsset, error)
@@ -121,6 +133,8 @@ type Querier interface {
 	// The tools that the household has.
 	ListHouseholdToolIDs(ctx context.Context, arg ListHouseholdToolIDsParams) ([]uuid.UUID, error)
 	ListHouseholds(ctx context.Context, groupID uuid.UUID) ([]Household, error)
+	ListImportBatches(ctx context.Context, arg ListImportBatchesParams) ([]ListImportBatchesRow, error)
+	ListImportItems(ctx context.Context, batchID uuid.UUID) ([]ListImportItemsRow, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
 	// Every food of a group with all its names, for the ingredient parser.
@@ -166,6 +180,8 @@ type Querier interface {
 	RecipeReaches(ctx context.Context, arg RecipeReachesParams) (bool, error)
 	// Counts a failed login and locks the account when it reaches max_attempts.
 	RecordFailedLogin(ctx context.Context, arg RecordFailedLoginParams) (RecordFailedLoginRow, error)
+	// The worker stopped before the import ended. The item waits again.
+	ReleaseImportItem(ctx context.Context, id uuid.UUID) error
 	ResetFailedLogins(ctx context.Context, id uuid.UUID) error
 	// rows is a JSON array of {name, plural_name, label_name}.
 	SeedFoods(ctx context.Context, arg SeedFoodsParams) (int64, error)

@@ -164,6 +164,30 @@ type RecipeCategory struct {
 	GroupID    uuid.UUID
 }
 
+type RecipeImportBatch struct {
+	ID               uuid.UUID
+	GroupID          uuid.UUID
+	HouseholdID      uuid.UUID
+	UserID           *uuid.UUID
+	ImportTags       bool
+	ImportCategories bool
+	CreatedAt        time.Time
+}
+
+type RecipeImportItem struct {
+	ID          uuid.UUID
+	BatchID     uuid.UUID
+	Position    int32
+	Url         string
+	Status      string
+	RecipeID    *uuid.UUID
+	Warnings    []string
+	ErrorCode   string
+	ErrorStatus int32
+	StartedAt   *time.Time
+	FinishedAt  *time.Time
+}
+
 type RecipeIngredient struct {
 	ID                 uuid.UUID
 	RecipeID           uuid.UUID

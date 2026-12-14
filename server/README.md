@@ -133,6 +133,19 @@ Errors: 422 for an address that is not a web address, an address that the guard 
 
 The server gets a page with Go's HTTP client. A site that examines the TLS handshake to keep programs out can refuse it. For such a site, save the page in the browser and use `import/html`.
 
+### Import from several addresses
+
+`POST /api/v1/recipes/import/batches` takes `urls`, a list of 1 to 200 lines, and the same `importTags` and `importCategories`. It answers 202 with a batch. The server then imports the addresses in the background, two at a time, with the rights of the person who started the batch. A line without a web address becomes an item that failed, so one bad line does not stop the others. The same address two times in a list is imported one time.
+
+- `GET /api/v1/recipes/import/batches` lists the last 20 batches of your household.
+- `GET /api/v1/recipes/import/batches/{id}` gives a batch with its items. Each item has a `status` (`pending`, `running`, `done`, `failed`), and then the recipe and the warnings, or an `error` code and, when the site answered with an error, its `httpStatus`.
+- `DELETE /api/v1/recipes/import/batches/{id}` removes a batch. The addresses that wait are not imported. The recipes that it made stay.
+- `GET /api/v1/recipes/import/batches/{id}/events` is a stream of server-sent events. A `progress` event has the batch as JSON. It comes when the stream opens and each time an item changes. A `gone` event tells that the batch was deleted. The stream ends when no item waits. A comment line every 20 seconds keeps a proxy from closing the stream.
+
+Every person of the household sees the batches of the household. A household can have 1000 addresses that wait; more gets 409. A batch is deleted 30 days after its start.
+
+The work is a job queue ([River](https://riverqueue.com), in the same database), so a restart of the server does not lose the addresses that wait. An address that was in work when the server stopped is imported again after the start, 3 times at most. An item that still waits 6 hours after the start of its batch shows as failed with `interrupted`.
+
 ### Filter language
 
 ```
@@ -219,6 +232,7 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 | `internal/media`        | Recipe images (libvips tools) and attached files on disk              |
 | `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON            |
 | `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public      |
+| `internal/imports`      | Imports a list of addresses in the background (River workers)         |
 | `internal/mealieimport` | Reads a Mealie 3.33 backup for `cmd/mealie-import`                    |
 | `internal/filter`       | The filter language of list endpoints                                 |
 | `internal/store`        | Code that sqlc generates. Do not edit                                 |
