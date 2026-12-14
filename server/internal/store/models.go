@@ -109,6 +109,34 @@ type Label struct {
 	UpdatedAt time.Time
 }
 
+type MealPlanEntry struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	UserID      *uuid.UUID
+	Day         time.Time
+	EndDay      *time.Time
+	EntryType   string
+	Position    int32
+	Title       string
+	Note        string
+	RecipeID    *uuid.UUID
+	RecipeScale float64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type MealPlanRule struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Weekday     *string
+	EntryType   *string
+	Filter      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type PasswordReset struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

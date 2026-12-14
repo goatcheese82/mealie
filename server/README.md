@@ -245,6 +245,38 @@ tags.slug IN ["dinner", "quick"] AND (totalSeconds <= 1800 OR NOT locked = true)
 
 The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
 
+## Meal plan
+
+Each household has one meal plan. The plan has entries, and each entry is a recipe, a title, or the two together. With the two together, the planner shows the title, and the recipe is a link.
+
+| Operation                                 | What it does                                                 |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `GET /api/v1/meal-plan/entries?from=&to=` | The entries of a range of days. The range can be 371 days    |
+| `POST /api/v1/meal-plan/entries`          | Adds an entry                                                |
+| `POST /api/v1/meal-plan/entries/random`   | Adds an entry with a recipe that the server picks at random  |
+| `GET`, `PUT`, `DELETE` `…/entries/{id}`   | Reads, changes or removes one entry                          |
+| `PUT /api/v1/meal-plan/order`             | Sets the order of the entries of one list or more            |
+| `GET`, `POST /api/v1/meal-plan/rules`     | The rules for random recipes. A household can have 100 rules |
+| `GET`, `PUT`, `DELETE` `…/rules/{id}`     | Reads, changes or removes one rule                           |
+
+- **Days.** A day is text such as `2026-12-14`. A day has no time and no time zone, so the client decides which day is today.
+- **Meals.** `entryType` is one of `breakfast`, `lunch`, `dinner`, `side`, `snack`, `drink` and `dessert`.
+- **Lists.** The entries of one day are a list with an order. A new entry goes after the last entry of the same meal. When the day has no entry of that meal, the entry goes before the first later meal. After that, the list keeps the order that a person gives it with `PUT /api/v1/meal-plan/order`. That operation gets all ids of each list that it changes. When another person changed a list in the meantime, the answer is 409 and nothing moves.
+- **Entries for a week.** An entry with `wholeWeek: true` is for 7 days and not for one day. Its `day` is the first of the 7 days, and the planner sends the first day of the week of the household. The entries of one week are a list of their own. A range gets a week entry when the range has one of its 7 days. When a household changes its first day of the week, old week entries keep their days, and the planner shows each of them in the two weeks that it touches.
+- **Batches.** `recipeScale` says how many batches of the recipe the meal needs. The shopping list will use it.
+- **A deleted recipe.** The entry stays. When it had no title, the name of the recipe becomes its title.
+- **Who sees the plan.** All members of the household read and change the plan. Other households of the group do not see it.
+
+### Random recipes and rules
+
+`POST /api/v1/meal-plan/entries/random` gets a day and a meal. The server picks one recipe at random from the recipes that the person can read, and adds it to the plan.
+
+A rule limits that pick. A rule has a filter in the [filter language](#filter-language), and it can have a weekday and a meal. A rule without a weekday is for every day, and a rule without a meal is for every meal. The server uses all rules that fit the day and the meal, and the recipe must pass the filter of each one. For an entry for a week, only the rules without a weekday apply. When no recipe passes, the answer is 409 and the plan does not change.
+
+The page **Rules for random meals** makes a filter from tags, categories and tools: the recipe must have one of the tags, and one of the categories, and one of the tools. The page can also take a filter as text. The server refuses a filter that it cannot read, with the position of the problem.
+
+The code is in `internal/planner`.
+
 ## Ingredient parser
 
 `POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
@@ -319,6 +351,7 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 | `internal/media`        | Recipe images (libvips tools) and attached files on disk               |
 | `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON             |
 | `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public       |
+| `internal/planner`      | The meal plan of a household and its rules for random recipes          |
 | `internal/imports`      | Imports addresses and uploaded files in the background (River workers) |
 | `internal/recipezip`    | Recipe files: the export format, its reader and the Mealie 3 reader    |
 | `internal/zipsafe`      | Opens zip files from people with limits on entries and sizes           |

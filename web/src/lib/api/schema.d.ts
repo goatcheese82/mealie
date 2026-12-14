@@ -615,6 +615,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meal-plan/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Entries of the meal plan
+         * @description The meal plan is for your household. Every person of the household can read and change it.
+         *
+         *     An entry is a recipe of your group, or only a title (for example "Leftovers"), for a meal on one day. With wholeWeek, the entry is for a week and not for a specific day: day is then the first day of the week, and the week is 7 days long.
+         *
+         *     Each day, and each week, is a list with an order. A new entry goes after the last entry of the same entryType. When the list has none, it goes before the first entry of a later type (the order is breakfast, lunch, dinner, side, snack, drink, dessert).
+         *
+         *     The answer has the entries of the days from `from` to `to`, and the entries of each week that has one of those days. The order is by day, then the entries for the week, then by position. The range can be 371 days.
+         */
+        get: operations["list-meal-plan-entries"];
+        put?: never;
+        /**
+         * Add an entry to the meal plan
+         * @description The meal plan is for your household. Every person of the household can read and change it.
+         *
+         *     An entry is a recipe of your group, or only a title (for example "Leftovers"), for a meal on one day. With wholeWeek, the entry is for a week and not for a specific day: day is then the first day of the week, and the week is 7 days long.
+         *
+         *     Each day, and each week, is a list with an order. A new entry goes after the last entry of the same entryType. When the list has none, it goes before the first entry of a later type (the order is breakfast, lunch, dinner, side, snack, drink, dessert).
+         */
+        post: operations["create-meal-plan-entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meal-plan/entries/random": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an entry with a recipe that the server picks
+         * @description Adds an entry with a recipe that the server picks at random from the recipes of your group.
+         *
+         *     The recipe fits every rule of your household for the weekday of the day and for the entryType. A rule without a weekday is for every day, and a rule without an entryType is for every meal. An entry with wholeWeek is not on one weekday, so only the rules for every day apply to it. Without rules, each recipe can be picked.
+         *
+         *     The answer is 409 when no recipe fits the rules.
+         */
+        post: operations["create-random-meal-plan-entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meal-plan/entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One entry of the meal plan */
+        get: operations["get-meal-plan-entry"];
+        /**
+         * Change an entry of the meal plan
+         * @description Send the whole entry. An entry that goes to another day, or between a day and its week, gets a place in the new list as a new entry does. If not, it keeps its place.
+         */
+        put: operations["update-meal-plan-entry"];
+        post?: never;
+        /** Remove an entry from the meal plan */
+        delete: operations["delete-meal-plan-entry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meal-plan/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put lists of the meal plan in a new order
+         * @description Send each list that changes: a day, or the week that starts on a day, with the ids of its entries in the new order. To move an entry from one list to another, send both lists.
+         *
+         *     The ids must be exactly the entries that the lists have now. If another person changed one of the lists in the meantime, the answer is 409 and nothing moves: load the plan again.
+         */
+        put: operations["order-meal-plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meal-plan/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rules of the meal plan
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         */
+        get: operations["list-meal-plan-rules"];
+        put?: never;
+        /**
+         * Add a rule to the meal plan
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         */
+        post: operations["create-meal-plan-rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meal-plan/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One rule of the meal plan */
+        get: operations["get-meal-plan-rule"];
+        /**
+         * Change a rule of the meal plan
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         */
+        put: operations["update-meal-plan-rule"];
+        post?: never;
+        /** Remove a rule from the meal plan */
+        delete: operations["delete-meal-plan-rule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes": {
         parameters: {
             query?: never;
@@ -1278,6 +1426,19 @@ export interface components {
             permissions: components["schemas"]["Permissions"];
             username: string;
         };
+        "Create-random-meal-plan-entryRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Create-random-meal-plan-entryRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: date */
+            day: string;
+            /** @enum {string} */
+            entryType: "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+            wholeWeek?: boolean;
+        };
         CreateHouseholdInputBody: {
             /**
              * Format: uri
@@ -1605,6 +1766,142 @@ export interface components {
             id: string;
             name: string;
         };
+        ListOrder: {
+            /** Format: date */
+            day: string;
+            /** @description The entries of the list, in their new order. An empty list is correct for a list that loses all its entries. */
+            entryIds: string[];
+            /** @description True for the list of the week that starts on day */
+            wholeWeek?: boolean;
+        };
+        MealPlanEntriesOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/MealPlanEntriesOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["MealPlanEntryOut"][];
+        };
+        MealPlanEntryBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/MealPlanEntryBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date
+             * @description The day, such as 2026-12-14. With wholeWeek, the first day of the week.
+             */
+            day: string;
+            /** @enum {string} */
+            entryType: "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+            note?: string;
+            /** @description A recipe of your group */
+            recipeId?: string;
+            /**
+             * Format: double
+             * @description 1 when absent
+             */
+            recipeScale?: number;
+            /** @description Necessary when there is no recipe */
+            title?: string;
+            /** @description Make the entry for the 7 days that start on day, and not for one day */
+            wholeWeek?: boolean;
+        };
+        MealPlanEntryOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/MealPlanEntryOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The person who added the entry. Absent when the account is deleted. */
+            createdBy?: string;
+            /**
+             * Format: date
+             * @description The day of the entry. For an entry with wholeWeek, the first day of its week.
+             */
+            day: string;
+            /** @enum {string} */
+            entryType: "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+            id: string;
+            note: string;
+            /**
+             * Format: int64
+             * @description The place in the list of its day, or of its week, from 0
+             */
+            position: number;
+            /** @description Absent for an entry that has only a title */
+            recipe?: components["schemas"]["RecipeSummaryOut"];
+            /**
+             * Format: double
+             * @description How many times the recipe is made: 2 is a double batch
+             */
+            recipeScale: number;
+            /** @description Empty when the entry is a recipe and has no own title */
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description True for an entry that is for the 7 days that start on day, and not for one day */
+            wholeWeek: boolean;
+        };
+        MealPlanRuleBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/MealPlanRuleBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Leave it out for every meal
+             * @enum {string}
+             */
+            entryType?: "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+            filter: string;
+            /**
+             * @description Leave it out for every day
+             * @enum {string}
+             */
+            weekday?: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+        };
+        MealPlanRuleOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/MealPlanRuleOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description Absent for a rule for every meal
+             * @enum {string}
+             */
+            entryType?: "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+            /** @description An expression in the filter language of the recipe list */
+            filter: string;
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * @description Absent for a rule for every day
+             * @enum {string}
+             */
+            weekday?: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+        };
+        MealPlanRulesOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/MealPlanRulesOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["MealPlanRuleOut"][];
+        };
         MemberOut: {
             /**
              * Format: uri
@@ -1678,6 +1975,15 @@ export interface components {
              */
             readonly $schema?: string;
             onHand: boolean;
+        };
+        "Order-meal-planRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Order-meal-planRequest.json
+             */
+            readonly $schema?: string;
+            lists: components["schemas"]["ListOrder"][];
         };
         OrganizerOut: {
             /**
@@ -5041,6 +5347,722 @@ export interface operations {
         };
     };
     "delete-api-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-meal-plan-entries": {
+        parameters: {
+            query: {
+                /** @description The first day, such as 2026-12-14 */
+                from: string;
+                /** @description The last day */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanEntriesOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-meal-plan-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealPlanEntryBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanEntryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-random-meal-plan-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Create-random-meal-plan-entryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanEntryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-meal-plan-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanEntryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-meal-plan-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealPlanEntryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanEntryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-meal-plan-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "order-meal-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Order-meal-planRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-meal-plan-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanRulesOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-meal-plan-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealPlanRuleBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanRuleOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-meal-plan-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanRuleOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-meal-plan-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealPlanRuleBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanRuleOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-meal-plan-rule": {
         parameters: {
             query?: never;
             header?: never;

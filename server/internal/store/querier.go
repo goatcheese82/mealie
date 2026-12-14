@@ -14,6 +14,7 @@ type Querier interface {
 	// A worker takes an item. An item that another run left as "running" is taken again.
 	ClaimImportItem(ctx context.Context, id uuid.UUID) (ClaimImportItemRow, error)
 	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
+	CountMealPlanRules(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountTagRecipes(ctx context.Context, tagID uuid.UUID) (int64, error)
 	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
@@ -34,6 +35,8 @@ type Querier interface {
 	CreateImportItems(ctx context.Context, arg CreateImportItemsParams) ([]CreateImportItemsRow, error)
 	CreateInvite(ctx context.Context, arg CreateInviteParams) (CreateInviteRow, error)
 	CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error)
+	CreateMealPlanEntry(ctx context.Context, arg CreateMealPlanEntryParams) (MealPlanEntry, error)
+	CreateMealPlanRule(ctx context.Context, arg CreateMealPlanRuleParams) (MealPlanRule, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
 	CreateRecipeAsset(ctx context.Context, arg CreateRecipeAssetParams) (RecipeAsset, error)
@@ -50,6 +53,8 @@ type Querier interface {
 	DeleteImportBatch(ctx context.Context, arg DeleteImportBatchParams) (int64, error)
 	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
 	DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error)
+	DeleteMealPlanEntry(ctx context.Context, arg DeleteMealPlanEntryParams) (MealPlanEntry, error)
+	DeleteMealPlanRule(ctx context.Context, arg DeleteMealPlanRuleParams) (int64, error)
 	DeleteOldImportBatches(ctx context.Context, householdID uuid.UUID) error
 	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
 	DeleteRecipeAsset(ctx context.Context, arg DeleteRecipeAssetParams) (int64, error)
@@ -76,6 +81,8 @@ type Querier interface {
 	GetHousehold(ctx context.Context, arg GetHouseholdParams) (Household, error)
 	GetImportBatch(ctx context.Context, arg GetImportBatchParams) (RecipeImportBatch, error)
 	GetLabel(ctx context.Context, arg GetLabelParams) (Label, error)
+	GetMealPlanEntry(ctx context.Context, arg GetMealPlanEntryParams) (MealPlanEntry, error)
+	GetMealPlanRule(ctx context.Context, arg GetMealPlanRuleParams) (MealPlanRule, error)
 	GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, error)
 	GetRecipeAsset(ctx context.Context, arg GetRecipeAssetParams) (RecipeAsset, error)
 	GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams) (Recipe, error)
@@ -142,6 +149,17 @@ type Querier interface {
 	ListImportItems(ctx context.Context, batchID uuid.UUID) ([]ListImportItemsRow, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
+	// The entries of one list: a day, or the week that starts on a day.
+	ListMealPlanBucket(ctx context.Context, arg ListMealPlanBucketParams) ([]ListMealPlanBucketRow, error)
+	// All entries of the lists that a new order names.
+	ListMealPlanBuckets(ctx context.Context, arg ListMealPlanBucketsParams) ([]uuid.UUID, error)
+	// The entries that are on a day of the range, or in a week that has a day
+	// of the range.
+	ListMealPlanEntries(ctx context.Context, arg ListMealPlanEntriesParams) ([]MealPlanEntry, error)
+	ListMealPlanRules(ctx context.Context, householdID uuid.UUID) ([]MealPlanRule, error)
+	// The rules for a meal on a weekday. Without a weekday, only the rules
+	// for every day.
+	ListMealPlanRulesFor(ctx context.Context, arg ListMealPlanRulesForParams) ([]MealPlanRule, error)
 	// Every food of a group with all its names, for the ingredient parser.
 	ListParserFoods(ctx context.Context, groupID uuid.UUID) ([]ListParserFoodsRow, error)
 	// Every unit of a group with all its spellings, for the ingredient parser.
@@ -167,6 +185,9 @@ type Querier interface {
 	ListUsers(ctx context.Context) ([]User, error)
 	// The items with files that a worker can still take.
 	ListWaitingImportFileItems(ctx context.Context) ([]uuid.UUID, error)
+	// One change at a time for the plan of a household, so two requests
+	// cannot give the same position.
+	LockMealPlan(ctx context.Context, householdID uuid.UUID) error
 	// Serializes writers of one recipe.
 	LockRecipeForUpdate(ctx context.Context, arg LockRecipeForUpdateParams) (Recipe, error)
 	// Serializes first-run setup within a transaction.
@@ -183,6 +204,8 @@ type Querier interface {
 	// target. Those go when the merged food is deleted.
 	MergeFoodSubstitutionsOut(ctx context.Context, arg MergeFoodSubstitutionsOutParams) error
 	MergeUnitIngredients(ctx context.Context, arg MergeUnitIngredientsParams) error
+	// Moves each entry to its list and its place.
+	PlaceMealPlanEntries(ctx context.Context, arg PlaceMealPlanEntriesParams) error
 	// True when a chain of sub-recipe links leads from one of @starts to @target.
 	RecipeReaches(ctx context.Context, arg RecipeReachesParams) (bool, error)
 	// Counts a failed login and locks the account when it reaches max_attempts.
@@ -197,6 +220,8 @@ type Querier interface {
 	SeedUnits(ctx context.Context, arg SeedUnitsParams) (int64, error)
 	SetFoodAliases(ctx context.Context, arg SetFoodAliasesParams) error
 	SetFoodOnHand(ctx context.Context, arg SetFoodOnHandParams) error
+	// Gives each entry the place that it has in the list of ids.
+	SetMealPlanPositions(ctx context.Context, arg SetMealPlanPositionsParams) error
 	SetMemberPermissions(ctx context.Context, arg SetMemberPermissionsParams) (User, error)
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
 	SetRecipeImageVersion(ctx context.Context, arg SetRecipeImageVersionParams) (Recipe, error)
@@ -210,6 +235,8 @@ type Querier interface {
 	UpdateFood(ctx context.Context, arg UpdateFoodParams) (Food, error)
 	UpdateHousehold(ctx context.Context, arg UpdateHouseholdParams) (Household, error)
 	UpdateLabel(ctx context.Context, arg UpdateLabelParams) (Label, error)
+	UpdateMealPlanEntry(ctx context.Context, arg UpdateMealPlanEntryParams) (MealPlanEntry, error)
+	UpdateMealPlanRule(ctx context.Context, arg UpdateMealPlanRuleParams) (MealPlanRule, error)
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
 	UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Recipe, error)
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)

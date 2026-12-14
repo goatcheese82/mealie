@@ -13,6 +13,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/filter"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/media"
+	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
@@ -40,8 +41,24 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("The filter is not valid: " + badFilter.Msg + " (position " + strconv.Itoa(badFilter.Pos+1) + ").")
 	case errors.As(err, &badRecipe):
 		return huma.Error422UnprocessableEntity(badRecipe.Msg)
-	case errors.Is(err, imports.ErrNotFound):
+	case errors.Is(err, imports.ErrNotFound), errors.Is(err, planner.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, planner.ErrBadRecipe):
+		return huma.Error422UnprocessableEntity("The recipe does not exist.")
+	case errors.Is(err, planner.ErrNoContent):
+		return huma.Error422UnprocessableEntity("An entry needs a recipe or a title.")
+	case errors.Is(err, planner.ErrRange):
+		return huma.Error422UnprocessableEntity("The last day must not be before the first day, and the range can be 371 days.")
+	case errors.Is(err, planner.ErrBadOrder):
+		return huma.Error422UnprocessableEntity("A list or an entry is in the order two times.")
+	case errors.Is(err, planner.ErrChanged):
+		return huma.Error409Conflict("The meal plan changed. Load it again and try again.")
+	case errors.Is(err, planner.ErrNoMatch):
+		return huma.Error409Conflict("No recipe fits the rules of the planner for this day and this meal.")
+	case errors.Is(err, planner.ErrNoFilter):
+		return huma.Error422UnprocessableEntity("A rule needs a filter.")
+	case errors.Is(err, planner.ErrTooManyRules):
+		return huma.Error409Conflict("Your household has the most rules it can have. Remove one first.")
 	case errors.Is(err, imports.ErrNoURLs):
 		return huma.Error422UnprocessableEntity("There is no web address to import.")
 	case errors.Is(err, imports.ErrTooMany):
