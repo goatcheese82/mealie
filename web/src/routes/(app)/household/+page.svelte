@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { api } from '#lib/api/client.js';
 	import { problemMessage } from '#lib/api/problem.js';
 	import type { components } from '#lib/api/schema.js';
@@ -26,6 +27,11 @@
 	const fmt = (d: string) => new Date(d).toLocaleDateString(getLocale());
 
 	let household = $state<Household | null>(null);
+	// "Private" as the server has it. The checkbox can be another value before a save.
+	let savedPrivate = $state(true);
+	const publicUrl = $derived(
+		location.origin + resolve('/(public)/g/[group]', { group: data.user.group.slug })
+	);
 	let settingsMsg = $state<{ tone: 'error' | 'success'; text: string } | null>(null);
 	let members = $state<Member[]>([]);
 	let memberMsg = $state('');
@@ -45,6 +51,7 @@
 			api.GET('/api/v1/groups/self/households')
 		]);
 		household = h.data ?? null;
+		savedPrivate = household?.private ?? true;
 		members = mem.data ?? [];
 		households = hs.data ?? [];
 		if (canInvite) await loadInvites();
@@ -73,7 +80,10 @@
 		settingsMsg = h
 			? { tone: 'success', text: m.saved() }
 			: { tone: 'error', text: problemMessage(error, m.error_generic()) };
-		if (h) household = h;
+		if (h) {
+			household = h;
+			savedPrivate = h.private;
+		}
 	}
 
 	async function savePermissions(member: Member) {
@@ -136,6 +146,12 @@
 			<Field label={m.household_name()} bind:value={household.name} maxlength={64} required />
 			<Checkbox label={m.household_lock_recipe_edits()} bind:checked={household.lockRecipeEdits} />
 			<Checkbox label={m.household_private()} bind:checked={household.private} />
+			{#if !savedPrivate}
+				<div class="grid gap-1.5">
+					<CopyField label={m.household_public_page()} value={publicUrl} />
+					<p class="text-xs font-normal text-muted-foreground">{m.household_public_page_hint()}</p>
+				</div>
+			{/if}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.household_first_day()}
 				<select

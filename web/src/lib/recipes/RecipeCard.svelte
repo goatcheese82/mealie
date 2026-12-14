@@ -16,10 +16,12 @@
 		recipe: RecipeSummary;
 		/** The level of the heading with the recipe's name. */
 		heading?: 'h2' | 'h3';
+		/** The address of the page of the recipe, when it is not the page for a signed-in person. */
+		href?: string;
 		/** More lines below the description. */
 		children?: Snippet;
 	};
-	let { recipe, heading = 'h2', children }: Props = $props();
+	let { recipe, heading = 'h2', href, children }: Props = $props();
 	const time = $derived(timeText(recipe.totalTime, recipe.totalSeconds, getLocale()));
 </script>
 
@@ -43,10 +45,13 @@
 	<div class="flex flex-1 flex-col gap-2 p-4">
 		<svelte:element this={heading} class="font-semibold">
 			<!-- The link covers the card, so the whole card is one target. -->
+			<!-- An address from the page that uses the card is ready. -->
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
-				href={resolve('/(app)/recipe/[slug]', { slug: recipe.slug })}
+				href={href ?? resolve('/(app)/recipe/[slug]', { slug: recipe.slug })}
 				class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
 			>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{recipe.name}
 			</a>
 		</svelte:element>

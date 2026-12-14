@@ -7,6 +7,7 @@
 	import type { components } from '#lib/api/schema.js';
 	import Alert from '#lib/components/ui/alert.svelte';
 	import Button from '#lib/components/ui/button.svelte';
+	import Checkbox from '#lib/components/ui/checkbox.svelte';
 	import Card from '#lib/components/ui/card.svelte';
 	import Field from '#lib/components/ui/field.svelte';
 	import Textarea from '#lib/components/ui/textarea.svelte';
@@ -32,6 +33,7 @@
 	let editing = $state('');
 	let name = $state('');
 	let description = $state('');
+	let isPublic = $state(false);
 	let tags = $state<Option[]>([]);
 	let categories = $state<Option[]>([]);
 	let tools = $state<Option[]>([]);
@@ -63,6 +65,7 @@
 		editing = r?.book.id ?? 'new';
 		name = r?.book.name ?? '';
 		description = r?.book.description ?? '';
+		isPublic = r?.book.public ?? false;
 		tags = r?.parts?.tags ?? [];
 		categories = r?.parts?.categories ?? [];
 		tools = r?.parts?.tools ?? [];
@@ -86,8 +89,7 @@
 			filter: asText
 				? filterText.trim()
 				: buildFilter({ tagIds: ids(tags), categoryIds: ids(categories), toolIds: ids(tools) }),
-			// The form has no field for this yet, so a change keeps it.
-			public: old?.public
+			public: isPublic
 		};
 		busy = true;
 		formError = '';
@@ -155,6 +157,7 @@
 			<p class="text-sm text-muted-foreground">{m.cookbooks_recipes_hint()}</p>
 			<FilterFields bind:tags bind:categories bind:tools bind:asText bind:text={filterText} />
 		</fieldset>
+		<Checkbox label={m.cookbooks_public()} bind:checked={isPublic} />
 		{#if formError}<Alert tone="error">{formError}</Alert>{/if}
 		<div class="flex flex-wrap gap-2">
 			<Button type="submit" disabled={busy}>{m.data_save()}</Button>
@@ -172,6 +175,11 @@
 		>
 			{book.name}
 		</a>
+		{#if book.public}
+			<span class="ml-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-normal">
+				{m.cookbooks_public_badge()}
+			</span>
+		{/if}
 	</p>
 	{#if book.description}
 		<p class="text-sm break-words whitespace-pre-line">{book.description}</p>
