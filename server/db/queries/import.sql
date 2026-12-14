@@ -120,8 +120,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
 
 -- name: ImportMealPlanEntry :batchexec
 INSERT INTO meal_plan_entries (id, group_id, household_id, user_id, day, end_day, entry_type, position,
-                               title, note, recipe_id, recipe_scale, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
+                               title, note, recipe_id, recipe_scale, created_at, updated_at, made_logged_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15);
 
 -- name: ImportMealPlanRule :batchexec
 INSERT INTO meal_plan_rules (id, group_id, household_id, weekday, entry_type, filter, created_at, updated_at)

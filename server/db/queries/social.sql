@@ -105,3 +105,28 @@ WHERE id = @id;
 
 -- name: DeleteRecipeEvent :execrows
 DELETE FROM recipe_events WHERE id = @id;
+
+-- name: ListPlannedMealsToLog :many
+-- The entries of the meal plan whose day is over and that the server did
+-- not look at yet. An entry for a whole week has no day, so it is not here.
+-- Two servers that ask at the same time get different rows.
+SELECT e.id, e.group_id, e.household_id, e.user_id, e.recipe_id, e.day, e.entry_type
+FROM meal_plan_entries e
+WHERE e.made_logged_at IS NULL
+  AND e.end_day IS NULL
+  AND e.day >= sqlc.arg(since)::date
+  AND e.day < sqlc.arg(today)::date
+ORDER BY e.day, e.household_id, e.position, e.id
+LIMIT sqlc.arg(max_rows)
+FOR UPDATE SKIP LOCKED;
+
+-- name: MarkPlannedMealsLogged :exec
+UPDATE meal_plan_entries SET made_logged_at = now() WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+
+-- name: RecipeMadeBetween :one
+-- Whether the household has a "made" entry for the recipe in the time span.
+SELECT EXISTS (
+    SELECT 1 FROM recipe_events
+    WHERE recipe_id = @recipe_id AND household_id = @household_id AND kind = 'made'
+      AND happened_at >= sqlc.arg(start_time) AND happened_at < sqlc.arg(end_time)
+);

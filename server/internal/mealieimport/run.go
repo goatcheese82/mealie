@@ -45,6 +45,9 @@ type Options struct {
 	AnyVersion bool
 	// NoImages leaves out the recipe images. Attached files are copied.
 	NoImages bool
+	// Zone is the time zone of the people who use the server. It says
+	// which days of the meal plan are over. Nil is UTC.
+	Zone *time.Location
 	// Progress, when not nil, gets a line of text now and then while the
 	// files are copied.
 	Progress func(string)
@@ -93,7 +96,11 @@ func Run(ctx context.Context, pool *pgxpool.Pool, files *media.Store, backup *Ba
 	if !opt.AnyVersion && backup.Version() != SupportedVersion {
 		return nil, &VersionError{Got: backup.Version()}
 	}
-	plan := build(&backup.dump, backup, time.Now().UTC())
+	zone := opt.Zone
+	if zone == nil {
+		zone = time.UTC
+	}
+	plan := build(&backup.dump, backup, time.Now().In(zone))
 	if opt.NoImages {
 		if n := len(plan.Images); n > 0 {
 			plan.Warnings = append(plan.Warnings, fmt.Sprintf("%d recipe images were left out, as asked.", n))

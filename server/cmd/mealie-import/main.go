@@ -95,6 +95,9 @@ func importBackup(ctx context.Context, path string, opt mealieimport.Options, st
 	if err := database.Migrate(ctx, pool, log); err != nil {
 		return nil, err
 	}
+	if opt.Zone, err = cfg.Location(); err != nil {
+		return nil, err
+	}
 	return mealieimport.Run(ctx, pool, media.New(cfg.DataDir), backup, opt)
 }
 

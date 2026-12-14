@@ -553,8 +553,8 @@ func (b *ImportLabelBatchResults) Close() error {
 
 const importMealPlanEntry = `-- name: ImportMealPlanEntry :batchexec
 INSERT INTO meal_plan_entries (id, group_id, household_id, user_id, day, end_day, entry_type, position,
-                               title, note, recipe_id, recipe_scale, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                               title, note, recipe_id, recipe_scale, created_at, updated_at, made_logged_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 `
 
 type ImportMealPlanEntryBatchResults struct {
@@ -564,20 +564,21 @@ type ImportMealPlanEntryBatchResults struct {
 }
 
 type ImportMealPlanEntryParams struct {
-	ID          uuid.UUID
-	GroupID     uuid.UUID
-	HouseholdID uuid.UUID
-	UserID      *uuid.UUID
-	Day         time.Time
-	EndDay      *time.Time
-	EntryType   string
-	Position    int32
-	Title       string
-	Note        string
-	RecipeID    *uuid.UUID
-	RecipeScale float64
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID           uuid.UUID
+	GroupID      uuid.UUID
+	HouseholdID  uuid.UUID
+	UserID       *uuid.UUID
+	Day          time.Time
+	EndDay       *time.Time
+	EntryType    string
+	Position     int32
+	Title        string
+	Note         string
+	RecipeID     *uuid.UUID
+	RecipeScale  float64
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	MadeLoggedAt *time.Time
 }
 
 func (q *Queries) ImportMealPlanEntry(ctx context.Context, arg []ImportMealPlanEntryParams) *ImportMealPlanEntryBatchResults {
@@ -598,6 +599,7 @@ func (q *Queries) ImportMealPlanEntry(ctx context.Context, arg []ImportMealPlanE
 			a.RecipeScale,
 			a.CreatedAt,
 			a.UpdatedAt,
+			a.MadeLoggedAt,
 		}
 		batch.Queue(importMealPlanEntry, vals...)
 	}

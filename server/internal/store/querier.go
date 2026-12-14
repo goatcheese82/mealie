@@ -209,6 +209,10 @@ type Querier interface {
 	ListParserFoods(ctx context.Context, groupID uuid.UUID) ([]ListParserFoodsRow, error)
 	// Every unit of a group with all its spellings, for the ingredient parser.
 	ListParserUnits(ctx context.Context, groupID uuid.UUID) ([]ListParserUnitsRow, error)
+	// The entries of the meal plan whose day is over and that the server did
+	// not look at yet. An entry for a whole week has no day, so it is not here.
+	// Two servers that ask at the same time get different rows.
+	ListPlannedMealsToLog(ctx context.Context, arg ListPlannedMealsToLogParams) ([]ListPlannedMealsToLogRow, error)
 	ListRecipeAssets(ctx context.Context, recipeID uuid.UUID) ([]RecipeAsset, error)
 	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
 	ListRecipeComments(ctx context.Context, arg ListRecipeCommentsParams) ([]ListRecipeCommentsRow, error)
@@ -263,6 +267,7 @@ type Querier interface {
 	// One change at a time for a list, so two requests cannot merge into the
 	// same item or give the same position.
 	LockShoppingList(ctx context.Context, arg LockShoppingListParams) (ShoppingList, error)
+	MarkPlannedMealsLogged(ctx context.Context, ids []uuid.UUID) error
 	MergeFoodIngredients(ctx context.Context, arg MergeFoodIngredientsParams) error
 	MergeFoodOnHand(ctx context.Context, arg MergeFoodOnHandParams) error
 	// Points the substitutions of recipe lines at the target. It leaves a row
@@ -280,6 +285,8 @@ type Querier interface {
 	PlaceCookbooks(ctx context.Context, arg PlaceCookbooksParams) error
 	// Moves each entry to its list and its place.
 	PlaceMealPlanEntries(ctx context.Context, arg PlaceMealPlanEntriesParams) error
+	// Whether the household has a "made" entry for the recipe in the time span.
+	RecipeMadeBetween(ctx context.Context, arg RecipeMadeBetweenParams) (bool, error)
 	// True when a chain of sub-recipe links leads from one of @starts to @target.
 	RecipeReaches(ctx context.Context, arg RecipeReachesParams) (bool, error)
 	// Counts a failed login and locks the account when it reaches max_attempts.

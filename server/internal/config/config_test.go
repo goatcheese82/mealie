@@ -54,3 +54,25 @@ func TestLoadRejectsBadPort(t *testing.T) {
 		t.Fatal("want error for port out of range")
 	}
 }
+
+func TestLoadTimeZone(t *testing.T) {
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if zone, err := cfg.Location(); err != nil || zone.String() != "UTC" {
+		t.Errorf("without TZ: %v, %v", zone, err)
+	}
+	// The names come with the program, so an image without zone files has them.
+	t.Setenv("TZ", "America/New_York")
+	if cfg, err = Load(); err != nil {
+		t.Fatal(err)
+	}
+	if zone, err := cfg.Location(); err != nil || zone.String() != "America/New_York" {
+		t.Errorf("with TZ: %v, %v", zone, err)
+	}
+	t.Setenv("TZ", "Mars/Olympus")
+	if _, err := Load(); err == nil {
+		t.Error("want an error for a zone that is not there")
+	}
+}

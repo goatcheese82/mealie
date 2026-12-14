@@ -29,7 +29,7 @@ INSERT INTO meal_plan_entries (
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
 )
-RETURNING id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at
+RETURNING id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at, made_logged_at
 `
 
 type CreateMealPlanEntryParams struct {
@@ -76,6 +76,7 @@ func (q *Queries) CreateMealPlanEntry(ctx context.Context, arg CreateMealPlanEnt
 		&i.RecipeScale,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MadeLoggedAt,
 	)
 	return i, err
 }
@@ -118,7 +119,7 @@ func (q *Queries) CreateMealPlanRule(ctx context.Context, arg CreateMealPlanRule
 
 const deleteMealPlanEntry = `-- name: DeleteMealPlanEntry :one
 DELETE FROM meal_plan_entries WHERE id = $1 AND household_id = $2
-RETURNING id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at
+RETURNING id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at, made_logged_at
 `
 
 type DeleteMealPlanEntryParams struct {
@@ -144,6 +145,7 @@ func (q *Queries) DeleteMealPlanEntry(ctx context.Context, arg DeleteMealPlanEnt
 		&i.RecipeScale,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MadeLoggedAt,
 	)
 	return i, err
 }
@@ -178,7 +180,7 @@ func (q *Queries) DeleteMealPlanRule(ctx context.Context, arg DeleteMealPlanRule
 }
 
 const getMealPlanEntry = `-- name: GetMealPlanEntry :one
-SELECT id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at FROM meal_plan_entries WHERE id = $1 AND household_id = $2
+SELECT id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at, made_logged_at FROM meal_plan_entries WHERE id = $1 AND household_id = $2
 `
 
 type GetMealPlanEntryParams struct {
@@ -204,6 +206,7 @@ func (q *Queries) GetMealPlanEntry(ctx context.Context, arg GetMealPlanEntryPara
 		&i.RecipeScale,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MadeLoggedAt,
 	)
 	return i, err
 }
@@ -343,7 +346,7 @@ func (q *Queries) ListMealPlanBuckets(ctx context.Context, arg ListMealPlanBucke
 }
 
 const listMealPlanEntries = `-- name: ListMealPlanEntries :many
-SELECT id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at FROM meal_plan_entries
+SELECT id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at, made_logged_at FROM meal_plan_entries
 WHERE household_id = $1
   AND day <= $2::date
   AND coalesce(end_day, day) >= $3::date
@@ -389,6 +392,7 @@ func (q *Queries) ListMealPlanEntries(ctx context.Context, arg ListMealPlanEntri
 			&i.RecipeScale,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.MadeLoggedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -566,7 +570,7 @@ UPDATE meal_plan_entries
 SET day = $1, end_day = $2, entry_type = $3, position = $4, title = $5,
     note = $6, recipe_id = $7, recipe_scale = $8, updated_at = now()
 WHERE id = $9 AND household_id = $10
-RETURNING id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at
+RETURNING id, group_id, household_id, user_id, day, end_day, entry_type, position, title, note, recipe_id, recipe_scale, created_at, updated_at, made_logged_at
 `
 
 type UpdateMealPlanEntryParams struct {
@@ -611,6 +615,7 @@ func (q *Queries) UpdateMealPlanEntry(ctx context.Context, arg UpdateMealPlanEnt
 		&i.RecipeScale,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MadeLoggedAt,
 	)
 	return i, err
 }

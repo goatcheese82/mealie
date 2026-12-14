@@ -26,34 +26,35 @@ npm run dev
 
 ## Configuration
 
-| Variable                                | Default                                                            | Use                                                                                                |
-| --------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `PORT`                                  | `9000`                                                             | Port the HTTP server listens on                                                                    |
-| `BASE_URL`                              | `http://localhost:9000`                                            | Public URL of the instance                                                                         |
-| `DATABASE_URL`                          | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string                                                                       |
-| `DATA_DIR`                              | `./data` (`/mnt/data` in the image)                                | Folder for images, assets and backups                                                              |
-| `LOG_LEVEL`                             | `info`                                                             | `debug`, `info`, `warn` or `error`                                                                 |
-| `LOG_FORMAT`                            | `text`                                                             | `text` or `json`                                                                                   |
-| `ALLOW_SIGNUP`                          | `false`                                                            | Let people sign up without an invite. Each one gets a new group                                    |
-| `SESSION_DAYS`                          | `30`                                                               | Days a browser session lasts after its last use                                                    |
-| `MAX_LOGIN_ATTEMPTS`                    | `5`                                                                | Failed logins that lock an account                                                                 |
-| `LOCKOUT_HOURS`                         | `24`                                                               | Hours an account stays locked                                                                      |
-| `SMTP_HOST`                             | empty                                                              | SMTP server. Empty turns email off                                                                 |
-| `SMTP_PORT`                             | `587`                                                              | SMTP port                                                                                          |
-| `SMTP_USER`, `SMTP_PASSWORD`            | empty                                                              | SMTP login                                                                                         |
-| `SMTP_FROM`                             | `mealie@localhost`                                                 | Sender address                                                                                     |
-| `SMTP_SECURITY`                         | `starttls`                                                         | `starttls`, `tls` or `none`                                                                        |
-| `HTTP_ALLOW_HOSTS`                      | empty                                                              | Private hosts that a recipe import can read. See below                                             |
-| `HTTP_DENY_HOSTS`                       | empty                                                              | Hosts that a recipe import must never read                                                         |
-| `AI_MODEL`                              | empty                                                              | Model that makes a recipe from text. Empty turns the AI imports off. See “Import with an AI model” |
-| `AI_BASE_URL`                           | `https://api.openai.com/v1`                                        | Address of an API that works as the OpenAI chat completions API does                               |
-| `AI_API_KEY`                            | empty                                                              | Key for that API. A secret                                                                         |
-| `AI_IMAGE_MODEL`                        | empty                                                              | Model that reads photos. Empty turns the import of photos off                                      |
-| `AI_AUDIO_MODEL`                        | empty                                                              | Model that writes down speech, for a video without subtitles                                       |
-| `AI_IMAGE_BASE_URL`, `AI_IMAGE_API_KEY` | as the text model                                                  | Use them when the image model is at another provider                                               |
-| `AI_AUDIO_BASE_URL`, `AI_AUDIO_API_KEY` | as the text model                                                  | Use them when the audio model is at another provider                                               |
-| `AI_TIMEOUT_SECONDS`                    | `300`                                                              | Longest time for one request to a model                                                            |
-| `YTDLP_COOKIES_FILE`                    | empty                                                              | Cookie file for `yt-dlp`, for video sites that want a sign-in                                      |
+| Variable                                | Default                                                            | Use                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `PORT`                                  | `9000`                                                             | Port the HTTP server listens on                                                                           |
+| `BASE_URL`                              | `http://localhost:9000`                                            | Public URL of the instance                                                                                |
+| `DATABASE_URL`                          | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string                                                                              |
+| `DATA_DIR`                              | `./data` (`/mnt/data` in the image)                                | Folder for images, assets and backups                                                                     |
+| `LOG_LEVEL`                             | `info`                                                             | `debug`, `info`, `warn` or `error`                                                                        |
+| `LOG_FORMAT`                            | `text`                                                             | `text` or `json`                                                                                          |
+| `TZ`                                    | `UTC`                                                              | Time zone of the people, such as `America/New_York`. A day of the meal plan ends at midnight in this zone |
+| `ALLOW_SIGNUP`                          | `false`                                                            | Let people sign up without an invite. Each one gets a new group                                           |
+| `SESSION_DAYS`                          | `30`                                                               | Days a browser session lasts after its last use                                                           |
+| `MAX_LOGIN_ATTEMPTS`                    | `5`                                                                | Failed logins that lock an account                                                                        |
+| `LOCKOUT_HOURS`                         | `24`                                                               | Hours an account stays locked                                                                             |
+| `SMTP_HOST`                             | empty                                                              | SMTP server. Empty turns email off                                                                        |
+| `SMTP_PORT`                             | `587`                                                              | SMTP port                                                                                                 |
+| `SMTP_USER`, `SMTP_PASSWORD`            | empty                                                              | SMTP login                                                                                                |
+| `SMTP_FROM`                             | `mealie@localhost`                                                 | Sender address                                                                                            |
+| `SMTP_SECURITY`                         | `starttls`                                                         | `starttls`, `tls` or `none`                                                                               |
+| `HTTP_ALLOW_HOSTS`                      | empty                                                              | Private hosts that a recipe import can read. See below                                                    |
+| `HTTP_DENY_HOSTS`                       | empty                                                              | Hosts that a recipe import must never read                                                                |
+| `AI_MODEL`                              | empty                                                              | Model that makes a recipe from text. Empty turns the AI imports off. See “Import with an AI model”        |
+| `AI_BASE_URL`                           | `https://api.openai.com/v1`                                        | Address of an API that works as the OpenAI chat completions API does                                      |
+| `AI_API_KEY`                            | empty                                                              | Key for that API. A secret                                                                                |
+| `AI_IMAGE_MODEL`                        | empty                                                              | Model that reads photos. Empty turns the import of photos off                                             |
+| `AI_AUDIO_MODEL`                        | empty                                                              | Model that writes down speech, for a video without subtitles                                              |
+| `AI_IMAGE_BASE_URL`, `AI_IMAGE_API_KEY` | as the text model                                                  | Use them when the image model is at another provider                                                      |
+| `AI_AUDIO_BASE_URL`, `AI_AUDIO_API_KEY` | as the text model                                                  | Use them when the audio model is at another provider                                                      |
+| `AI_TIMEOUT_SECONDS`                    | `300`                                                              | Longest time for one request to a model                                                                   |
+| `YTDLP_COOKIES_FILE`                    | empty                                                              | Cookie file for `yt-dlp`, for video sites that want a sign-in                                             |
 
 ## Auth
 
@@ -401,6 +402,11 @@ Every person of a group can use these for all recipes of the group. Each recipe 
 - **Favorites** are of one person. `GET /api/v1/recipes?filter=favorite = true` gives your favorites.
 - **Comments** are text with Markdown. The writer changes a comment, and the writer and an admin delete it. A recipe with the setting "disable comments" takes no new comments and keeps the ones it has. A recipe can have 1000 comments.
 - **The timeline** has three kinds of entries. `made` says that a household made a recipe, with a day, a meal and a note. `note` is free text. `created` says that a recipe was added: it comes from the recipe and is not in the table, so nobody can change it, and its id is the id of the recipe. The people of a household and an admin change and delete the entries of that household. `GET /api/v1/timeline` takes `recipeId`, `householdId`, `kinds`, `limit` and `cursor`.
+- **From the meal plan.** When a day is over, the server writes a `made` entry for each recipe that the meal plan of a household has on that day. The entry has the meal of the plan and the person who planned it, and people can change and delete it as any other entry. The rules:
+  - A day ends at midnight in the time zone of `TZ`. The server looks every 15 minutes, and after a start. It goes back 7 days, so a server that was off writes the days it missed.
+  - A recipe gets one entry for a day, also when the plan has it two times. It gets none when the household already said on that day that it made the recipe.
+  - The server looks at each entry of the plan one time. A timeline entry that a person deletes does not come back. A recipe that goes on the plan for a day of the last 7 days gets its entry at the next look.
+  - An entry for a whole week, and an entry with only a title, gives no timeline entry.
 - **Last made** of a recipe is the latest `made` entry of your household, and is not a column of its own. When the latest entry goes, "last made" goes back to the entry before it.
 - **A deleted account** takes its ratings and favorites with it. Its comments and timeline entries stay, without a name. A deleted recipe takes all of these with it.
 
@@ -430,7 +436,7 @@ go run ./cmd/mealie-import -dry-run backup.zip   # checks all, keeps nothing
 go run ./cmd/mealie-import backup.zip
 ```
 
-It reads `DATABASE_URL` and `DATA_DIR`, the same as the server. In the Docker image it is `/mealie-import`.
+It reads `DATABASE_URL`, `DATA_DIR` and `TZ`, the same as the server. In the Docker image it is `/mealie-import`.
 
 What it copies:
 
@@ -463,6 +469,7 @@ What it changes:
 - Users of LDAP and OIDC are copied without a password. They cannot sign in until this server has those sign-in methods.
 - A rating is a number of whole or half stars from a half to 5. Another rating becomes the nearest one that is.
 - All timeline entries are "made" entries. An entry from the meal plan gets its meal. The subject of an entry is left out when it is "Ann made this" in some language, and stays in front of the message when it says something else. Mealie's entry for a new recipe is not copied, because the timeline here shows a new recipe by itself. The picture of an entry is not copied.
+- Mealie wrote the timeline entries for the meal plan each day. So the import marks every meal plan entry of a day before today as done, and this server writes no second timeline entry for it. "Today" is the day in the time zone of `TZ`: give the import the same `TZ` as the server.
 - The last-made date of a recipe is here the date of the newest "made" entry of the household. When the date in Mealie is newer than the entries, the recipe gets one more entry on that date.
 - The filter of a cookbook or of a meal plan rule is written again in the filter language of this server: the fields have other names, and in `$NOW-6m` the `m` is a month in Mealie and a minute here. In Mealie a recipe that nobody made is "not made in the last 30 days". Here such a recipe has no last-made date, so `last_made <= $NOW-30d` becomes `lastMade <= $NOW-30d OR lastMade IS NULL`. In Mealie `rating` is the rating of the reader, or the average when the reader gave none. Here it is always the average, and `myRating` is the rating of the reader.
 - A cookbook with a filter that the import cannot read is copied without a filter, so it has all recipes. A rule with such a filter, and a rule without a filter, is left out. The report shows the filter of Mealie for each.
