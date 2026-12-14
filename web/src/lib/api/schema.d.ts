@@ -2286,7 +2286,7 @@ export interface components {
              * @description The place among the cookbooks of its household
              */
             position: number;
-            /** @description For the pages that need no sign-in. No page uses it yet. */
+            /** @description Puts the cookbook on the public pages of the group, when its household is not private */
             public: boolean;
             /** @description Follows the name. Unique in your group. */
             slug: string;

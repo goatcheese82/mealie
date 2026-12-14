@@ -26,7 +26,7 @@ type CookbookOut struct {
 	Slug        string               `json:"slug" doc:"Follows the name. Unique in your group."`
 	Description string               `json:"description"`
 	Filter      string               `json:"filter" doc:"The recipes of the cookbook, as an expression in the filter language of the recipe list. Empty is all recipes."`
-	Public      bool                 `json:"public" doc:"For the pages that need no sign-in. No page uses it yet."`
+	Public      bool                 `json:"public" doc:"Puts the cookbook on the public pages of the group, when its household is not private"`
 	Position    int                  `json:"position" doc:"The place among the cookbooks of its household"`
 	Household   CookbookHouseholdOut `json:"household"`
 	CanEdit     bool                 `json:"canEdit" doc:"True when the cookbook is of your household"`

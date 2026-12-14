@@ -263,7 +263,7 @@
             "type": "integer"
           },
           "public": {
-            "description": "For the pages that need no sign-in. No page uses it yet.",
+            "description": "Puts the cookbook on the public pages of the group, when its household is not private",
             "type": "boolean"
           },
           "slug": {
