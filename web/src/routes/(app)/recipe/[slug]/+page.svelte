@@ -19,6 +19,7 @@
 	import { nutrientLabel } from '#lib/recipes/nutrition.js';
 	import { formatQuantity } from '#lib/recipes/quantity.js';
 	import { stepScale } from '#lib/recipes/scale.js';
+	import AddRecipes from '#lib/shopping/AddRecipes.svelte';
 	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
@@ -29,6 +30,8 @@
 	let have = $state<Record<string, boolean>>({});
 	let done = $state<Record<string, boolean>>({});
 	let confirming = $state(false);
+	// The form that puts the ingredients on a shopping list.
+	let toList = $state(false);
 	let error = $state('');
 
 	const times = $derived(
@@ -102,12 +105,24 @@
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{m.recipe_export()}
 				</a>
+				{#if recipe.ingredients.length > 0}
+					<Button variant="outline" aria-expanded={toList} onclick={() => (toList = !toList)}>
+						{m.recipe_to_list()}
+					</Button>
+				{/if}
 				{#if recipe.canDelete}
 					<Button variant="outline" onclick={() => (confirming = true)}>{m.data_delete()}</Button>
 				{/if}
 			{/if}
 		</div>
 		{#if error}<Alert tone="error">{error}</Alert>{/if}
+		{#if toList}
+			<AddRecipes
+				recipes={[{ recipeId: recipe.id, scale }]}
+				listName={m.shopping_to_list_default_name()}
+				onclose={() => (toList = false)}
+			/>
+		{/if}
 		{#if recipe.image}
 			<img
 				src={recipe.image.medium}

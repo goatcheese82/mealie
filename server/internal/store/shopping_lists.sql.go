@@ -227,6 +227,92 @@ func (q *Queries) ListIngredientsForShopping(ctx context.Context, arg ListIngred
 	return items, nil
 }
 
+const listRecipeLinesForShopping = `-- name: ListRecipeLinesForShopping :many
+SELECT i.id, i.recipe_id, i.quantity, i.unit_id, i.food_id, i.note, i.original_text, i.referenced_recipe_id,
+       u.name AS unit_name, u.plural_name AS unit_plural_name, u.abbreviation AS unit_abbreviation,
+       u.plural_abbreviation AS unit_plural_abbreviation, u.use_abbreviation AS unit_use_abbreviation,
+       u.fraction AS unit_fraction,
+       f.name AS food_name, f.plural_name AS food_plural_name,
+       r.name AS referenced_recipe_name, r.slug AS referenced_recipe_slug,
+       (h.food_id IS NOT NULL)::boolean AS on_hand
+FROM recipe_ingredients i
+LEFT JOIN units u ON u.id = i.unit_id
+LEFT JOIN foods f ON f.id = i.food_id
+LEFT JOIN recipes r ON r.id = i.referenced_recipe_id
+LEFT JOIN household_foods h ON h.food_id = i.food_id AND h.household_id = $1
+WHERE i.group_id = $2 AND i.recipe_id = ANY($3::uuid[])
+ORDER BY i.recipe_id, i.position
+`
+
+type ListRecipeLinesForShoppingParams struct {
+	HouseholdID uuid.UUID
+	GroupID     uuid.UUID
+	RecipeIds   []uuid.UUID
+}
+
+type ListRecipeLinesForShoppingRow struct {
+	ID                     uuid.UUID
+	RecipeID               uuid.UUID
+	Quantity               *float64
+	UnitID                 *uuid.UUID
+	FoodID                 *uuid.UUID
+	Note                   string
+	OriginalText           string
+	ReferencedRecipeID     *uuid.UUID
+	UnitName               *string
+	UnitPluralName         *string
+	UnitAbbreviation       *string
+	UnitPluralAbbreviation *string
+	UnitUseAbbreviation    *bool
+	UnitFraction           *bool
+	FoodName               *string
+	FoodPluralName         *string
+	ReferencedRecipeName   *string
+	ReferencedRecipeSlug   *string
+	OnHand                 bool
+}
+
+// The lines of recipes as a person reads them, before they go on a list.
+func (q *Queries) ListRecipeLinesForShopping(ctx context.Context, arg ListRecipeLinesForShoppingParams) ([]ListRecipeLinesForShoppingRow, error) {
+	rows, err := q.db.Query(ctx, listRecipeLinesForShopping, arg.HouseholdID, arg.GroupID, arg.RecipeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRecipeLinesForShoppingRow
+	for rows.Next() {
+		var i ListRecipeLinesForShoppingRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.RecipeID,
+			&i.Quantity,
+			&i.UnitID,
+			&i.FoodID,
+			&i.Note,
+			&i.OriginalText,
+			&i.ReferencedRecipeID,
+			&i.UnitName,
+			&i.UnitPluralName,
+			&i.UnitAbbreviation,
+			&i.UnitPluralAbbreviation,
+			&i.UnitUseAbbreviation,
+			&i.UnitFraction,
+			&i.FoodName,
+			&i.FoodPluralName,
+			&i.ReferencedRecipeName,
+			&i.ReferencedRecipeSlug,
+			&i.OnHand,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listShoppingListItemRecipes = `-- name: ListShoppingListItemRecipes :many
 SELECT r.item_id, r.recipe_id, r.quantity, r.scale, r.note
 FROM shopping_list_item_recipes r

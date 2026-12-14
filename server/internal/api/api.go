@@ -47,6 +47,8 @@ type Deps struct {
 	AI       *ai.Client
 	Planner  *planner.Service
 	Shopping *shopping.Service
+	// BaseURL is the public address of the server, without a slash at the end.
+	BaseURL string
 }
 
 // Config returns the Huma configuration for the Mealie API.
@@ -84,6 +86,7 @@ func Register(a huma.API, d Deps) {
 	h.registerRecipeImportBatches(a)
 	h.registerRecipeFiles(a)
 	h.registerMealPlans(a)
+	h.registerMealPlanFeed(a)
 	h.registerShoppingLists(a)
 }
 

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -92,11 +93,22 @@ func requestLogger(log *slog.Logger, next http.Handler) http.Handler {
 		}
 		log.LogAttrs(r.Context(), levelFor(sw.status), "request",
 			slog.String("method", r.Method),
-			slog.String("path", r.URL.Path),
+			slog.String("path", logPath(r.URL.Path)),
 			slog.Int("status", sw.status),
 			slog.Duration("duration", time.Since(start)),
 		)
 	})
+}
+
+// logPath is the path of a request as the log has it. The token of a
+// calendar feed is a secret, so it does not go in the log.
+func logPath(path string) string {
+	rest, ok := strings.CutPrefix(path, api.FeedPath)
+	if !ok {
+		return path
+	}
+	_, file, _ := strings.Cut(rest, "/")
+	return api.FeedPath + "(token)/" + file
 }
 
 // recoverer turns a panic into a logged 500.
@@ -107,7 +119,7 @@ func recoverer(log *slog.Logger, next http.Handler) http.Handler {
 				if v == http.ErrAbortHandler {
 					panic(v)
 				}
-				log.Error("panic", "value", v, "path", r.URL.Path, "stack", string(debug.Stack()))
+				log.Error("panic", "value", v, "path", logPath(r.URL.Path), "stack", string(debug.Stack()))
 				http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			}
 		}()

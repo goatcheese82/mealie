@@ -131,6 +131,7 @@ func run() error {
 		AI:          models,
 		Planner:     planner.New(pool, recipeSvc),
 		Shopping:    shopping.New(pool, recipeSvc),
+		BaseURL:     cfg.BaseURL,
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),

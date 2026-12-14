@@ -95,3 +95,23 @@ RETURNING *;
 
 -- name: DeleteMealPlanRule :execrows
 DELETE FROM meal_plan_rules WHERE id = @id AND household_id = @household_id;
+
+-- name: GetMealPlanFeed :one
+SELECT * FROM meal_plan_feeds WHERE household_id = @household_id;
+
+-- name: SetMealPlanFeed :one
+-- Makes the feed, or gives it a new token. The old address stops working.
+INSERT INTO meal_plan_feeds (household_id, group_id, token, user_id)
+VALUES (@household_id, @group_id, @token, @user_id)
+ON CONFLICT (household_id) DO UPDATE
+SET token = EXCLUDED.token, user_id = EXCLUDED.user_id, created_at = now()
+RETURNING *;
+
+-- name: DeleteMealPlanFeed :execrows
+DELETE FROM meal_plan_feeds WHERE household_id = @household_id;
+
+-- name: GetMealPlanFeedByToken :one
+SELECT f.household_id, f.group_id, h.name AS household_name
+FROM meal_plan_feeds f
+JOIN households h ON h.id = f.household_id
+WHERE f.token = @token;

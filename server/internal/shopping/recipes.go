@@ -151,3 +151,83 @@ func (b *book) lines(sh *sheet, in RecipeInput) []line {
 
 // rowT is a line of a recipe as the book has it.
 type rowT = store.ListIngredientsForShoppingRow
+
+// RecipeLine is a line of a recipe that can go on a list.
+type RecipeLine struct {
+	ID uuid.UUID
+	// Quantity is 0 for a line without an amount.
+	Quantity float64
+	Unit     *Unit
+	Food     *Food
+	// Note is the original text for a line that has no food and no note.
+	Note string
+	// Recipe is another recipe used as this line. The line brings the
+	// lines of that recipe to the list.
+	Recipe *recipes.Ref
+	// OnHand is true when the household has the food of the line.
+	OnHand bool
+}
+
+// RecipeLines is a recipe with the lines that can go on a list.
+type RecipeLines struct {
+	Recipe recipes.Summary
+	Lines  []RecipeLine
+}
+
+// Lines returns the lines that the recipes can put on a list, in the order
+// of ids. A recipe that the person cannot read is not in the answer, and
+// each recipe is there one time.
+func (s *Service) Lines(ctx context.Context, a recipes.Actor, ids []uuid.UUID) ([]RecipeLines, error) {
+	found, err := s.recipes.Summaries(ctx, a, ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.q.ListRecipeLinesForShopping(ctx, store.ListRecipeLinesForShoppingParams{
+		HouseholdID: a.HouseholdID, GroupID: a.GroupID, RecipeIds: ids,
+	})
+	if err != nil {
+		return nil, err
+	}
+	byRecipe := map[uuid.UUID][]RecipeLine{}
+	for _, r := range rows {
+		l := RecipeLine{ID: r.ID, Note: strings.TrimSpace(r.Note), OnHand: r.OnHand}
+		if r.Quantity != nil && *r.Quantity > 0 {
+			l.Quantity = *r.Quantity
+		}
+		if r.UnitID != nil && r.UnitName != nil {
+			l.Unit = &Unit{
+				ID: *r.UnitID, Name: *r.UnitName, PluralName: val(r.UnitPluralName),
+				Abbreviation: val(r.UnitAbbreviation), PluralAbbreviation: val(r.UnitPluralAbbreviation),
+				UseAbbreviation: val(r.UnitUseAbbreviation), Fraction: val(r.UnitFraction),
+			}
+		}
+		switch {
+		case r.ReferencedRecipeID != nil && r.ReferencedRecipeName != nil:
+			l.Recipe = &recipes.Ref{ID: *r.ReferencedRecipeID, Name: *r.ReferencedRecipeName, Slug: val(r.ReferencedRecipeSlug)}
+		case r.FoodID != nil && r.FoodName != nil:
+			l.Food = &Food{ID: *r.FoodID, Name: *r.FoodName, PluralName: val(r.FoodPluralName)}
+		case l.Note == "":
+			// The same rule as for the item that the line becomes.
+			l.Note = strings.TrimSpace(r.OriginalText)
+			if l.Note == "" {
+				continue
+			}
+		}
+		byRecipe[r.RecipeID] = append(byRecipe[r.RecipeID], l)
+	}
+	out := make([]RecipeLines, 0, len(ids))
+	seen := map[uuid.UUID]bool{}
+	for _, id := range ids {
+		summary, ok := found[id]
+		if !ok || seen[id] {
+			continue
+		}
+		seen[id] = true
+		lines := byRecipe[id]
+		if lines == nil {
+			lines = []RecipeLine{}
+		}
+		out = append(out, RecipeLines{Recipe: summary, Lines: lines})
+	}
+	return out, nil
+}

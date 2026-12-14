@@ -32,6 +32,8 @@
 		weekStart
 	} from '#lib/planner/week.js';
 	import { moved } from '#lib/recipes/move.js';
+	import AddRecipes from '#lib/shopping/AddRecipes.svelte';
+	import { planRecipes } from '#lib/shopping/recipes.js';
 	import { cn } from '#lib/utils.js';
 
 	const today = localDay();
@@ -53,6 +55,9 @@
 	// The entry with an open form, and the entry that asks before it is deleted.
 	let editing = $state('');
 	let confirming = $state('');
+	// The form that puts the recipes of the week on a shopping list.
+	let toList = $state(false);
+	const weekRecipes = $derived(planRecipes(entries));
 
 	$effect(() => {
 		void api
@@ -80,6 +85,7 @@
 		adding = '';
 		editing = '';
 		confirming = '';
+		toList = false;
 		error = '';
 		void load(start);
 	});
@@ -293,12 +299,14 @@
 		<h1 class="text-3xl font-semibold tracking-tight">{m.planner_title()}</h1>
 		<p class="mt-1 text-sm text-muted-foreground">{m.planner_intro()}</p>
 	</div>
-	<a
-		href={resolve('/(app)/planner/rules')}
-		class={cn(buttonVariants({ variant: 'outline' }), 'ml-auto')}
-	>
-		{m.planner_rules_link()}
-	</a>
+	<div class="ml-auto flex flex-wrap gap-2">
+		<a href={resolve('/(app)/planner/feed')} class={buttonVariants({ variant: 'outline' })}>
+			{m.planner_feed_link()}
+		</a>
+		<a href={resolve('/(app)/planner/rules')} class={buttonVariants({ variant: 'outline' })}>
+			{m.planner_rules_link()}
+		</a>
+	</div>
 </div>
 
 {#if start}
@@ -320,6 +328,24 @@
 {#if error}<Alert tone="error">{error}</Alert>{/if}
 
 {#if start && loaded === start}
+	<div>
+		<Button
+			variant="outline"
+			aria-expanded={toList}
+			disabled={weekRecipes.recipes.length === 0}
+			onclick={() => (toList = !toList)}
+		>
+			{m.planner_to_list()}
+		</Button>
+	</div>
+	{#if toList}
+		<AddRecipes
+			recipes={weekRecipes.recipes}
+			without={weekRecipes.without}
+			listName={m.planner_list_name({ range: rangeLabel(start, addDays(start, 6), getLocale()) })}
+			onclose={() => (toList = false)}
+		/>
+	{/if}
 	{@render listCard(
 		'week',
 		m.planner_week_list(),

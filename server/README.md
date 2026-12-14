@@ -249,15 +249,17 @@ The recipe fields are in the description of the `filter` parameter in the API do
 
 Each household has one meal plan. The plan has entries, and each entry is a recipe, a title, or the two together. With the two together, the planner shows the title, and the recipe is a link.
 
-| Operation                                 | What it does                                                 |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| `GET /api/v1/meal-plan/entries?from=&to=` | The entries of a range of days. The range can be 371 days    |
-| `POST /api/v1/meal-plan/entries`          | Adds an entry                                                |
-| `POST /api/v1/meal-plan/entries/random`   | Adds an entry with a recipe that the server picks at random  |
-| `GET`, `PUT`, `DELETE` `…/entries/{id}`   | Reads, changes or removes one entry                          |
-| `PUT /api/v1/meal-plan/order`             | Sets the order of the entries of one list or more            |
-| `GET`, `POST /api/v1/meal-plan/rules`     | The rules for random recipes. A household can have 100 rules |
-| `GET`, `PUT`, `DELETE` `…/rules/{id}`     | Reads, changes or removes one rule                           |
+| Operation                                     | What it does                                                 |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| `GET /api/v1/meal-plan/entries?from=&to=`     | The entries of a range of days. The range can be 371 days    |
+| `POST /api/v1/meal-plan/entries`              | Adds an entry                                                |
+| `POST /api/v1/meal-plan/entries/random`       | Adds an entry with a recipe that the server picks at random  |
+| `GET`, `PUT`, `DELETE` `…/entries/{id}`       | Reads, changes or removes one entry                          |
+| `PUT /api/v1/meal-plan/order`                 | Sets the order of the entries of one list or more            |
+| `GET`, `POST /api/v1/meal-plan/rules`         | The rules for random recipes. A household can have 100 rules |
+| `GET`, `PUT`, `DELETE` `…/rules/{id}`         | Reads, changes or removes one rule                           |
+| `GET`, `PUT`, `DELETE` `…/meal-plan/feed`     | The calendar feed: its address, a new address, and off       |
+| `GET …/meal-plan/feeds/{token}/meal-plan.ics` | The plan as a calendar file. No sign-in                      |
 
 - **Days.** A day is text such as `2026-12-14`. A day has no time and no time zone, so the client decides which day is today.
 - **Meals.** `entryType` is one of `breakfast`, `lunch`, `dinner`, `side`, `snack`, `drink` and `dessert`.
@@ -275,7 +277,31 @@ A rule limits that pick. A rule has a filter in the [filter language](#filter-la
 
 The page **Rules for random meals** makes a filter from tags, categories and tools: the recipe must have one of the tags, and one of the categories, and one of the tools. The page can also take a filter as text. The server refuses a filter that it cannot read, with the position of the problem.
 
-The code is in `internal/planner`.
+### Calendar feed
+
+A calendar app can show the meal plan. The page **Calendar feed** of the planner gives an address, and the calendar app reads that address again from time to time (most apps one time each hour or less). Each entry of the plan is an event.
+
+A calendar app cannot sign in, so the address has a secret token and needs no sign-in. Each person who has the address can read the plan, and nothing else.
+
+- **Who can do what.** All members of the household read the address. A member who can manage the household turns the feed on, makes a new address, and turns the feed off. A new address stops the old one.
+- **Where the token is.** The token is in the table `meal_plan_feeds` as it is, not as a hash, because the members must be able to read the address again. The request log of the server has `(token)` in place of the token. A reverse proxy in front of the server writes its own log, and that log can have the address.
+- **What the file has.** The entries from 90 days before today, and all later entries. The file is the same as long as the plan does not change, so the server answers 304 to an app that sends the `ETag` of the file that it has.
+- **`BASE_URL`.** The address, and the links to recipes in the events, start with `BASE_URL`. Set it to the address that the calendar app can reach.
+
+The options are part of the address. The page makes the address from a form, and the server does not keep the options.
+
+| Option                         | What it does                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| `types=dinner,lunch`           | Only these meals                                                                    |
+| `recipesOnly=true`             | Leaves out the entries that have only a title                                       |
+| `dinner=18:30`, `lunch=12:00`… | The time of a meal. Without a time, the meal is an event for the whole day          |
+| `tz=Europe/Berlin`             | The time zone of the times. UTC when absent                                         |
+| `length=45`                    | The length of an event with a time, in minutes. 60 when absent                      |
+| `summary=`, `description=`     | The texts of an event, with fields such as `${title}`. The API docs list the fields |
+
+An entry for a week is always an event for the 7 whole days. The names of the meals in the events are English.
+
+The code is in `internal/planner`. `ical.go` writes the calendar file without the database.
 
 ## Shopping lists
 
@@ -291,6 +317,7 @@ A household has shopping lists, and all its members read and change them. A hous
 | `DELETE …/{id}/checked-items`                      | Removes the checked items                                |
 | `PUT …/{id}/order`                                 | Puts items in a new order                                |
 | `PUT …/{id}/label-order`                           | Sets the order of the labels on this list                |
+| `GET /api/v1/shopping-lists/recipe-lines`          | The lines of recipes, for a person who chooses lines     |
 | `POST …/{id}/recipes`                              | Puts the lines of recipes on the list                    |
 | `DELETE …/{id}/recipes/{recipeId}`                 | Takes a recipe, or some batches of it, off the list      |
 
@@ -318,6 +345,15 @@ This happens when an item goes on the list, when an item changes, and when a che
 - A line that is another recipe gives the lines of that recipe, to a depth of 5.
 - A line for a food that the household has on hand is left out. With `ingredientIds`, only the named lines go on the list, and a named line goes on the list also when its food is on hand.
 - A line without a food and without a note uses its original text. A line that has nothing is left out.
+
+`GET /api/v1/shopping-lists/recipe-lines?recipeIds=` gives the lines of up to 50 recipes before they go on a list, each with `onHand`. A client shows them with a checkbox each, and sends the ids of the chosen lines as `ingredientIds`.
+
+The web app has one form for this, in two places:
+
+- **The planner** has the button **Add the week to a shopping list**. The form has each recipe of the shown week one time, with the batches of all its meals together. A meal that has only a title has no ingredients and does not go on the list.
+- **The page of a recipe** has the button **Add to a shopping list**. The batches start with the servings that the page shows.
+
+In the form, a person chooses a list or makes a new one, changes the batches, and takes recipes or lines out. The lines for foods on hand start without a check.
 
 Each item knows the recipes that it comes from: for each recipe, the quantity for one batch and the number of batches. The recipes of a list are the recipes of its items that are not checked. When a recipe goes off the list, each of those items loses what the recipe gave to it, and an item with nothing left goes off the list. Checked items stay as they are, because a person has them already. When a recipe is deleted, its items stay and lose only this record.
 

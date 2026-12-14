@@ -76,6 +76,38 @@ type ShoppingListOut struct {
 	UpdatedAt time.Time               `json:"updatedAt" doc:"Also changes when an item of the list changes"`
 }
 
+// ShoppingRecipeLineOut is a line of a recipe that can go on a list.
+type ShoppingRecipeLineOut struct {
+	ID       uuid.UUID            `json:"id" doc:"The id of the line, for ingredientIds"`
+	Quantity float64              `json:"quantity" doc:"For one batch. 0 for a line without an amount."`
+	Unit     *IngredientUnitOut   `json:"unit,omitempty"`
+	Food     *ShoppingItemFoodOut `json:"food,omitempty"`
+	Note     string               `json:"note"`
+	Recipe   *RecipeRefOut        `json:"recipe,omitempty" doc:"Another recipe used as this line. The line brings the lines of that recipe to the list."`
+	OnHand   bool                 `json:"onHand" doc:"True when your household has the food of this line"`
+}
+
+// ShoppingRecipeLinesOut is a recipe with the lines that can go on a list.
+type ShoppingRecipeLinesOut struct {
+	Recipe RecipeSummaryOut        `json:"recipe"`
+	Lines  []ShoppingRecipeLineOut `json:"lines" nullable:"false"`
+}
+
+// ShoppingRecipesLinesOut is the answer for the lines of recipes.
+type ShoppingRecipesLinesOut struct {
+	Items []ShoppingRecipeLinesOut `json:"items" nullable:"false"`
+}
+
+func shoppingUnitOut(u *shopping.Unit) *IngredientUnitOut {
+	if u == nil {
+		return nil
+	}
+	return &IngredientUnitOut{
+		ID: u.ID, Name: u.Name, PluralName: u.PluralName, Abbreviation: u.Abbreviation,
+		PluralAbbreviation: u.PluralAbbreviation, UseAbbreviation: u.UseAbbreviation, Fraction: u.Fraction,
+	}
+}
+
 // ShoppingListBody is what a person writes for a list.
 type ShoppingListBody struct {
 	Name string `json:"name" minLength:"1" maxLength:"256"`
@@ -107,12 +139,7 @@ func shoppingListOut(l shopping.List) ShoppingListOut {
 			LabelID: it.LabelID, OwnLabelID: it.OwnLabelID, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt,
 			Recipes: make([]ShoppingItemRecipeOut, 0, len(it.Parts)),
 		}
-		if u := it.Unit; u != nil {
-			item.Unit = &IngredientUnitOut{
-				ID: u.ID, Name: u.Name, PluralName: u.PluralName, Abbreviation: u.Abbreviation,
-				PluralAbbreviation: u.PluralAbbreviation, UseAbbreviation: u.UseAbbreviation, Fraction: u.Fraction,
-			}
-		}
+		item.Unit = shoppingUnitOut(it.Unit)
 		if f := it.Food; f != nil {
 			item.Food = &ShoppingItemFoodOut{ID: f.ID, Name: f.Name, PluralName: f.PluralName}
 		}
@@ -145,6 +172,12 @@ const shoppingRecipeDoc = `Puts the lines of recipes on the list, as items that 
 Without ingredientIds, all lines go on the list except the ones for a food that your household has on hand. With ingredientIds, only those lines go on the list. A line that is another recipe then brings the lines of that recipe.
 
 Each item knows which recipes it comes from, and how much each recipe gave. The recipes of a list, and the batches of each one, come from the items that are not checked.`
+
+const shoppingLinesDoc = `Gives the lines of recipes before they go on a list, so that a person can choose the lines. Send the ids of the chosen lines as ingredientIds when you put the recipe on a list.
+
+The answer has the recipes in the order of recipeIds. A recipe that is not in your group is not in the answer. A line that is another recipe is one line here. A line without a food, a note and an original text is not in the answer, because it cannot go on a list.
+
+onHand is true for a food that your household has. A recipe that goes on a list without ingredientIds leaves those lines out.`
 
 func (h *handlers) registerShoppingLists(a huma.API) {
 	tags := []string{"Shopping lists"}
@@ -195,6 +228,39 @@ func (h *handlers) registerShoppingLists(a huma.API) {
 		}
 		l, err := h.Shopping.Create(ctx, who, in.Body.Name)
 		return answer(ctx, "create shopping list", l, err)
+	})
+
+	huma.Register(a, huma.Operation{
+		OperationID: "list-shopping-recipe-lines", Method: http.MethodGet, Path: "/api/v1/shopping-lists/recipe-lines",
+		Summary: "The lines of recipes that can go on a shopping list", Description: shoppingLinesDoc,
+		Tags: tags, Security: signedIn, Errors: []int{http.StatusUnauthorized, http.StatusUnprocessableEntity},
+	}, func(ctx context.Context, in *struct {
+		RecipeIDs []uuid.UUID `query:"recipeIds,explode" minItems:"1" maxItems:"50" required:"true" doc:"Recipes of your group. Repeat the parameter for each recipe."`
+	}) (*struct{ Body ShoppingRecipesLinesOut }, error) {
+		who, err := actor(ctx)
+		if err != nil {
+			return nil, err
+		}
+		found, err := h.Shopping.Lines(ctx, who, in.RecipeIDs)
+		if err != nil {
+			return nil, h.fail(ctx, "list shopping recipe lines", err)
+		}
+		out := &struct{ Body ShoppingRecipesLinesOut }{Body: ShoppingRecipesLinesOut{Items: make([]ShoppingRecipeLinesOut, 0, len(found))}}
+		for _, r := range found {
+			item := ShoppingRecipeLinesOut{Recipe: recipeSummaryOut(r.Recipe), Lines: make([]ShoppingRecipeLineOut, 0, len(r.Lines))}
+			for _, l := range r.Lines {
+				line := ShoppingRecipeLineOut{ID: l.ID, Quantity: l.Quantity, Unit: shoppingUnitOut(l.Unit), Note: l.Note, OnHand: l.OnHand}
+				if f := l.Food; f != nil {
+					line.Food = &ShoppingItemFoodOut{ID: f.ID, Name: f.Name, PluralName: f.PluralName}
+				}
+				if ref := l.Recipe; ref != nil {
+					line.Recipe = &RecipeRefOut{ID: ref.ID, Name: ref.Name, Slug: ref.Slug}
+				}
+				item.Lines = append(item.Lines, line)
+			}
+			out.Body.Items = append(out.Body.Items, item)
+		}
+		return out, nil
 	})
 
 	huma.Register(a, huma.Operation{

@@ -123,3 +123,20 @@ WHERE food_id = @from_id AND group_id = @group_id;
 -- name: MergeUnitShoppingItems :exec
 UPDATE shopping_list_items SET unit_id = @into_id
 WHERE unit_id = @from_id AND group_id = @group_id;
+
+-- name: ListRecipeLinesForShopping :many
+-- The lines of recipes as a person reads them, before they go on a list.
+SELECT i.id, i.recipe_id, i.quantity, i.unit_id, i.food_id, i.note, i.original_text, i.referenced_recipe_id,
+       u.name AS unit_name, u.plural_name AS unit_plural_name, u.abbreviation AS unit_abbreviation,
+       u.plural_abbreviation AS unit_plural_abbreviation, u.use_abbreviation AS unit_use_abbreviation,
+       u.fraction AS unit_fraction,
+       f.name AS food_name, f.plural_name AS food_plural_name,
+       r.name AS referenced_recipe_name, r.slug AS referenced_recipe_slug,
+       (h.food_id IS NOT NULL)::boolean AS on_hand
+FROM recipe_ingredients i
+LEFT JOIN units u ON u.id = i.unit_id
+LEFT JOIN foods f ON f.id = i.food_id
+LEFT JOIN recipes r ON r.id = i.referenced_recipe_id
+LEFT JOIN household_foods h ON h.food_id = i.food_id AND h.household_id = @household_id
+WHERE i.group_id = @group_id AND i.recipe_id = ANY(@recipe_ids::uuid[])
+ORDER BY i.recipe_id, i.position;
