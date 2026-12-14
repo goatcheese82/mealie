@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/imports"
@@ -40,6 +41,8 @@ type Deps struct {
 	EmailEnabled  bool
 	Log           *slog.Logger
 	RecipeFiles   *recipezip.Service
+	// AI asks a language model. It is nil when the server has no model.
+	AI *ai.Client
 }
 
 // Config returns the Huma configuration for the Mealie API.

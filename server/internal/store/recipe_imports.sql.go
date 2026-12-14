@@ -17,18 +17,21 @@ UPDATE recipe_import_items i
 SET status = 'running', started_at = now()
 FROM recipe_import_batches b
 WHERE i.id = $1 AND b.id = i.batch_id AND i.status IN ('pending', 'running')
-RETURNING i.id, i.url, i.batch_id, b.group_id, b.household_id, b.user_id, b.import_tags, b.import_categories
+RETURNING i.id, i.url, i.kind, i.files, i.batch_id, b.group_id, b.household_id, b.user_id, b.import_tags, b.import_categories, b.use_ai
 `
 
 type ClaimImportItemRow struct {
 	ID               uuid.UUID
 	Url              string
+	Kind             string
+	Files            []string
 	BatchID          uuid.UUID
 	GroupID          uuid.UUID
 	HouseholdID      uuid.UUID
 	UserID           *uuid.UUID
 	ImportTags       bool
 	ImportCategories bool
+	UseAi            bool
 }
 
 // A worker takes an item. An item that another run left as "running" is taken again.
@@ -38,12 +41,15 @@ func (q *Queries) ClaimImportItem(ctx context.Context, id uuid.UUID) (ClaimImpor
 	err := row.Scan(
 		&i.ID,
 		&i.Url,
+		&i.Kind,
+		&i.Files,
 		&i.BatchID,
 		&i.GroupID,
 		&i.HouseholdID,
 		&i.UserID,
 		&i.ImportTags,
 		&i.ImportCategories,
+		&i.UseAi,
 	)
 	return i, err
 }
@@ -64,9 +70,9 @@ func (q *Queries) CountWaitingImportItems(ctx context.Context, householdID uuid.
 
 const createImportBatch = `-- name: CreateImportBatch :one
 
-INSERT INTO recipe_import_batches (group_id, household_id, user_id, import_tags, import_categories)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, group_id, household_id, user_id, import_tags, import_categories, created_at
+INSERT INTO recipe_import_batches (group_id, household_id, user_id, import_tags, import_categories, use_ai)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, group_id, household_id, user_id, import_tags, import_categories, created_at, use_ai
 `
 
 type CreateImportBatchParams struct {
@@ -75,6 +81,7 @@ type CreateImportBatchParams struct {
 	UserID           *uuid.UUID
 	ImportTags       bool
 	ImportCategories bool
+	UseAi            bool
 }
 
 // An item that still waits six hours after its batch was made will not be
@@ -87,6 +94,7 @@ func (q *Queries) CreateImportBatch(ctx context.Context, arg CreateImportBatchPa
 		arg.UserID,
 		arg.ImportTags,
 		arg.ImportCategories,
+		arg.UseAi,
 	)
 	var i RecipeImportBatch
 	err := row.Scan(
@@ -97,20 +105,46 @@ func (q *Queries) CreateImportBatch(ctx context.Context, arg CreateImportBatchPa
 		&i.ImportTags,
 		&i.ImportCategories,
 		&i.CreatedAt,
+		&i.UseAi,
 	)
 	return i, err
 }
 
+const createImportFileItem = `-- name: CreateImportFileItem :exec
+INSERT INTO recipe_import_items (id, batch_id, position, url, kind, files)
+VALUES ($1, $2, 0, '', $3, $4)
+`
+
+type CreateImportFileItemParams struct {
+	ID      uuid.UUID
+	BatchID uuid.UUID
+	Kind    string
+	Files   []string
+}
+
+// The only item of a batch of uploaded files. The caller makes the id,
+// because the files are in a folder with that name before the row exists.
+func (q *Queries) CreateImportFileItem(ctx context.Context, arg CreateImportFileItemParams) error {
+	_, err := q.db.Exec(ctx, createImportFileItem,
+		arg.ID,
+		arg.BatchID,
+		arg.Kind,
+		arg.Files,
+	)
+	return err
+}
+
 const createImportItems = `-- name: CreateImportItems :many
-INSERT INTO recipe_import_items (batch_id, position, url, status, error_code, finished_at)
-SELECT $1, i.position, i.url, i.status, i.error_code, CASE WHEN i.status = 'failed' THEN now() END
-FROM jsonb_to_recordset($2::jsonb) AS i(position int, url text, status text, error_code text)
+INSERT INTO recipe_import_items (batch_id, position, url, kind, status, error_code, finished_at)
+SELECT $1, i.position, i.url, $2, i.status, i.error_code, CASE WHEN i.status = 'failed' THEN now() END
+FROM jsonb_to_recordset($3::jsonb) AS i(position int, url text, status text, error_code text)
 ORDER BY i.position
 RETURNING id, status
 `
 
 type CreateImportItemsParams struct {
 	BatchID uuid.UUID
+	Kind    string
 	Rows    []byte
 }
 
@@ -120,7 +154,7 @@ type CreateImportItemsRow struct {
 }
 
 func (q *Queries) CreateImportItems(ctx context.Context, arg CreateImportItemsParams) ([]CreateImportItemsRow, error) {
-	rows, err := q.db.Query(ctx, createImportItems, arg.BatchID, arg.Rows)
+	rows, err := q.db.Query(ctx, createImportItems, arg.BatchID, arg.Kind, arg.Rows)
 	if err != nil {
 		return nil, err
 	}
@@ -194,7 +228,7 @@ func (q *Queries) FinishImportItem(ctx context.Context, arg FinishImportItemPara
 }
 
 const getImportBatch = `-- name: GetImportBatch :one
-SELECT id, group_id, household_id, user_id, import_tags, import_categories, created_at FROM recipe_import_batches WHERE id = $1 AND household_id = $2 AND group_id = $3
+SELECT id, group_id, household_id, user_id, import_tags, import_categories, created_at, use_ai FROM recipe_import_batches WHERE id = $1 AND household_id = $2 AND group_id = $3
 `
 
 type GetImportBatchParams struct {
@@ -214,12 +248,13 @@ func (q *Queries) GetImportBatch(ctx context.Context, arg GetImportBatchParams) 
 		&i.ImportTags,
 		&i.ImportCategories,
 		&i.CreatedAt,
+		&i.UseAi,
 	)
 	return i, err
 }
 
 const listImportBatches = `-- name: ListImportBatches :many
-SELECT b.id, b.created_at, b.import_tags, b.import_categories,
+SELECT b.id, b.created_at, b.import_tags, b.import_categories, b.use_ai,
        count(i.id)::int AS total,
        (count(i.id) FILTER (WHERE i.status = 'done'))::int AS done,
        (count(i.id) FILTER (WHERE i.status = 'failed'
@@ -243,6 +278,7 @@ type ListImportBatchesRow struct {
 	CreatedAt        time.Time
 	ImportTags       bool
 	ImportCategories bool
+	UseAi            bool
 	Total            int32
 	Done             int32
 	Failed           int32
@@ -262,6 +298,7 @@ func (q *Queries) ListImportBatches(ctx context.Context, arg ListImportBatchesPa
 			&i.CreatedAt,
 			&i.ImportTags,
 			&i.ImportCategories,
+			&i.UseAi,
 			&i.Total,
 			&i.Done,
 			&i.Failed,
@@ -276,8 +313,42 @@ func (q *Queries) ListImportBatches(ctx context.Context, arg ListImportBatchesPa
 	return items, nil
 }
 
+const listImportFileItems = `-- name: ListImportFileItems :many
+SELECT i.id
+FROM recipe_import_items i
+JOIN recipe_import_batches b ON b.id = i.batch_id
+WHERE b.id = $1 AND b.household_id = $2 AND b.group_id = $3 AND i.kind IN ('images', 'document')
+`
+
+type ListImportFileItemsParams struct {
+	ID          uuid.UUID
+	HouseholdID uuid.UUID
+	GroupID     uuid.UUID
+}
+
+// The items of a batch that have files in the data folder.
+func (q *Queries) ListImportFileItems(ctx context.Context, arg ListImportFileItemsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listImportFileItems, arg.ID, arg.HouseholdID, arg.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listImportItems = `-- name: ListImportItems :many
-SELECT i.id, i.url,
+SELECT i.id, i.url, i.kind, i.files,
        (CASE WHEN i.status IN ('pending', 'running') AND b.created_at < now() - interval '6 hours'
              THEN 'failed' ELSE i.status END)::text AS status,
        (CASE WHEN i.status IN ('pending', 'running') AND b.created_at < now() - interval '6 hours'
@@ -293,6 +364,8 @@ ORDER BY i.position
 type ListImportItemsRow struct {
 	ID          uuid.UUID
 	Url         string
+	Kind        string
+	Files       []string
 	Status      string
 	ErrorCode   string
 	ErrorStatus int32
@@ -314,6 +387,8 @@ func (q *Queries) ListImportItems(ctx context.Context, batchID uuid.UUID) ([]Lis
 		if err := rows.Scan(
 			&i.ID,
 			&i.Url,
+			&i.Kind,
+			&i.Files,
 			&i.Status,
 			&i.ErrorCode,
 			&i.ErrorStatus,
@@ -325,6 +400,35 @@ func (q *Queries) ListImportItems(ctx context.Context, batchID uuid.UUID) ([]Lis
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWaitingImportFileItems = `-- name: ListWaitingImportFileItems :many
+SELECT i.id
+FROM recipe_import_items i
+JOIN recipe_import_batches b ON b.id = i.batch_id
+WHERE i.kind IN ('images', 'document') AND i.status IN ('pending', 'running')
+  AND b.created_at >= now() - interval '6 hours'
+`
+
+// The items with files that a worker can still take.
+func (q *Queries) ListWaitingImportFileItems(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listWaitingImportFileItems)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

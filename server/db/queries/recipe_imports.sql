@@ -3,22 +3,43 @@
 -- queries below show such an item as failed with the code "interrupted".
 
 -- name: CreateImportBatch :one
-INSERT INTO recipe_import_batches (group_id, household_id, user_id, import_tags, import_categories)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO recipe_import_batches (group_id, household_id, user_id, import_tags, import_categories, use_ai)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: CreateImportItems :many
-INSERT INTO recipe_import_items (batch_id, position, url, status, error_code, finished_at)
-SELECT @batch_id, i.position, i.url, i.status, i.error_code, CASE WHEN i.status = 'failed' THEN now() END
+INSERT INTO recipe_import_items (batch_id, position, url, kind, status, error_code, finished_at)
+SELECT @batch_id, i.position, i.url, @kind, i.status, i.error_code, CASE WHEN i.status = 'failed' THEN now() END
 FROM jsonb_to_recordset(@rows::jsonb) AS i(position int, url text, status text, error_code text)
 ORDER BY i.position
 RETURNING id, status;
+
+-- name: CreateImportFileItem :exec
+-- The only item of a batch of uploaded files. The caller makes the id,
+-- because the files are in a folder with that name before the row exists.
+INSERT INTO recipe_import_items (id, batch_id, position, url, kind, files)
+VALUES ($1, $2, 0, '', $3, $4);
+
+-- name: ListImportFileItems :many
+-- The items of a batch that have files in the data folder.
+SELECT i.id
+FROM recipe_import_items i
+JOIN recipe_import_batches b ON b.id = i.batch_id
+WHERE b.id = $1 AND b.household_id = $2 AND b.group_id = $3 AND i.kind IN ('images', 'document');
+
+-- name: ListWaitingImportFileItems :many
+-- The items with files that a worker can still take.
+SELECT i.id
+FROM recipe_import_items i
+JOIN recipe_import_batches b ON b.id = i.batch_id
+WHERE i.kind IN ('images', 'document') AND i.status IN ('pending', 'running')
+  AND b.created_at >= now() - interval '6 hours';
 
 -- name: GetImportBatch :one
 SELECT * FROM recipe_import_batches WHERE id = $1 AND household_id = $2 AND group_id = $3;
 
 -- name: ListImportItems :many
-SELECT i.id, i.url,
+SELECT i.id, i.url, i.kind, i.files,
        (CASE WHEN i.status IN ('pending', 'running') AND b.created_at < now() - interval '6 hours'
              THEN 'failed' ELSE i.status END)::text AS status,
        (CASE WHEN i.status IN ('pending', 'running') AND b.created_at < now() - interval '6 hours'
@@ -31,7 +52,7 @@ WHERE i.batch_id = $1
 ORDER BY i.position;
 
 -- name: ListImportBatches :many
-SELECT b.id, b.created_at, b.import_tags, b.import_categories,
+SELECT b.id, b.created_at, b.import_tags, b.import_categories, b.use_ai,
        count(i.id)::int AS total,
        (count(i.id) FILTER (WHERE i.status = 'done'))::int AS done,
        (count(i.id) FILTER (WHERE i.status = 'failed'
@@ -61,7 +82,7 @@ UPDATE recipe_import_items i
 SET status = 'running', started_at = now()
 FROM recipe_import_batches b
 WHERE i.id = $1 AND b.id = i.batch_id AND i.status IN ('pending', 'running')
-RETURNING i.id, i.url, i.batch_id, b.group_id, b.household_id, b.user_id, b.import_tags, b.import_categories;
+RETURNING i.id, i.url, i.kind, i.files, i.batch_id, b.group_id, b.household_id, b.user_id, b.import_tags, b.import_categories, b.use_ai;
 
 -- name: FinishImportItem :exec
 UPDATE recipe_import_items

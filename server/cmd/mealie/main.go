@@ -15,11 +15,14 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/goatcheese82/mealie/server/internal/ai"
+	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/database"
+	"github.com/goatcheese82/mealie/server/internal/doctext"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/mail"
@@ -31,6 +34,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/server"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/version"
+	"github.com/goatcheese82/mealie/server/internal/video"
 	"github.com/goatcheese82/mealie/server/internal/web"
 )
 
@@ -92,8 +96,21 @@ func run() error {
 	}
 	catalogSvc, recipeSvc := catalog.NewService(pool), recipes.NewService(pool, files, log)
 	scrapeSvc := scrape.NewService(fetcher, recipeSvc, catalogSvc, log)
-	// The workers import web addresses in the background.
-	importSvc, err := imports.New(pool, scrapeSvc, log)
+	text, image, audio := cfg.AI()
+	models, err := ai.New(ai.Config{
+		Text: ai.Provider(text), Image: ai.Provider(image), Audio: ai.Provider(audio),
+		Timeout: time.Duration(cfg.AITimeoutSeconds) * time.Second, Log: log,
+	})
+	if err != nil {
+		return fmt.Errorf("AI_BASE_URL, AI_IMAGE_BASE_URL and AI_AUDIO_BASE_URL: %w", err)
+	}
+	aiSvc := aiimport.New(models, scrapeSvc, doctext.New(), files, video.New(cfg.YTDLPCookiesFile), log)
+	if can := aiSvc.Abilities(); can.Pages {
+		log.Info("AI imports are on", "model", cfg.AIModel, "photos", can.Photos, "documents", strings.Join(can.Documents, ","),
+			"videos", can.Videos, "speech", can.Speech)
+	}
+	// The workers import web addresses and uploaded files in the background.
+	importSvc, err := imports.New(pool, scrapeSvc, aiSvc, cfg.DataDir, log)
 	if err != nil {
 		return err
 	}
@@ -109,6 +126,7 @@ func run() error {
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
 		Ingredients: ingredientSvc,
 		RecipeFiles: recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
+		AI:          models,
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),

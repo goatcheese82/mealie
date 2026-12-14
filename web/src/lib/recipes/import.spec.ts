@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	MAX_TEXT_BYTES,
+	NO_AI,
+	availableModes,
 	bulkLines,
+	documentAccept,
+	itemSource,
 	parseBatchEvent,
 	parseImportChoices,
 	retryText,
@@ -14,17 +18,18 @@ import {
 
 describe('parseImportChoices', () => {
 	it('is off for nothing and for text that is not from this page', () => {
-		const off = { importTags: false, importCategories: false };
+		const off = { importTags: false, importCategories: false, useAI: false };
 		for (const text of [null, '', '{nope', '[true]', '"x"', '{"importTags":"yes"}', 'null']) {
 			expect(parseImportChoices(text)).toEqual(off);
 		}
 	});
 	it('reads what the page wrote', () => {
-		const choices = { importTags: true, importCategories: false };
+		const choices = { importTags: true, importCategories: false, useAI: true };
 		expect(parseImportChoices(JSON.stringify(choices))).toEqual(choices);
 		expect(parseImportChoices('{"importTags":true,"importCategories":true,"x":1}')).toEqual({
 			importTags: true,
-			importCategories: true
+			importCategories: true,
+			useAI: false
 		});
 	});
 });
@@ -55,9 +60,54 @@ describe('tooBig', () => {
 	});
 });
 
-function item(url: string, status: ImportItem['status'], error?: ImportItem['error']): ImportItem {
-	return { id: url, url, status, error, warnings: [] };
+function item(
+	url: string,
+	status: ImportItem['status'],
+	error?: ImportItem['error'],
+	kind: ImportItem['kind'] = 'url'
+): ImportItem {
+	return { id: url, kind, url, files: [], status, error, warnings: [] };
 }
+
+describe('availableModes', () => {
+	it('has no AI mode on a server without a model', () => {
+		expect(availableModes(NO_AI)).toEqual(['url', 'bulk', 'text', 'file']);
+	});
+	it('has the modes that the server can do', () => {
+		expect(availableModes({ ...NO_AI, photos: true })).toEqual([
+			'url',
+			'bulk',
+			'text',
+			'file',
+			'photo'
+		]);
+		expect(
+			availableModes({ ...NO_AI, photos: true, documents: ['pdf', 'txt'], videos: true })
+		).toEqual(['url', 'bulk', 'text', 'file', 'photo', 'document', 'video']);
+	});
+});
+
+describe('documentAccept', () => {
+	it('makes a list of file endings', () => {
+		expect(documentAccept({ documents: ['pdf', 'docx', 'txt'] })).toBe('.pdf,.docx,.txt');
+		expect(documentAccept({ documents: [] })).toBe('');
+	});
+});
+
+describe('itemSource', () => {
+	it('is the address for a page and a video', () => {
+		expect(itemSource({ kind: 'url', url: 'https://a.example/1', files: [] })).toBe(
+			'https://a.example/1'
+		);
+		expect(itemSource({ kind: 'video', url: 'https://v.example/1', files: [] })).toBe(
+			'https://v.example/1'
+		);
+	});
+	it('is the file names for photos and a document', () => {
+		expect(itemSource({ kind: 'images', url: '', files: ['a.jpg', 'b.jpg'] })).toBe('a.jpg, b.jpg');
+		expect(itemSource({ kind: 'document', url: '', files: ['soup.pdf'] })).toBe('soup.pdf');
+	});
+});
 
 describe('bulkLines', () => {
 	it('gives the lines that have text', () => {
@@ -84,7 +134,8 @@ describe('retryText', () => {
 			item('https://b.example/2', 'failed', 'fetch_failed'),
 			item('soup', 'failed', 'bad_url'),
 			item('https://c.example/3', 'pending'),
-			item('https://d.example/4', 'failed', 'no_recipe')
+			item('https://d.example/4', 'failed', 'no_recipe'),
+			item('https://v.example/5', 'failed', 'video_failed', 'video')
 		];
 		expect(retryText({ items })).toBe('https://b.example/2\nhttps://d.example/4');
 		expect(retryText({ items: [] })).toBe('');
@@ -102,6 +153,7 @@ describe('parseBatchEvent', () => {
 			finished: true,
 			importTags: false,
 			importCategories: false,
+			useAI: false,
 			items: [item('https://a.example/1', 'done')]
 		};
 		expect(parseBatchEvent(JSON.stringify(batch))).toEqual(batch);

@@ -12,7 +12,9 @@ import (
 
 type importItem struct {
 	ID         string
+	Kind       string
 	URL        string
+	Files      []string
 	Status     string
 	Recipe     *struct{ ID, Name, Slug string }
 	Warnings   []string
@@ -25,6 +27,7 @@ type importBatch struct {
 	Total, Done, Failed          int
 	Finished                     bool
 	ImportTags, ImportCategories bool
+	UseAI                        bool
 	Items                        []importItem
 }
 

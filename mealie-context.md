@@ -40,6 +40,15 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | `SMTP_SECURITY` | No | `starttls`, `tls` (port 465) or `none` |
 | `HTTP_ALLOW_HOSTS` | No | Empty. Host names, addresses or ranges on the LAN that a recipe import can read, with commas: `recipes.lan,10.0.2.50` |
 | `HTTP_DENY_HOSTS` | No | Empty. Hosts that a recipe import must never read. Wins over the allow list |
+| `AI_MODEL` | No | Empty turns the AI imports off. The model that makes a recipe from text, for example the name of a chat model of your provider |
+| `AI_BASE_URL` | No | `https://api.openai.com/v1`. An API that works as the OpenAI chat completions API does. A server on the LAN works too, for example `http://10.0.2.50:11434/v1` |
+| `AI_API_KEY` | No | Secret: Dockhand env editor only |
+| `AI_IMAGE_MODEL` | No | Empty turns the import of photos off. A model that reads pictures |
+| `AI_AUDIO_MODEL` | No | Empty. A model that writes down speech, for videos without subtitles |
+| `AI_IMAGE_BASE_URL`, `AI_IMAGE_API_KEY` | No | Empty. Only when the image model is at another provider than the text model. The key is a secret |
+| `AI_AUDIO_BASE_URL`, `AI_AUDIO_API_KEY` | No | Empty. Only when the audio model is at another provider. The key is a secret |
+| `AI_TIMEOUT_SECONDS` | No | `300`. The longest time for one request to a model |
+| `YTDLP_COOKIES_FILE` | No | Empty. A cookie file under `/mnt/data` for video sites that want a sign-in |
 
 The compose file uses `${VAR:?...}` for the required ones, so the stack refuses to start without them.
 

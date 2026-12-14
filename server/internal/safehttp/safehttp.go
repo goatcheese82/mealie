@@ -195,6 +195,42 @@ func (c *Client) dial(ctx context.Context, network, address string) (net.Conn, e
 	if err != nil {
 		return nil, err
 	}
+	ips, err := c.lookup(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	dialer := &net.Dialer{Timeout: 10 * time.Second}
+	var last error
+	for _, ip := range ips {
+		conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port))
+		if err == nil {
+			return conn, nil
+		}
+		last = err
+	}
+	return nil, last
+}
+
+// Check reports whether the client may open the address. It resolves the
+// host name and examines its addresses, and it connects to nothing. Use it
+// before another program opens the address. That program resolves the name
+// again, so Check is weaker than Get: it does not see a name that changes
+// its answer, and it does not see redirects.
+func (c *Client) Check(ctx context.Context, rawURL string) error {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrBadURL, err)
+	}
+	if err := checkURL(u); err != nil {
+		return err
+	}
+	_, err = c.lookup(ctx, u.Hostname())
+	return err
+}
+
+// lookup resolves the host and gives its addresses when the client may
+// connect to all of them.
+func (c *Client) lookup(ctx context.Context, host string) ([]netip.Addr, error) {
 	// A denied name is refused before anything asks the network about it.
 	if c.deny.hosts[strings.ToLower(host)] {
 		c.log.Warn("blocked an outgoing request", "host", host, "reason", "the host is on the deny list")
@@ -217,16 +253,7 @@ func (c *Client) dial(ctx context.Context, network, address string) (net.Conn, e
 			return nil, err
 		}
 	}
-	dialer := &net.Dialer{Timeout: 10 * time.Second}
-	var last error
-	for _, ip := range ips {
-		conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port))
-		if err == nil {
-			return conn, nil
-		}
-		last = err
-	}
-	return nil, last
+	return ips, nil
 }
 
 func checkURL(u *url.URL) error {

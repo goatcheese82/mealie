@@ -136,6 +136,9 @@ func imageExt(head []byte) string {
 	return ""
 }
 
+// IsImage reports whether the data starts as an image that the server reads.
+func IsImage(data []byte) bool { return imageExt(data[:min(len(data), 16)]) != "" }
+
 // SaveImage reads an uploaded image and stores it as WebP in every size,
 // in place of the image the recipe had. The old image stays when the
 // upload cannot be read.

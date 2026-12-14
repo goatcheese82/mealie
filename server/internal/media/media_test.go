@@ -254,3 +254,37 @@ func TestContentType(t *testing.T) {
 		t.Fatal("ShowsInline")
 	}
 }
+
+func TestJPEG(t *testing.T) {
+	s := newStore(t)
+	ctx := context.Background()
+	// A large photo from a turned camera, with EXIF data.
+	out, err := s.JPEG(ctx, withOrientation(jpegBytes(t, 3000, 1500), 6), 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(out))
+	if err != nil || format != "jpeg" || cfg.Width != 1024 || cfg.Height != 2048 {
+		t.Fatalf("%s %dx%d, %v", format, cfg.Width, cfg.Height, err)
+	}
+	if bytes.Contains(out, []byte("Exif")) {
+		t.Fatal("the picture for the model has EXIF data")
+	}
+	// A small picture is not made larger.
+	out, err = s.JPEG(ctx, jpegBytes(t, 300, 200), 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg, _, err := image.DecodeConfig(bytes.NewReader(out)); err != nil || cfg.Width != 300 || cfg.Height != 200 {
+		t.Fatalf("%dx%d, %v", cfg.Width, cfg.Height, err)
+	}
+	for name, data := range map[string][]byte{"empty": {}, "text": []byte("not an image"), "pdf": []byte("%PDF-1.7\n")} {
+		if _, err := s.JPEG(ctx, data, 2048); !errors.Is(err, ErrNotImage) {
+			t.Errorf("%s: %v, want ErrNotImage", name, err)
+		}
+	}
+	none := &Store{root: t.TempDir(), slots: make(chan struct{}, 1)}
+	if _, err := none.JPEG(ctx, jpegBytes(t, 10, 10), 2048); !errors.Is(err, ErrNoImageTools) {
+		t.Fatalf("without tools: %v", err)
+	}
+}

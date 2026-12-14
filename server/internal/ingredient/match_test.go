@@ -185,3 +185,38 @@ func TestResolveLongLines(t *testing.T) {
 		t.Errorf("180 long lines took %v", took)
 	}
 }
+
+// ResolveParts takes the parts of a line from another reader, such as a
+// language model, and finds the unit and the food of the group.
+func TestResolveParts(t *testing.T) {
+	x := NewIndex(
+		[]UnitEntry{{Unit: recipes.Unit{Name: "gram", Abbreviation: "g"}, Aliases: []string{"grammes"}}},
+		[]FoodEntry{{Food: recipes.Food{Name: "flour"}, Aliases: []string{"farine"}}, {Food: recipes.Food{Name: "garlic"}}},
+	)
+	q := 250.0
+	got := x.ResolveParts("250 grammes de farine", Parsed{Quantity: &q, Unit: "grammes", Food: "farine", Note: "tamisée"})
+	if got.Input != "250 grammes de farine" || got.Quantity == nil || *got.Quantity != 250 || got.Unit == nil || got.Unit.Name != "gram" ||
+		got.UnitText != "grammes" || got.UnitName != "gram" || got.Food == nil || got.Food.Name != "flour" || got.FoodText != "farine" || got.Note != "tamisée" {
+		t.Errorf("a unit and a food by their aliases: %+v", got)
+	}
+	// A common English unit that the group does not have: a name to make it with.
+	got = x.ResolveParts("2 tbsp oil", Parsed{Unit: "tbsp", Food: "oil"})
+	if got.Unit != nil || got.UnitName != "tablespoon" || got.UnitText != "tbsp" || got.UnitPlural != "tablespoons" || got.Food != nil || got.FoodText != "oil" {
+		t.Errorf("a common unit: %+v", got)
+	}
+	// A unit that nothing knows stays as the reader gave it.
+	got = x.ResolveParts("1 Becher Sahne", Parsed{Unit: "Becher", Food: "Sahne"})
+	if got.Unit != nil || got.UnitName != "Becher" || got.UnitText != "Becher" {
+		t.Errorf("an unknown unit: %+v", got)
+	}
+	// The reader put the unit in the food.
+	got = x.ResolveParts("2 garlic cloves", Parsed{Food: "garlic cloves"})
+	if got.Food == nil || got.Food.Name != "garlic" || got.UnitName != "clove" {
+		t.Errorf("a unit after the food: %+v", got)
+	}
+	// Nothing but a note.
+	got = x.ResolveParts("sel", Parsed{Note: "sel"})
+	if got.Unit != nil || got.Food != nil || got.Note != "sel" || got.UnitText != "" {
+		t.Errorf("a note only: %+v", got)
+	}
+}

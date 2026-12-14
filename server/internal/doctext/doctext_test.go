@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"image/jpeg"
 	"os"
 	"strings"
 	"testing"
@@ -279,4 +280,37 @@ func FuzzHTML(f *testing.F) {
 		out, _ := htmlText(data)
 		_ = tidy(out)
 	})
+}
+
+func TestPDFPages(t *testing.T) {
+	r := New()
+	if !r.CanDrawPDF() {
+		if _, err := r.PDFPages(context.Background(), file(t, "scan.pdf"), 3); !errors.Is(err, ErrNoPageTool) {
+			t.Fatalf("without pdftoppm: %v", err)
+		}
+		if os.Getenv("MEALIE_REQUIRE_PDFTOTEXT") != "" {
+			t.Fatal("pdftoppm is not installed")
+		}
+		t.Skip("pdftoppm is not installed")
+	}
+	// The file has two pages. Each picture is a JPEG with a long side of 2000 pixels.
+	pages, err := r.PDFPages(context.Background(), file(t, "pancakes.pdf"), 5)
+	if err != nil || len(pages) != 2 {
+		t.Fatalf("%d pages, %v", len(pages), err)
+	}
+	for i, p := range pages {
+		cfg, err := jpeg.DecodeConfig(bytes.NewReader(p))
+		if err != nil || max(cfg.Width, cfg.Height) != 2000 {
+			t.Errorf("page %d: %dx%d, %v", i+1, cfg.Width, cfg.Height, err)
+		}
+	}
+	if pages, err := r.PDFPages(context.Background(), file(t, "pancakes.pdf"), 1); err != nil || len(pages) != 1 {
+		t.Fatalf("first page only: %d pages, %v", len(pages), err)
+	}
+	if _, err := r.PDFPages(context.Background(), []byte("this is not a PDF file at all"), 1); !errors.Is(err, ErrUnreadable) {
+		t.Errorf("not a PDF: %v", err)
+	}
+	if _, err := r.PDFPages(context.Background(), []byte("%PDF-1.7 and then nothing of use"), 1); !errors.Is(err, ErrUnreadable) {
+		t.Errorf("a broken PDF: %v", err)
+	}
 }

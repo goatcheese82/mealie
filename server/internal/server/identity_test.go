@@ -18,10 +18,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/goatcheese82/mealie/server/internal/ai"
+	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/database"
+	"github.com/goatcheese82/mealie/server/internal/doctext"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/mail"
@@ -32,6 +35,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/testdb"
+	"github.com/goatcheese82/mealie/server/internal/video"
 )
 
 // outbox is a mail.Sender that keeps messages in memory.
@@ -148,6 +152,13 @@ type env struct {
 
 func newEnv(t *testing.T, allowSignup bool) *env {
 	t.Helper()
+	return newEnvWith(t, allowSignup, nil, nil)
+}
+
+// newEnvWith is newEnv for a server with a language model and a video
+// reader. Both can be nil.
+func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video.Reader) *env {
+	t.Helper()
 	pool := testdb.New(t)
 	// Server errors show in the test output; everything else is dropped.
 	log := slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelError}))
@@ -165,9 +176,11 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	catalogSvc, recipeSvc := catalog.NewService(pool), recipes.NewService(pool, media.New(dataDir), log)
+	files := media.New(dataDir)
+	catalogSvc, recipeSvc := catalog.NewService(pool), recipes.NewService(pool, files, log)
 	scrapeSvc := scrape.NewService(fetcher, recipeSvc, catalogSvc, log)
-	importSvc, err := imports.New(pool, scrapeSvc, log)
+	aiSvc := aiimport.New(models, scrapeSvc, doctext.New(), files, videos, log)
+	importSvc, err := imports.New(pool, scrapeSvc, aiSvc, dataDir, log)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,6 +199,7 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 		EmailEnabled: true, Log: log,
 		Ingredients: ingredientSvc,
 		RecipeFiles: recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
+		AI:          models,
 	}, ui))
 	t.Cleanup(srv.Close)
 	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir}

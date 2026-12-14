@@ -483,7 +483,9 @@ export interface paths {
          * Read ingredient lines
          * @description Reads ingredient lines such as "2 cups flour, sifted" into a quantity, a unit, a food and a note. It saves nothing.
          *
-         *     The reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.
+         *     With reader "ai", a language model reads the lines. It knows more languages and more ways to write a line than the rules, and it takes some seconds. It needs a model on the server: see aiPages in GET /api/v1/recipes/import/options. The server then finds the unit and the food of your group in the same way for both readers. The lines go to the provider of the model.
+         *
+         *     With reader "rules", which is the default, the reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.
          *
          *     When your group does not have the unit or the food, unit or food is absent, and unitText or foodText has the text. Words that say how the food is, such as "large" or "chopped", go to the note when the rest is a food of your group.
          */
@@ -656,6 +658,8 @@ export interface paths {
          *
          *     Send one address in each line. A line can have other text around the address. An address that is in the list two times is imported one time. A line without a web address becomes an item that failed. A batch can have 200 addresses.
          *
+         *     With useAI, a language model reads each page that has no recipe data. A page with recipe data is imported without the model. With source "videos", each address is a video: the server reads its subtitles, or has its speech written down, and a language model makes the recipe. Both need a model on the server: see GET /api/v1/recipes/import/options. Without it the answer is 409.
+         *
          *     To follow the work, read the batch again, or open its events.
          */
         post: operations["create-recipe-import-batch"];
@@ -755,6 +759,53 @@ export interface paths {
          *     The recipe is saved also when its picture does not load, or when the page has a title but no recipe data. warnings tells you about that.
          */
         post: operations["import-recipe-html"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/import/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * See which imports need a language model and work on this server
+         * @description The administrator of the server sets the models. See the README of the server.
+         */
+        get: operations["get-recipe-import-options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/import/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a recipe from photos or from a document
+         * @description Starts the import of the photos of one recipe, or of one document, and returns at once with a batch of one item. A language model makes the recipe after that. Follow the batch as for a list of web addresses.
+         *
+         *     Send a multipart form with the files in the field "files".
+         *
+         *     - Photos: 1 to 10 images (JPEG, PNG, WebP, GIF, TIFF, HEIC or AVIF), 20 MB each. They are the pages of one recipe, in their order. The model gets a smaller copy of each photo without the data of the camera.
+         *     - Document: one file of at most 50 MB. GET /api/v1/recipes/import/options lists the kinds. For a PDF without text, such as a scan, the model reads pictures of the first 5 pages.
+         *
+         *     The server deletes the files when the import ends. The answer is 409 when the server has no model for the files.
+         */
+        post: operations["create-recipe-import-from-files"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1247,8 +1298,16 @@ export interface components {
             importCategories?: boolean;
             /** @description Add the keywords of the page as tags */
             importTags?: boolean;
+            /**
+             * @description What the addresses are
+             * @default pages
+             * @enum {string}
+             */
+            source: "pages" | "videos";
             /** @description The web addresses, one in each line. Empty lines are ignored. */
             urls: string[] | null;
+            /** @description Let a language model read the pages that have no recipe data */
+            useAI?: boolean;
         };
         CreateInviteInputBody: {
             /**
@@ -1505,6 +1564,12 @@ export interface components {
             readonly $schema?: string;
             /** @description The ingredient lines, one ingredient in each */
             lines: string[] | null;
+            /**
+             * @description What reads the lines
+             * @default rules
+             * @enum {string}
+             */
+            reader: "rules" | "ai";
         };
         InviteOut: {
             /** Format: date-time */
@@ -1857,15 +1922,15 @@ export interface components {
             createdAt: string;
             /**
              * Format: int64
-             * @description The number of addresses that became a recipe
+             * @description The number of items that became a recipe
              */
             done: number;
             /**
              * Format: int64
-             * @description The number of addresses that failed
+             * @description The number of items that failed
              */
             failed: number;
-            /** @description True when no address waits */
+            /** @description True when no item waits */
             finished: boolean;
             id: string;
             importCategories: boolean;
@@ -1874,33 +1939,37 @@ export interface components {
             items: components["schemas"]["RecipeImportItemOut"][];
             /**
              * Format: int64
-             * @description The number of addresses
+             * @description The number of items
              */
             total: number;
+            /** @description True when a language model reads the sources that have no recipe data */
+            useAI: boolean;
         };
         RecipeImportBatchSummaryOut: {
             /** Format: date-time */
             createdAt: string;
             /**
              * Format: int64
-             * @description The number of addresses that became a recipe
+             * @description The number of items that became a recipe
              */
             done: number;
             /**
              * Format: int64
-             * @description The number of addresses that failed
+             * @description The number of items that failed
              */
             failed: number;
-            /** @description True when no address waits */
+            /** @description True when no item waits */
             finished: boolean;
             id: string;
             importCategories: boolean;
             importTags: boolean;
             /**
              * Format: int64
-             * @description The number of addresses
+             * @description The number of items
              */
             total: number;
+            /** @description True when a language model reads the sources that have no recipe data */
+            useAI: boolean;
         };
         RecipeImportBatchesOut: {
             /**
@@ -1914,16 +1983,23 @@ export interface components {
         };
         RecipeImportItemOut: {
             /**
-             * @description Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the page has no recipe and no title. too_large: the page is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe of the page. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server.
+             * @description Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the source has no recipe. too_large: the page or the file is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server. ai_off: the server has no model for this import. ai_failed: the provider of the model did not answer, or answered with httpStatus. ai_rate_limited: the provider refused the request because of a limit. ai_bad_answer: the model refused, or its answer was not usable. bad_file: the server cannot read the file. tool_missing: a program that the import needs is not installed on the server. video_failed: the server could not get the video. video_too_long: the video is longer than 2 hours or is a live stream. video_no_text: the video has no subtitles and no speech that the server can write down.
              * @enum {string}
              */
-            error?: "bad_url" | "blocked" | "no_recipe" | "too_large" | "fetch_failed" | "invalid_recipe" | "user_gone" | "interrupted" | "internal";
+            error?: "bad_url" | "blocked" | "no_recipe" | "too_large" | "fetch_failed" | "invalid_recipe" | "user_gone" | "interrupted" | "internal" | "ai_off" | "ai_failed" | "ai_rate_limited" | "ai_bad_answer" | "bad_file" | "tool_missing" | "video_failed" | "video_too_long" | "video_no_text";
+            /** @description The names of the uploaded files, for images and document */
+            files: string[];
             /**
              * Format: int64
-             * @description The status of the site's answer, for fetch_failed when the site answered
+             * @description The status of the answer of the site (fetch_failed) or of the provider (ai_failed), when there was an answer
              */
             httpStatus?: number;
             id: string;
+            /**
+             * @description url: a web page. video: a video on the web. images: the photos of one recipe. document: one document.
+             * @enum {string}
+             */
+            kind: "url" | "video" | "images" | "document";
             /** @description The recipe that the import made. Absent when the item is not done, and when the recipe was deleted. */
             recipe?: components["schemas"]["RecipeRefOut"];
             /**
@@ -1931,10 +2007,33 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "running" | "done" | "failed";
-            /** @description The web address. For a line without a web address, the line as you sent it. */
+            /** @description The web address. For a line without a web address, the line as you sent it. Empty for images and document. */
             url: string;
-            /** @description What did not work for an item that is done. See the import of one address. */
-            warnings: ("no_recipe_data" | "image_failed")[];
+            /** @description What to know about an item that is done. made_by_ai: a language model wrote the recipe from the source, so examine it. For the others, see the import of one address. */
+            warnings: ("no_recipe_data" | "image_failed" | "made_by_ai")[];
+        };
+        RecipeImportOptionsOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeImportOptionsOut.json
+             */
+            readonly $schema?: string;
+            /** @description True when a model can read web pages that have no recipe data (useAI), and can read ingredient lines */
+            aiPages: boolean;
+            /** @description The file name extensions of the documents that the server can make a recipe from, without the dot. Empty when it cannot. */
+            documents: string[];
+            /**
+             * Format: int64
+             * @description The largest number of photos of one recipe
+             */
+            maxPhotos: number;
+            /** @description True when the server can make a recipe from photos */
+            photos: boolean;
+            /** @description True when the server can write down the speech of a video. If not, a video needs subtitles or a recipe in its description. */
+            videoSpeech: boolean;
+            /** @description True when the server can make a recipe from a video on the web */
+            videos: boolean;
         };
         RecipeImportOut: {
             /**
@@ -4305,6 +4404,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ErrorModel"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
@@ -4316,6 +4424,24 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5470,6 +5596,115 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-recipe-import-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportOptionsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-recipe-import-from-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportBatchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

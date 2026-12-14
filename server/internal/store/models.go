@@ -172,6 +172,7 @@ type RecipeImportBatch struct {
 	ImportTags       bool
 	ImportCategories bool
 	CreatedAt        time.Time
+	UseAi            bool
 }
 
 type RecipeImportItem struct {
@@ -186,6 +187,8 @@ type RecipeImportItem struct {
 	ErrorStatus int32
 	StartedAt   *time.Time
 	FinishedAt  *time.Time
+	Kind        string
+	Files       []string
 }
 
 type RecipeIngredient struct {

@@ -158,7 +158,22 @@ const minFuzzy = 0.85
 
 // Resolve reads a line and finds its unit and its food in the group.
 func (x *Index) Resolve(input string) Line {
-	p := Parse(input, x.lex)
+	return x.ResolveParts(input, Parse(input, x.lex))
+}
+
+// ResolveParts finds the unit and the food of a line in the group, for a
+// line that something other than Parse read into its parts.
+func (x *Index) ResolveParts(input string, p Parsed) Line {
+	if p.Unit != "" {
+		if p.UnitText == "" {
+			p.UnitText = p.Unit
+		}
+		// The name of the unit in the group, or the English name of a common unit.
+		words := strings.Fields(p.Unit)
+		if name, n := x.lex.unitAt(words); n == len(words) {
+			p.Unit = name
+		}
+	}
 	out := Line{Input: input, Quantity: p.Quantity, UnitText: p.UnitText, UnitName: p.Unit, FoodText: p.Food}
 	if p.Unit != "" {
 		out.Unit = x.units[fold(p.Unit)]

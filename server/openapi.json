@@ -123,6 +123,15 @@
             "description": "Add the keywords of the page as tags",
             "type": "boolean"
           },
+          "source": {
+            "default": "pages",
+            "description": "What the addresses are",
+            "enum": [
+              "pages",
+              "videos"
+            ],
+            "type": "string"
+          },
           "urls": {
             "description": "The web addresses, one in each line. Empty lines are ignored.",
             "items": {
@@ -135,6 +144,10 @@
               "array",
               "null"
             ]
+          },
+          "useAI": {
+            "description": "Let a language model read the pages that have no recipe data",
+            "type": "boolean"
           }
         },
         "required": [
@@ -767,6 +780,15 @@
               "array",
               "null"
             ]
+          },
+          "reader": {
+            "default": "rules",
+            "description": "What reads the lines",
+            "enum": [
+              "rules",
+              "ai"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -1721,17 +1743,17 @@
             "type": "string"
           },
           "done": {
-            "description": "The number of addresses that became a recipe",
+            "description": "The number of items that became a recipe",
             "format": "int64",
             "type": "integer"
           },
           "failed": {
-            "description": "The number of addresses that failed",
+            "description": "The number of items that failed",
             "format": "int64",
             "type": "integer"
           },
           "finished": {
-            "description": "True when no address waits",
+            "description": "True when no item waits",
             "type": "boolean"
           },
           "id": {
@@ -1751,9 +1773,13 @@
             "type": "array"
           },
           "total": {
-            "description": "The number of addresses",
+            "description": "The number of items",
             "format": "int64",
             "type": "integer"
+          },
+          "useAI": {
+            "description": "True when a language model reads the sources that have no recipe data",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1762,6 +1788,7 @@
           "createdAt",
           "importTags",
           "importCategories",
+          "useAI",
           "total",
           "done",
           "failed",
@@ -1777,17 +1804,17 @@
             "type": "string"
           },
           "done": {
-            "description": "The number of addresses that became a recipe",
+            "description": "The number of items that became a recipe",
             "format": "int64",
             "type": "integer"
           },
           "failed": {
-            "description": "The number of addresses that failed",
+            "description": "The number of items that failed",
             "format": "int64",
             "type": "integer"
           },
           "finished": {
-            "description": "True when no address waits",
+            "description": "True when no item waits",
             "type": "boolean"
           },
           "id": {
@@ -1800,9 +1827,13 @@
             "type": "boolean"
           },
           "total": {
-            "description": "The number of addresses",
+            "description": "The number of items",
             "format": "int64",
             "type": "integer"
+          },
+          "useAI": {
+            "description": "True when a language model reads the sources that have no recipe data",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1810,6 +1841,7 @@
           "createdAt",
           "importTags",
           "importCategories",
+          "useAI",
           "total",
           "done",
           "failed",
@@ -1846,7 +1878,7 @@
         "additionalProperties": false,
         "properties": {
           "error": {
-            "description": "Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the page has no recipe and no title. too_large: the page is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe of the page. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server.",
+            "description": "Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the source has no recipe. too_large: the page or the file is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server. ai_off: the server has no model for this import. ai_failed: the provider of the model did not answer, or answered with httpStatus. ai_rate_limited: the provider refused the request because of a limit. ai_bad_answer: the model refused, or its answer was not usable. bad_file: the server cannot read the file. tool_missing: a program that the import needs is not installed on the server. video_failed: the server could not get the video. video_too_long: the video is longer than 2 hours or is a live stream. video_no_text: the video has no subtitles and no speech that the server can write down.",
             "enum": [
               "bad_url",
               "blocked",
@@ -1856,16 +1888,42 @@
               "invalid_recipe",
               "user_gone",
               "interrupted",
-              "internal"
+              "internal",
+              "ai_off",
+              "ai_failed",
+              "ai_rate_limited",
+              "ai_bad_answer",
+              "bad_file",
+              "tool_missing",
+              "video_failed",
+              "video_too_long",
+              "video_no_text"
             ],
             "type": "string"
           },
+          "files": {
+            "description": "The names of the uploaded files, for images and document",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "httpStatus": {
-            "description": "The status of the site's answer, for fetch_failed when the site answered",
+            "description": "The status of the answer of the site (fetch_failed) or of the provider (ai_failed), when there was an answer",
             "format": "int64",
             "type": "integer"
           },
           "id": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "url: a web page. video: a video on the web. images: the photos of one recipe. document: one document.",
+            "enum": [
+              "url",
+              "video",
+              "images",
+              "document"
+            ],
             "type": "string"
           },
           "recipe": {
@@ -1883,15 +1941,16 @@
             "type": "string"
           },
           "url": {
-            "description": "The web address. For a line without a web address, the line as you sent it.",
+            "description": "The web address. For a line without a web address, the line as you sent it. Empty for images and document.",
             "type": "string"
           },
           "warnings": {
-            "description": "What did not work for an item that is done. See the import of one address.",
+            "description": "What to know about an item that is done. made_by_ai: a language model wrote the recipe from the source, so examine it. For the others, see the import of one address.",
             "items": {
               "enum": [
                 "no_recipe_data",
-                "image_failed"
+                "image_failed",
+                "made_by_ai"
               ],
               "type": "string"
             },
@@ -1900,9 +1959,62 @@
         },
         "required": [
           "id",
+          "kind",
           "url",
+          "files",
           "status",
           "warnings"
+        ],
+        "type": "object"
+      },
+      "RecipeImportOptionsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RecipeImportOptionsOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "aiPages": {
+            "description": "True when a model can read web pages that have no recipe data (useAI), and can read ingredient lines",
+            "type": "boolean"
+          },
+          "documents": {
+            "description": "The file name extensions of the documents that the server can make a recipe from, without the dot. Empty when it cannot.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxPhotos": {
+            "description": "The largest number of photos of one recipe",
+            "format": "int64",
+            "type": "integer"
+          },
+          "photos": {
+            "description": "True when the server can make a recipe from photos",
+            "type": "boolean"
+          },
+          "videoSpeech": {
+            "description": "True when the server can write down the speech of a video. If not, a video needs subtitles or a recipe in its description.",
+            "type": "boolean"
+          },
+          "videos": {
+            "description": "True when the server can make a recipe from a video on the web",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "aiPages",
+          "photos",
+          "maxPhotos",
+          "documents",
+          "videos",
+          "videoSpeech"
         ],
         "type": "object"
       },
@@ -5760,7 +5872,7 @@
     },
     "/api/v1/ingredients/parse": {
       "post": {
-        "description": "Reads ingredient lines such as \"2 cups flour, sifted\" into a quantity, a unit, a food and a note. It saves nothing.\n\nThe reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.\n\nWhen your group does not have the unit or the food, unit or food is absent, and unitText or foodText has the text. Words that say how the food is, such as \"large\" or \"chopped\", go to the note when the rest is a food of your group.",
+        "description": "Reads ingredient lines such as \"2 cups flour, sifted\" into a quantity, a unit, a food and a note. It saves nothing.\n\nWith reader \"ai\", a language model reads the lines. It knows more languages and more ways to write a line than the rules, and it takes some seconds. It needs a model on the server: see aiPages in GET /api/v1/recipes/import/options. The server then finds the unit and the food of your group in the same way for both readers. The lines go to the provider of the model.\n\nWith reader \"rules\", which is the default, the reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.\n\nWhen your group does not have the unit or the food, unit or food is absent, and unitText or foodText has the text. Words that say how the food is, such as \"large\" or \"chopped\", go to the note when the rest is a food of your group.",
         "operationId": "parse-ingredients",
         "requestBody": {
           "content": {
@@ -5793,6 +5905,16 @@
             },
             "description": "Unauthorized"
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -5812,6 +5934,26 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -6963,7 +7105,7 @@
         ]
       },
       "post": {
-        "description": "Starts the import of a list of web addresses and returns at once. The server imports the addresses after that, two at a time, each one as the import of one address does. You own the new recipes.\n\nSend one address in each line. A line can have other text around the address. An address that is in the list two times is imported one time. A line without a web address becomes an item that failed. A batch can have 200 addresses.\n\nTo follow the work, read the batch again, or open its events.",
+        "description": "Starts the import of a list of web addresses and returns at once. The server imports the addresses after that, two at a time, each one as the import of one address does. You own the new recipes.\n\nSend one address in each line. A line can have other text around the address. An address that is in the list two times is imported one time. A line without a web address becomes an item that failed. A batch can have 200 addresses.\n\nWith useAI, a language model reads each page that has no recipe data. A page with recipe data is imported without the model. With source \"videos\", each address is a video: the server reads its subtitles, or has its speech written down, and a language model makes the recipe. Both need a model on the server: see GET /api/v1/recipes/import/options. Without it the answer is 409.\n\nTo follow the work, read the batch again, or open its events.",
         "operationId": "create-recipe-import-batch",
         "requestBody": {
           "content": {
@@ -7442,6 +7584,165 @@
           }
         ],
         "summary": "Import a recipe from the text of a page",
+        "tags": [
+          "Recipes"
+        ]
+      }
+    },
+    "/api/v1/recipes/import/options": {
+      "get": {
+        "description": "The administrator of the server sets the models. See the README of the server.",
+        "operationId": "get-recipe-import-options",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeImportOptionsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "See which imports need a language model and work on this server",
+        "tags": [
+          "Recipes"
+        ]
+      }
+    },
+    "/api/v1/recipes/import/uploads": {
+      "post": {
+        "description": "Starts the import of the photos of one recipe, or of one document, and returns at once with a batch of one item. A language model makes the recipe after that. Follow the batch as for a list of web addresses.\n\nSend a multipart form with the files in the field \"files\".\n\n- Photos: 1 to 10 images (JPEG, PNG, WebP, GIF, TIFF, HEIC or AVIF), 20 MB each. They are the pages of one recipe, in their order. The model gets a smaller copy of each photo without the data of the camera.\n- Document: one file of at most 50 MB. GET /api/v1/recipes/import/options lists the kinds. For a PDF without text, such as a scan, the model reads pictures of the first 5 pages.\n\nThe server deletes the files when the import ends. The answer is 409 when the server has no model for the files.",
+        "operationId": "create-recipe-import-from-files",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "encoding": {
+                "files": {
+                  "contentType": "application/octet-stream"
+                }
+              },
+              "schema": {
+                "properties": {
+                  "files": {
+                    "items": {
+                      "contentEncoding": "binary",
+                      "contentMediaType": "application/octet-stream",
+                      "description": "The photos of one recipe, or one document",
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "files"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeImportBatchOut"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Import a recipe from photos or from a document",
         "tags": [
           "Recipes"
         ]

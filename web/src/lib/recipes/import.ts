@@ -7,12 +7,54 @@ export type ImportBatch = components['schemas']['RecipeImportBatchOut'];
 export type ImportBatchSummary = components['schemas']['RecipeImportBatchSummaryOut'];
 export type ImportItem = components['schemas']['RecipeImportItemOut'];
 export type ImportError = NonNullable<ImportItem['error']>;
+/** What to know about an item of a batch that is done. */
+export type ItemWarning = ImportItem['warnings'][number];
+/** Which imports the server can do with an AI model. */
+export type ImportOptions = components['schemas']['RecipeImportOptionsOut'];
 
 /** Where the recipe to import is. */
-export type ImportMode = 'url' | 'bulk' | 'text' | 'file';
+export type ImportMode = 'url' | 'bulk' | 'text' | 'file' | 'photo' | 'document' | 'video';
+
+/** The modes that need an AI model on the server. */
+export const AI_MODES: readonly ImportMode[] = ['photo', 'document', 'video'];
+
+/** The options of a server without an AI model. */
+export const NO_AI: ImportOptions = {
+	aiPages: false,
+	photos: false,
+	maxPhotos: 10,
+	documents: [],
+	videos: false,
+	videoSpeech: false
+};
+
+/** The modes that the import page offers on a server with these options. */
+export function availableModes(options: ImportOptions): ImportMode[] {
+	const modes: ImportMode[] = ['url', 'bulk', 'text', 'file'];
+	if (options.photos) modes.push('photo');
+	if (options.documents.length > 0) modes.push('document');
+	if (options.videos) modes.push('video');
+	return modes;
+}
+
+/** The value of the accept attribute for the documents that the server reads. */
+export function documentAccept(options: Pick<ImportOptions, 'documents'>): string {
+	return options.documents.map((ext) => '.' + ext).join(',');
+}
+
+/** The largest photo. It is the limit of the server. */
+export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+
+/** The largest document. It is the limit of the server. */
+export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
+
+/** What an item of a batch is: its address, or the names of its files. */
+export function itemSource(item: Pick<ImportItem, 'kind' | 'url' | 'files'>): string {
+	return item.kind === 'images' || item.kind === 'document' ? item.files.join(', ') : item.url;
+}
 
 /** The choices that the import page keeps between visits. */
-export type ImportChoices = { importTags: boolean; importCategories: boolean };
+export type ImportChoices = { importTags: boolean; importCategories: boolean; useAI: boolean };
 
 /** Where the browser keeps the choices. */
 export const IMPORT_KEY = 'mealie.import.v1';
@@ -35,7 +77,11 @@ export function parseImportChoices(text: string | null): ImportChoices {
 		string,
 		unknown
 	>;
-	return { importTags: s.importTags === true, importCategories: s.importCategories === true };
+	return {
+		importTags: s.importTags === true,
+		importCategories: s.importCategories === true,
+		useAI: s.useAI === true
+	};
 }
 
 /**
@@ -74,12 +120,13 @@ export function settled(batch: Pick<ImportBatchSummary, 'done' | 'failed'>): num
 }
 
 /**
- * The addresses of a batch that are worth a second try, one on each line.
- * A line that is not a web address stays out, because it fails again.
+ * The web pages of a batch that are worth a second try, one address on
+ * each line. A line that is not a web address stays out, because it fails
+ * again. Videos and files stay out too: the import page starts them one at a time.
  */
 export function retryText(batch: Pick<ImportBatch, 'items'>): string {
 	return batch.items
-		.filter((item) => item.status === 'failed' && item.error !== 'bad_url')
+		.filter((item) => item.kind === 'url' && item.status === 'failed' && item.error !== 'bad_url')
 		.map((item) => item.url)
 		.join('\n');
 }
