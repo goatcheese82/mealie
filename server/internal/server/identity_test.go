@@ -59,6 +59,9 @@ func (o *outbox) last() mail.Message {
 	return o.msgs[len(o.msgs)-1]
 }
 
+// testBaseURL is the public address that the test server has in links.
+const testBaseURL = "https://mealie.test"
+
 type client struct {
 	t     *testing.T
 	base  string
@@ -204,6 +207,7 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 		AI:          models,
 		Planner:     planner.New(pool, recipeSvc),
 		Shopping:    shopping.New(pool, recipeSvc),
+		BaseURL:     testBaseURL,
 	}, ui))
 	t.Cleanup(srv.Close)
 	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir}

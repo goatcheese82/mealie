@@ -56,6 +56,7 @@ type Querier interface {
 	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
 	DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error)
 	DeleteMealPlanEntry(ctx context.Context, arg DeleteMealPlanEntryParams) (MealPlanEntry, error)
+	DeleteMealPlanFeed(ctx context.Context, householdID uuid.UUID) (int64, error)
 	DeleteMealPlanRule(ctx context.Context, arg DeleteMealPlanRuleParams) (int64, error)
 	DeleteOldImportBatches(ctx context.Context, householdID uuid.UUID) error
 	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
@@ -88,6 +89,8 @@ type Querier interface {
 	GetImportBatch(ctx context.Context, arg GetImportBatchParams) (RecipeImportBatch, error)
 	GetLabel(ctx context.Context, arg GetLabelParams) (Label, error)
 	GetMealPlanEntry(ctx context.Context, arg GetMealPlanEntryParams) (MealPlanEntry, error)
+	GetMealPlanFeed(ctx context.Context, householdID uuid.UUID) (MealPlanFeed, error)
+	GetMealPlanFeedByToken(ctx context.Context, token string) (GetMealPlanFeedByTokenRow, error)
 	GetMealPlanRule(ctx context.Context, arg GetMealPlanRuleParams) (MealPlanRule, error)
 	GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, error)
 	GetRecipeAsset(ctx context.Context, arg GetRecipeAssetParams) (RecipeAsset, error)
@@ -249,6 +252,8 @@ type Querier interface {
 	SeedUnits(ctx context.Context, arg SeedUnitsParams) (int64, error)
 	SetFoodAliases(ctx context.Context, arg SetFoodAliasesParams) error
 	SetFoodOnHand(ctx context.Context, arg SetFoodOnHandParams) error
+	// Makes the feed, or gives it a new token. The old address stops working.
+	SetMealPlanFeed(ctx context.Context, arg SetMealPlanFeedParams) (MealPlanFeed, error)
 	// Gives each entry the place that it has in the list of ids.
 	SetMealPlanPositions(ctx context.Context, arg SetMealPlanPositionsParams) error
 	SetMemberPermissions(ctx context.Context, arg SetMemberPermissionsParams) (User, error)

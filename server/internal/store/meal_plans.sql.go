@@ -148,6 +148,18 @@ func (q *Queries) DeleteMealPlanEntry(ctx context.Context, arg DeleteMealPlanEnt
 	return i, err
 }
 
+const deleteMealPlanFeed = `-- name: DeleteMealPlanFeed :execrows
+DELETE FROM meal_plan_feeds WHERE household_id = $1
+`
+
+func (q *Queries) DeleteMealPlanFeed(ctx context.Context, householdID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteMealPlanFeed, householdID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteMealPlanRule = `-- name: DeleteMealPlanRule :execrows
 DELETE FROM meal_plan_rules WHERE id = $1 AND household_id = $2
 `
@@ -193,6 +205,43 @@ func (q *Queries) GetMealPlanEntry(ctx context.Context, arg GetMealPlanEntryPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
+	return i, err
+}
+
+const getMealPlanFeed = `-- name: GetMealPlanFeed :one
+SELECT household_id, group_id, token, user_id, created_at FROM meal_plan_feeds WHERE household_id = $1
+`
+
+func (q *Queries) GetMealPlanFeed(ctx context.Context, householdID uuid.UUID) (MealPlanFeed, error) {
+	row := q.db.QueryRow(ctx, getMealPlanFeed, householdID)
+	var i MealPlanFeed
+	err := row.Scan(
+		&i.HouseholdID,
+		&i.GroupID,
+		&i.Token,
+		&i.UserID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getMealPlanFeedByToken = `-- name: GetMealPlanFeedByToken :one
+SELECT f.household_id, f.group_id, h.name AS household_name
+FROM meal_plan_feeds f
+JOIN households h ON h.id = f.household_id
+WHERE f.token = $1
+`
+
+type GetMealPlanFeedByTokenRow struct {
+	HouseholdID   uuid.UUID
+	GroupID       uuid.UUID
+	HouseholdName string
+}
+
+func (q *Queries) GetMealPlanFeedByToken(ctx context.Context, token string) (GetMealPlanFeedByTokenRow, error) {
+	row := q.db.QueryRow(ctx, getMealPlanFeedByToken, token)
+	var i GetMealPlanFeedByTokenRow
+	err := row.Scan(&i.HouseholdID, &i.GroupID, &i.HouseholdName)
 	return i, err
 }
 
@@ -458,6 +507,40 @@ type PlaceMealPlanEntriesParams struct {
 func (q *Queries) PlaceMealPlanEntries(ctx context.Context, arg PlaceMealPlanEntriesParams) error {
 	_, err := q.db.Exec(ctx, placeMealPlanEntries, arg.HouseholdID, arg.Rows)
 	return err
+}
+
+const setMealPlanFeed = `-- name: SetMealPlanFeed :one
+INSERT INTO meal_plan_feeds (household_id, group_id, token, user_id)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (household_id) DO UPDATE
+SET token = EXCLUDED.token, user_id = EXCLUDED.user_id, created_at = now()
+RETURNING household_id, group_id, token, user_id, created_at
+`
+
+type SetMealPlanFeedParams struct {
+	HouseholdID uuid.UUID
+	GroupID     uuid.UUID
+	Token       string
+	UserID      *uuid.UUID
+}
+
+// Makes the feed, or gives it a new token. The old address stops working.
+func (q *Queries) SetMealPlanFeed(ctx context.Context, arg SetMealPlanFeedParams) (MealPlanFeed, error) {
+	row := q.db.QueryRow(ctx, setMealPlanFeed,
+		arg.HouseholdID,
+		arg.GroupID,
+		arg.Token,
+		arg.UserID,
+	)
+	var i MealPlanFeed
+	err := row.Scan(
+		&i.HouseholdID,
+		&i.GroupID,
+		&i.Token,
+		&i.UserID,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const setMealPlanPositions = `-- name: SetMealPlanPositions :exec

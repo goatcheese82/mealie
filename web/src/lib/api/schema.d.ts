@@ -695,6 +695,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meal-plan/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The calendar feed of your household
+         * @description The calendar feed gives the meal plan of your household to a calendar app, as an iCalendar file that the app reads again from time to time.
+         *
+         *     A calendar app cannot sign in. So the address of the feed has a secret token, and each person who has the address can read the plan. Every person of your household can read the address. A person who can manage the household can make a new address, which stops the old one, and can turn the feed off.
+         */
+        get: operations["get-meal-plan-feed"];
+        /**
+         * Turn the calendar feed on, or make a new address for it
+         * @description The calendar feed gives the meal plan of your household to a calendar app, as an iCalendar file that the app reads again from time to time.
+         *
+         *     A calendar app cannot sign in. So the address of the feed has a secret token, and each person who has the address can read the plan. Every person of your household can read the address. A person who can manage the household can make a new address, which stops the old one, and can turn the feed off.
+         *
+         *     Each call makes a new address. The address from before stops working, so each calendar app needs the new one.
+         */
+        put: operations["new-meal-plan-feed"];
+        post?: never;
+        /**
+         * Turn the calendar feed off
+         * @description The address of the feed stops working. The answer is 204 also when the feed was off.
+         */
+        delete: operations["delete-meal-plan-feed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meal-plan/feeds/{token}/meal-plan.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The meal plan as a calendar file
+         * @description The meal plan of a household as an iCalendar file, for a calendar app. No sign-in is necessary: the token in the address is the secret. The answer is 404 when no feed has the token.
+         *
+         *     The file has the entries from 90 days before today, and all later entries. Each entry is an event. An event is for the whole day, unless the address gives a time for its meal: `dinner=18:30` makes each dinner an event at 18:30 in the time zone `tz`, with the length `length`. An entry for a week is always an event for the 7 whole days.
+         *
+         *     `summary` and `description` are the texts of an event. They can use fields of the entry in the form ${field}. A field that an entry does not have is empty. The fields are: type, title, note, url, batches, id, slug, servings, yieldQuantity, yieldText, description, totalTime, prepTime, cookTime, tags, categories, tools.
+         */
+        get: operations["get-meal-plan-feed-file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/meal-plan/order": {
         parameters: {
             query?: never;
@@ -2146,6 +2204,23 @@ export interface components {
             updatedAt: string;
             /** @description True for an entry that is for the 7 days that start on day, and not for one day */
             wholeWeek: boolean;
+        };
+        MealPlanFeedOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/MealPlanFeedOut.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When the address was made
+             */
+            createdAt?: string;
+            /** @description False when your household has no feed */
+            enabled: boolean;
+            /** @description The address for a calendar app. It is a secret: each person who has it can read the meal plan. */
+            url?: string;
         };
         MealPlanRuleBody: {
             /**
@@ -6238,6 +6313,215 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-meal-plan-feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanFeedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "new-meal-plan-feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanFeedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-meal-plan-feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-meal-plan-feed-file": {
+        parameters: {
+            query?: {
+                /** @description Only these meals, with commas between them. Leave out for all meals. */
+                types?: ("breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert")[] | null;
+                /** @description Leave out the entries that have only a title */
+                recipesOnly?: boolean;
+                /** @description The IANA time zone of the times of the meals. UTC when absent. */
+                tz?: string;
+                /** @description The length in minutes of an event that has a time. 60 when absent. */
+                length?: number;
+                /** @description The title of an event. ${type}: ${title} when absent. */
+                summary?: string;
+                /** @description The description of an event. The note and the address of the recipe when absent. */
+                description?: string;
+                /** @description The time of each breakfast. A whole-day event when absent. */
+                breakfast?: string;
+                /** @description The time of each lunch */
+                lunch?: string;
+                /** @description The time of each dinner */
+                dinner?: string;
+                /** @description The time of each side */
+                side?: string;
+                /** @description The time of each snack */
+                snack?: string;
+                /** @description The time of each drink */
+                drink?: string;
+                /** @description The time of each dessert */
+                dessert?: string;
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path: {
+                /** @description The secret token of the feed */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calendar file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
                 };
             };
             /** @description Not Found */

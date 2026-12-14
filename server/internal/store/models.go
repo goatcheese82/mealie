@@ -126,6 +126,14 @@ type MealPlanEntry struct {
 	UpdatedAt   time.Time
 }
 
+type MealPlanFeed struct {
+	HouseholdID uuid.UUID
+	GroupID     uuid.UUID
+	Token       string
+	UserID      *uuid.UUID
+	CreatedAt   time.Time
+}
+
 type MealPlanRule struct {
 	ID          uuid.UUID
 	GroupID     uuid.UUID
