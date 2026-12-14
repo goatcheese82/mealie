@@ -87,6 +87,7 @@ The times are free text ("1 hour 30 minutes", "overnight"). The server also stor
 - `q`: every word must be in the name, the description or an ingredient (its note, its original text or its food).
 - `sort`: `relevance`, `name`, `createdAt`, `updatedAt` or `random`, with `order` `asc` or `desc`. A `seed` makes a random order repeatable.
 - `filter`: an expression in the filter language below.
+- `cookbook`: the id or the slug of a cookbook. Only the recipes of the cookbook are in the list. With `filter` too, a recipe must pass the two.
 
 ### Images and files
 
@@ -359,6 +360,28 @@ Each item knows the recipes that it comes from: for each recipe, the quantity fo
 
 The code is in `internal/shopping`. `merge.go` has the rules without the database.
 
+## Cookbooks
+
+A cookbook is a name for a group of recipes, such as "Quick dinners". It has no list of recipes of its own: it has a filter, and its recipes are all recipes of the group that pass the filter. So a new recipe with the right tag is in the cookbook without more work. A cookbook with an empty filter has all recipes.
+
+A cookbook belongs to a household. All members of the group read it, and each member of its household can change it. A household can have 100 cookbooks.
+
+| Operation                                     | What it does                                            |
+| --------------------------------------------- | ------------------------------------------------------- |
+| `GET`, `POST /api/v1/cookbooks`               | The cookbooks of the group, and a new cookbook          |
+| `GET`, `PUT`, `DELETE /api/v1/cookbooks/{id}` | One cookbook, a change to it, and the end of it         |
+| `GET /api/v1/cookbooks/slug/{slug}`           | One cookbook by its slug                                |
+| `PUT /api/v1/cookbooks/order`                 | Puts the cookbooks of the household in a new order      |
+| `GET /api/v1/recipes?cookbook=`               | The recipes of a cookbook, with all options of the list |
+
+- **The filter** is an expression in the filter language of the recipe list. The server checks it when the cookbook is saved, and an expression that is not valid gives a 422. The web app writes it from the chosen tags, categories and tools, and a person can also write it as text.
+- **The slug** comes from the name and is unique in the group. A second "Desserts" gets `desserts-1`. A new name gives a new slug, so an old address of the cookbook stops.
+- **The order** is for each household. The list has the cookbooks of your household first, in their order, and then the cookbooks of the other households by name. `PUT …/order` gets ids: the named cookbooks come first, and the others keep their order after them.
+- **A deleted tag, category or tool** stays in the filter as text, and no recipe has it any more. The cookbook then has fewer recipes, or none. The web app says so next to the cookbook.
+- **`public`** is stored and comes back, but nothing uses it yet. The pages for people who are not signed in come with the sharing work.
+
+The code is in `internal/cookbooks`.
+
 ## Ingredient parser
 
 `POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
@@ -433,6 +456,7 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 | `internal/media`        | Recipe images (libvips tools) and attached files on disk               |
 | `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON             |
 | `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public       |
+| `internal/cookbooks`    | Cookbooks: named filters on the recipes of the group                   |
 | `internal/planner`      | The meal plan of a household and its rules for random recipes          |
 | `internal/shopping`     | Shopping lists: items that merge, unit conversion, recipes on a list   |
 | `internal/imports`      | Imports addresses and uploaded files in the background (River workers) |

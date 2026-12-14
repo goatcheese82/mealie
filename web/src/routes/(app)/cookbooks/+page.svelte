@@ -136,7 +136,13 @@
 <svelte:head><title>{m.cookbooks_title()} · {m.app_name()}</title></svelte:head>
 
 {#snippet form()}
-	<form class="grid gap-4 rounded-lg border bg-muted/30 p-4" onsubmit={save} novalidate>
+	<!-- A change in the form takes an old error away. -->
+	<form
+		class="grid gap-4 rounded-lg border bg-muted/30 p-4"
+		onsubmit={save}
+		oninput={() => (formError = '')}
+		novalidate
+	>
 		<Field label={m.cookbooks_name()} bind:value={name} maxlength={256} />
 		<Textarea
 			label={m.cookbooks_description()}
