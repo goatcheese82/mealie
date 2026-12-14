@@ -15,6 +15,7 @@
 		{ href: resolve('/(app)'), label: m.nav_home },
 		{ href: resolve('/(app)/recipes'), label: m.nav_recipes },
 		{ href: resolve('/(app)/planner'), label: m.nav_planner },
+		{ href: resolve('/(app)/shopping'), label: m.nav_shopping },
 		{ href: resolve('/(app)/data'), label: m.nav_data },
 		{ href: resolve('/(app)/household'), label: m.nav_household },
 		{ href: resolve('/(app)/profile'), label: m.nav_profile },
@@ -25,7 +26,8 @@
 	const sections: Record<string, string[]> = {
 		[resolve('/(app)/recipes')]: [resolve('/(app)/recipes') + '/', '/recipe/'],
 		[resolve('/(app)/data')]: [resolve('/(app)/data') + '/'],
-		[resolve('/(app)/planner')]: [resolve('/(app)/planner') + '/']
+		[resolve('/(app)/planner')]: [resolve('/(app)/planner') + '/'],
+		[resolve('/(app)/shopping')]: [resolve('/(app)/shopping') + '/']
 	};
 	const isCurrent = (href: string) =>
 		page.url.pathname === href ||

@@ -30,7 +30,10 @@ WHERE id = @id AND household_id = @household_id
 RETURNING *;
 
 -- name: TouchShoppingList :one
-UPDATE shopping_lists SET updated_at = now() WHERE id = @id RETURNING *;
+-- The time of the clock and not of the transaction: of two changes, the one
+-- that had the list last has the later time, so a client can tell which
+-- answer is the newest.
+UPDATE shopping_lists SET updated_at = clock_timestamp() WHERE id = @id RETURNING *;
 
 -- name: DeleteShoppingList :execrows
 DELETE FROM shopping_lists WHERE id = @id AND household_id = @household_id;

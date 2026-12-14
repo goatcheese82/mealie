@@ -551,9 +551,12 @@ func (q *Queries) RenameShoppingList(ctx context.Context, arg RenameShoppingList
 }
 
 const touchShoppingList = `-- name: TouchShoppingList :one
-UPDATE shopping_lists SET updated_at = now() WHERE id = $1 RETURNING id, group_id, household_id, user_id, name, created_at, updated_at
+UPDATE shopping_lists SET updated_at = clock_timestamp() WHERE id = $1 RETURNING id, group_id, household_id, user_id, name, created_at, updated_at
 `
 
+// The time of the clock and not of the transaction: of two changes, the one
+// that had the list last has the later time, so a client can tell which
+// answer is the newest.
 func (q *Queries) TouchShoppingList(ctx context.Context, id uuid.UUID) (ShoppingList, error) {
 	row := q.db.QueryRow(ctx, touchShoppingList, id)
 	var i ShoppingList

@@ -256,6 +256,9 @@ type Querier interface {
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
+	// The time of the clock and not of the transaction: of two changes, the one
+	// that had the list last has the later time, so a client can tell which
+	// answer is the newest.
 	TouchShoppingList(ctx context.Context, id uuid.UUID) (ShoppingList, error)
 	UnsetFoodOnHand(ctx context.Context, arg UnsetFoodOnHandParams) error
 	UnsetToolOnHand(ctx context.Context, arg UnsetToolOnHandParams) error
