@@ -43,6 +43,8 @@
 	let listId = $state(NEW);
 	let newName = $state(untrack(() => listName));
 	let rows = $state<RecipeChoice[]>([]);
+	// The recipes that show their lines. A person opens and closes them.
+	let opened = $state<Record<string, boolean>>({});
 	let loading = $state(true);
 	let saving = $state(false);
 	let error = $state('');
@@ -71,6 +73,8 @@
 		if (lists.length > 0) listId = lists[0].id;
 		const found: RecipeLines[] = parts.flatMap((p) => p?.data?.items ?? []);
 		rows = choices(found, wanted);
+		// One recipe has room for its lines. A week does not.
+		if (rows.length === 1) opened = { [rows[0].recipe.id]: true };
 	}
 	void load();
 
@@ -143,7 +147,8 @@
 		{/if}
 		<div><Button variant="outline" onclick={onclose}>{m.close()}</Button></div>
 	{:else}
-		<form class="grid gap-4" onsubmit={submit} novalidate>
+		<!-- A change of the form takes an old problem away. -->
+		<form class="grid gap-4" onsubmit={submit} oninput={() => (error = '')} novalidate>
 			<div class="grid gap-3 sm:grid-cols-2">
 				<Select label={m.shopping_to_list_list()} bind:value={listId}>
 					{#each lists as l (l.id)}
@@ -160,7 +165,7 @@
 				{#each rows as row (row.recipe.id)}
 					{@const scale = batchCount(row.batches) ?? 1}
 					<li class="grid gap-2 rounded-lg border p-3">
-						<div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 							<label class="mr-auto flex min-w-0 items-center gap-2 font-medium">
 								<input
 									type="checkbox"
@@ -171,20 +176,23 @@
 								<span class="break-words">{row.recipe.name}</span>
 							</label>
 							{#if row.lines.length > 0}
-								<Field
-									label={m.shopping_to_list_batches()}
-									aria-label={m.shopping_to_list_batches_of({ name: row.recipe.name })}
-									bind:value={row.batches}
-									inputmode="decimal"
-									class="w-24"
-									disabled={!row.on}
-								/>
+								<label class="flex items-center gap-2 text-sm">
+									<span aria-hidden="true">{m.shopping_to_list_batches()}</span>
+									<input
+										aria-label={m.shopping_to_list_batches_of({ name: row.recipe.name })}
+										bind:value={row.batches}
+										inputmode="decimal"
+										maxlength={8}
+										disabled={!row.on}
+										class="h-9 w-20 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+									/>
+								</label>
 							{/if}
 						</div>
 						{#if row.lines.length === 0}
 							<p class="text-sm text-muted-foreground">{m.shopping_to_list_no_lines()}</p>
 						{:else if row.on}
-							<details open={rows.length === 1}>
+							<details bind:open={opened[row.recipe.id]}>
 								<summary class="cursor-pointer text-sm text-muted-foreground">
 									{m.shopping_to_list_lines({
 										chosen: chosenCount(row),

@@ -299,12 +299,14 @@
 		<h1 class="text-3xl font-semibold tracking-tight">{m.planner_title()}</h1>
 		<p class="mt-1 text-sm text-muted-foreground">{m.planner_intro()}</p>
 	</div>
-	<a
-		href={resolve('/(app)/planner/rules')}
-		class={cn(buttonVariants({ variant: 'outline' }), 'ml-auto')}
-	>
-		{m.planner_rules_link()}
-	</a>
+	<div class="ml-auto flex flex-wrap gap-2">
+		<a href={resolve('/(app)/planner/feed')} class={buttonVariants({ variant: 'outline' })}>
+			{m.planner_feed_link()}
+		</a>
+		<a href={resolve('/(app)/planner/rules')} class={buttonVariants({ variant: 'outline' })}>
+			{m.planner_rules_link()}
+		</a>
+	</div>
 </div>
 
 {#if start}
