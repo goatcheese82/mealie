@@ -109,17 +109,19 @@
 								</span>
 							</p>
 							{#if c.canDelete && editing !== c.id}
-								<RowActions
-									name={m.comments_of({ name: writer(c) })}
-									onedit={c.canEdit
-										? () => {
-												editing = c.id;
-												editText = c.text;
-												editError = '';
-											}
-										: undefined}
-									ondelete={() => remove(c)}
-								/>
+								<div class="flex flex-wrap items-center gap-2">
+									<RowActions
+										name={m.comments_of({ name: writer(c) })}
+										onedit={c.canEdit
+											? () => {
+													editing = c.id;
+													editText = c.text;
+													editError = '';
+												}
+											: undefined}
+										ondelete={() => remove(c)}
+									/>
+								</div>
 							{/if}
 						</div>
 						{#if editing === c.id}

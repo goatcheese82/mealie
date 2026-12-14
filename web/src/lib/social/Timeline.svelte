@@ -134,8 +134,9 @@
 								</a>
 							{/if}
 							<p class={recipeId ? 'font-medium' : 'text-sm'}>
-								{title(e)}{#if e.meal}
-									<span class="ml-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-normal">
+								<span>{title(e)}</span>
+								{#if e.meal}
+									<span class="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal">
 										{typeLabel[e.meal]()}
 									</span>
 								{/if}

@@ -37,7 +37,7 @@
 		error = '';
 		const now = new Date();
 		const at = start ? changedTime(day, start.happenedAt, now) : happenedAt(day, now);
-		if (!at) {
+		if (!at || day > dayValue(now)) {
 			error = m.made_error_day();
 			return;
 		}
