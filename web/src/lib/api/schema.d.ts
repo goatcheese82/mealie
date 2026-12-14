@@ -1033,6 +1033,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipe-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The recipe actions of your household
+         * @description A recipe action is a button on the recipe page that a household makes for itself.
+         *
+         *     - A "link" action opens its address in the browser. The web app puts parts of the recipe in the address: ${url} (the address of the recipe page), ${id}, ${slug}, ${servings}, ${yieldQuantity} and ${yieldText}. ${share-link-expires-seconds-N} becomes the address of a new share link that works for N seconds (a day at the least).
+         *     - A "post" action lets the server send the recipe to its address as JSON. POST /api/v1/recipe-actions/{id}/run does that.
+         *
+         *     Every person of the household can read and use the actions. A person who can organize makes, changes and deletes them. A household can have 50 actions.
+         *
+         *     The actions are in the order of their titles.
+         */
+        get: operations["list-recipe-actions"];
+        put?: never;
+        /**
+         * Make a recipe action
+         * @description A recipe action is a button on the recipe page that a household makes for itself.
+         *
+         *     - A "link" action opens its address in the browser. The web app puts parts of the recipe in the address: ${url} (the address of the recipe page), ${id}, ${slug}, ${servings}, ${yieldQuantity} and ${yieldText}. ${share-link-expires-seconds-N} becomes the address of a new share link that works for N seconds (a day at the least).
+         *     - A "post" action lets the server send the recipe to its address as JSON. POST /api/v1/recipe-actions/{id}/run does that.
+         *
+         *     Every person of the household can read and use the actions. A person who can organize makes, changes and deletes them. A household can have 50 actions.
+         */
+        post: operations["create-recipe-action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipe-actions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a recipe action
+         * @description Send all fields. The answer is 404 for an action of another household.
+         */
+        put: operations["update-recipe-action"];
+        post?: never;
+        /** Delete a recipe action */
+        delete: operations["delete-recipe-action"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipe-actions/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a recipe to the address of an action
+         * @description For a "post" action of your household and a recipe of your group. The server sends a POST with JSON to the address of the action and waits up to 15 seconds for the answer. The JSON has "event" ("recipe.action"), "action" (id and title), "scale", "recipeUrl" and "recipe", which is the recipe as GET /api/v1/recipes/{id} gives it.
+         *
+         *     The answer of this call is 200 also when the address did not take the data: read ok and problem. The server sends only to public addresses. An address on the network of the server must be in the setting HTTP_ALLOW_HOSTS.
+         *
+         *     The answer is 422 for a "link" action, which the browser opens.
+         */
+        post: operations["run-recipe-action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes": {
         parameters: {
             query?: never;
@@ -2192,6 +2273,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The webhooks of your household
+         * @description A webhook gets the meal plan of the day of your household, each day at its time of day. The server sends a POST with JSON: "event" is "mealPlan.today", "day" is the day, and "entries" has the entries of that day with their recipes. An entry for a whole week is not in it. On a day without entries the server sends nothing.
+         *
+         *     The time of day is in the time zone of the server (the setting TZ). The server tries a send 4 times when no answer comes or the other program has an error.
+         *
+         *     The server sends only to public addresses. An address on the network of the server must be in the setting HTTP_ALLOW_HOSTS.
+         *
+         *     Only a person who can manage the household can read and change the webhooks. A household can have 20 webhooks.
+         *
+         *     The webhooks are in the order of their times of day.
+         */
+        get: operations["list-webhooks"];
+        put?: never;
+        /**
+         * Make a webhook
+         * @description A webhook gets the meal plan of the day of your household, each day at its time of day. The server sends a POST with JSON: "event" is "mealPlan.today", "day" is the day, and "entries" has the entries of that day with their recipes. An entry for a whole week is not in it. On a day without entries the server sends nothing.
+         *
+         *     The time of day is in the time zone of the server (the setting TZ). The server tries a send 4 times when no answer comes or the other program has an error.
+         *
+         *     The server sends only to public addresses. An address on the network of the server must be in the setting HTTP_ALLOW_HOSTS.
+         *
+         *     Only a person who can manage the household can read and change the webhooks. A household can have 20 webhooks.
+         *
+         *     A new webhook whose time of day has passed gets its first send tomorrow.
+         */
+        post: operations["create-webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a webhook
+         * @description Send all fields. A webhook whose new time of day has not come today is sent today at that time, also when it was sent today before the change. The answer is 404 for a webhook of another household.
+         */
+        put: operations["update-webhook"];
+        post?: never;
+        /** Delete a webhook */
+        delete: operations["delete-webhook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the meal plan of today to a webhook now
+         * @description The data is as at the time of day of the webhook, with "test": true. The server sends it also when the plan has no entry for today and when the webhook is off, and waits up to 15 seconds for the answer.
+         *
+         *     The answer of this call is 200 also when the address did not take the data: read ok and problem.
+         */
+        post: operations["test-webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3119,6 +3283,50 @@ export interface components {
             name: string;
             slug: string;
         };
+        RecipeActionBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeActionBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            kind: "link" | "post";
+            title: string;
+            /** @description An http or https address */
+            url: string;
+        };
+        RecipeActionOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeActionOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            /**
+             * @description link: the browser opens the address. post: the server sends the recipe to the address.
+             * @enum {string}
+             */
+            kind: "link" | "post";
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            url: string;
+        };
+        RecipeActionsOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeActionsOut.json
+             */
+            readonly $schema?: string;
+            /** @description True when you can make, change and delete actions */
+            canEdit: boolean;
+            items: components["schemas"]["RecipeActionOut"][];
+        };
         RecipeAssetOut: {
             /**
              * Format: uri
@@ -3674,6 +3882,20 @@ export interface components {
             /** @description One-time password reset link to give to the user */
             link: string;
         };
+        RunRecipeActionBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RunRecipeActionBody.json
+             */
+            readonly $schema?: string;
+            recipeId: string;
+            /**
+             * Format: double
+             * @description How many times the person makes the recipe. Without it, 1.
+             */
+            scale?: number;
+        };
         SeedFoodsOutputBody: {
             /**
              * Format: uri
@@ -3723,6 +3945,26 @@ export interface components {
              * @description Units added. Names the group already had are skipped.
              */
             units: number;
+        };
+        SendResultOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SendResultOut.json
+             */
+            readonly $schema?: string;
+            /** @description True when the address took the data */
+            ok: boolean;
+            /**
+             * @description Empty when ok. blocked: the server must not connect to the address. status: the address answered with the status in status. unreachable: no answer came in time.
+             * @enum {string}
+             */
+            problem: "" | "blocked" | "status" | "unreachable";
+            /**
+             * Format: int64
+             * @description The HTTP status of the answer when problem is status. If not, 0.
+             */
+            status: number;
         };
         SetupInputBody: {
             /**
@@ -4225,6 +4467,64 @@ export interface components {
             id: string;
             permissions: components["schemas"]["Permissions"];
             username: string;
+        };
+        WebhookBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/WebhookBody.json
+             */
+            readonly $schema?: string;
+            enabled: boolean;
+            name: string;
+            /** @description The time of day, such as 07:30, in the time zone of the server */
+            time: string;
+            /** @description An http or https address */
+            url: string;
+        };
+        WebhookOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/WebhookOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            enabled: boolean;
+            id: string;
+            /**
+             * @description How the last send ended. Empty when the address took the data.
+             * @enum {string}
+             */
+            lastProblem: "" | "blocked" | "status" | "unreachable";
+            /**
+             * Format: date-time
+             * @description When the server last sent to the webhook at its time of day. Absent when it never did.
+             */
+            lastSentAt?: string;
+            /**
+             * Format: int64
+             * @description The HTTP status of the answer when lastProblem is status
+             */
+            lastStatus: number;
+            name: string;
+            /** @description The time of day of the send, such as 07:30, in the time zone of the server */
+            time: string;
+            /** Format: date-time */
+            updatedAt: string;
+            url: string;
+        };
+        WebhooksOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/WebhooksOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["WebhookOut"][];
+            /** @description The time zone of the server, such as America/New_York. The times of day are in it. */
+            timeZone: string;
         };
     };
     responses: never;
@@ -8463,6 +8763,311 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-recipe-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeActionsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-recipe-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeActionBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeActionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-recipe-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeActionBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeActionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-recipe-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "run-recipe-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRecipeActionBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
                 };
             };
             /** @description Not Found */
@@ -13165,6 +13770,325 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhooksOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "test-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

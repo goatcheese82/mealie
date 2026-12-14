@@ -11,11 +11,16 @@ import (
 )
 
 type Querier interface {
+	// The webhooks whose time of day has come and that the server did not
+	// look at for this day. The server marks them, so each webhook is here one
+	// time a day.
+	ClaimDueWebhooks(ctx context.Context, arg ClaimDueWebhooksParams) ([]ClaimDueWebhooksRow, error)
 	// A worker takes an item. An item that another run left as "running" is taken again.
 	ClaimImportItem(ctx context.Context, id uuid.UUID) (ClaimImportItemRow, error)
 	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
 	CountCookbooks(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountMealPlanRules(ctx context.Context, householdID uuid.UUID) (int64, error)
+	CountRecipeActions(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountRecipeComments(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountRecipeEvents(ctx context.Context, arg CountRecipeEventsParams) (int64, error)
@@ -25,6 +30,7 @@ type Querier interface {
 	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CountWaitingImportItems(ctx context.Context, householdID uuid.UUID) (int64, error)
+	CountWebhooks(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (CreateAPITokenRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
 	// The new cookbook goes after the other cookbooks of the household.
@@ -46,6 +52,7 @@ type Querier interface {
 	CreateMealPlanRule(ctx context.Context, arg CreateMealPlanRuleParams) (MealPlanRule, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
+	CreateRecipeAction(ctx context.Context, arg CreateRecipeActionParams) (RecipeAction, error)
 	CreateRecipeAsset(ctx context.Context, arg CreateRecipeAssetParams) (RecipeAsset, error)
 	CreateRecipeComment(ctx context.Context, arg CreateRecipeCommentParams) (uuid.UUID, error)
 	CreateRecipeEvent(ctx context.Context, arg CreateRecipeEventParams) (uuid.UUID, error)
@@ -56,6 +63,7 @@ type Querier interface {
 	CreateTool(ctx context.Context, arg CreateToolParams) (Tool, error)
 	CreateUnit(ctx context.Context, arg CreateUnitParams) (Unit, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	CreateWebhook(ctx context.Context, arg CreateWebhookParams) (Webhook, error)
 	DeleteAPIToken(ctx context.Context, arg DeleteAPITokenParams) (int64, error)
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
 	DeleteCookbook(ctx context.Context, arg DeleteCookbookParams) (int64, error)
@@ -71,6 +79,7 @@ type Querier interface {
 	DeleteMealPlanRule(ctx context.Context, arg DeleteMealPlanRuleParams) (int64, error)
 	DeleteOldImportBatches(ctx context.Context, householdID uuid.UUID) error
 	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
+	DeleteRecipeAction(ctx context.Context, arg DeleteRecipeActionParams) (int64, error)
 	DeleteRecipeAsset(ctx context.Context, arg DeleteRecipeAssetParams) (int64, error)
 	DeleteRecipeCategories(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeComment(ctx context.Context, id uuid.UUID) (int64, error)
@@ -93,6 +102,7 @@ type Querier interface {
 	DeleteUnit(ctx context.Context, arg DeleteUnitParams) (int64, error)
 	DeleteUserSessions(ctx context.Context, userID uuid.UUID) error
 	DeleteUserSessionsExcept(ctx context.Context, arg DeleteUserSessionsExceptParams) error
+	DeleteWebhook(ctx context.Context, arg DeleteWebhookParams) (int64, error)
 	EnsureInstance(ctx context.Context) (EnsureInstanceRow, error)
 	FinishImportItem(ctx context.Context, arg FinishImportItemParams) error
 	GetAPITokenUser(ctx context.Context, tokenHash []byte) (GetAPITokenUserRow, error)
@@ -115,6 +125,7 @@ type Querier interface {
 	GetPublicRecipe(ctx context.Context, id uuid.UUID) (Recipe, error)
 	GetPublicRecipeBySlug(ctx context.Context, arg GetPublicRecipeBySlugParams) (Recipe, error)
 	GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, error)
+	GetRecipeAction(ctx context.Context, arg GetRecipeActionParams) (RecipeAction, error)
 	GetRecipeAsset(ctx context.Context, arg GetRecipeAssetParams) (RecipeAsset, error)
 	GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams) (Recipe, error)
 	GetRecipeComment(ctx context.Context, arg GetRecipeCommentParams) (GetRecipeCommentRow, error)
@@ -130,6 +141,10 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	// Matches an email or a username, without regard to case.
 	GetUserByLogin(ctx context.Context, login string) (User, error)
+	GetWebhook(ctx context.Context, arg GetWebhookParams) (Webhook, error)
+	// The webhook for the worker that sends. A webhook that is off, or gone,
+	// gets nothing.
+	GetWebhookForJob(ctx context.Context, id uuid.UUID) (Webhook, error)
 	HouseholdLocksRecipeEdits(ctx context.Context, arg HouseholdLocksRecipeEditsParams) (bool, error)
 	ImportCategory(ctx context.Context, arg []ImportCategoryParams) *ImportCategoryBatchResults
 	ImportCookbook(ctx context.Context, arg []ImportCookbookParams) *ImportCookbookBatchResults
@@ -233,6 +248,7 @@ type Querier interface {
 	// The tags that a public recipe has.
 	ListPublicTags(ctx context.Context, groupID uuid.UUID) ([]ListPublicTagsRow, error)
 	ListPublicTools(ctx context.Context, groupID uuid.UUID) ([]ListPublicToolsRow, error)
+	ListRecipeActions(ctx context.Context, householdID uuid.UUID) ([]RecipeAction, error)
 	ListRecipeAssets(ctx context.Context, recipeID uuid.UUID) ([]RecipeAsset, error)
 	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
 	ListRecipeComments(ctx context.Context, arg ListRecipeCommentsParams) ([]ListRecipeCommentsRow, error)
@@ -276,9 +292,13 @@ type Querier interface {
 	ListUsers(ctx context.Context) ([]User, error)
 	// The items with files that a worker can still take.
 	ListWaitingImportFileItems(ctx context.Context) ([]uuid.UUID, error)
+	ListWebhooks(ctx context.Context, householdID uuid.UUID) ([]Webhook, error)
 	// One change at a time for the cookbooks of a household, so two requests
 	// cannot give the same position.
 	LockCookbooks(ctx context.Context, householdID uuid.UUID) error
+	// One change at a time for the actions and webhooks of a household, so two
+	// requests cannot both pass the count.
+	LockIntegrations(ctx context.Context, householdID uuid.UUID) error
 	// One change at a time for the plan of a household, so two requests
 	// cannot give the same position.
 	LockMealPlan(ctx context.Context, householdID uuid.UUID) error
@@ -336,6 +356,8 @@ type Querier interface {
 	SetRecipeRating(ctx context.Context, arg SetRecipeRatingParams) error
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
+	// How a send to the webhook ended.
+	SetWebhookResult(ctx context.Context, arg SetWebhookResultParams) error
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	// The time of the clock and not of the transaction: of two changes, the one
@@ -353,11 +375,13 @@ type Querier interface {
 	UpdateMealPlanRule(ctx context.Context, arg UpdateMealPlanRuleParams) (MealPlanRule, error)
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
 	UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Recipe, error)
+	UpdateRecipeAction(ctx context.Context, arg UpdateRecipeActionParams) (RecipeAction, error)
 	UpdateRecipeComment(ctx context.Context, arg UpdateRecipeCommentParams) (int64, error)
 	UpdateRecipeEvent(ctx context.Context, arg UpdateRecipeEventParams) (int64, error)
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
 	UpdateTool(ctx context.Context, arg UpdateToolParams) (Tool, error)
 	UpdateUnit(ctx context.Context, arg UpdateUnitParams) (Unit, error)
+	UpdateWebhook(ctx context.Context, arg UpdateWebhookParams) (Webhook, error)
 	// Writes new items and items that changed. The rows are JSON because
 	// sqlc does not accept unnest() with more than one array.
 	UpsertShoppingListItems(ctx context.Context, arg UpsertShoppingListItemsParams) error

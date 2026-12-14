@@ -128,7 +128,9 @@ type Config struct {
 
 // Client fetches pages for users. It is safe for concurrent use.
 type Client struct {
-	http     *http.Client
+	http *http.Client
+	// post sends data and follows no redirect.
+	post     *http.Client
 	allow    hostList
 	deny     hostList
 	log      *slog.Logger
@@ -172,6 +174,14 @@ func New(cfg Config) (*Client, error) {
 			}
 			return checkURL(req.URL)
 		},
+	}
+	c.post = &http.Client{
+		Transport: transport,
+		Timeout:   cfg.Timeout,
+		// A redirect of a POST becomes a GET without the body, or sends
+		// the body to an address that the person did not write. The
+		// answer with the redirect is the result.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	return c, nil
 }
@@ -332,4 +342,41 @@ func (c *Client) Get(ctx context.Context, rawURL, accept string, maxBytes int64)
 		return nil, ErrTooLarge
 	}
 	return &Response{Body: body, URL: resp.Request.URL.String(), ContentType: resp.Header.Get("Content-Type")}, nil
+}
+
+// PostJSON sends body, which is JSON, to rawURL with a POST. It follows no
+// redirect. The error is a *StatusError when the answer is not a 2xx, and
+// ErrBlocked or ErrBadURL when the client must not connect to the address.
+// The body of the answer is not kept.
+func (c *Client) PostJSON(ctx context.Context, rawURL string, body []byte) error {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrBadURL, err)
+	}
+	if err := checkURL(u); err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrBadURL, err)
+	}
+	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("Content-Type", "application/json; charset=utf-8")
+	req.Header.Set("Accept", "*/*")
+	resp, err := c.post.Do(req)
+	if err != nil {
+		for _, known := range []error{ErrBlocked, ErrBadURL} {
+			if errors.Is(err, known) {
+				return err
+			}
+		}
+		return fmt.Errorf("safehttp: post %s: %w", u.Redacted(), err)
+	}
+	defer resp.Body.Close()
+	// Read a little of the answer, so the connection can be used again.
+	_, _ = io.CopyN(io.Discard, resp.Body, 64<<10)
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return &StatusError{Code: resp.StatusCode}
+	}
+	return nil
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/doctext"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/planner"
@@ -131,21 +132,34 @@ func run() error {
 	go logPlannedMeals(ctx, socialSvc, zone, log)
 	sharingSvc := sharing.New(pool, recipeSvc)
 	go purgeShareLinks(ctx, sharingSvc, log)
+	plannerSvc := planner.New(pool, recipeSvc)
+	// The workers send the meal plan of the day to the webhooks.
+	integrationSvc, err := integrations.New(integrations.Config{
+		Pool: pool, HTTP: fetcher, Planner: plannerSvc, BaseURL: cfg.BaseURL, Zone: zone, Log: log,
+	})
+	if err != nil {
+		return err
+	}
+	if err := integrationSvc.Start(ctx); err != nil {
+		return fmt.Errorf("start the webhook workers: %w", err)
+	}
+	go runWebhooks(ctx, integrationSvc, log)
 	deps := api.Deps{
 		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes:       recipeSvc,
 		Scrape:        scrapeSvc,
 		Imports:       importSvc,
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
-		Ingredients: ingredientSvc,
-		RecipeFiles: recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
-		AI:          models,
-		Planner:     planner.New(pool, recipeSvc),
-		Shopping:    shopping.New(pool, recipeSvc),
-		Cookbooks:   cookbooks.New(pool),
-		Social:      socialSvc,
-		Sharing:     sharingSvc,
-		BaseURL:     cfg.BaseURL,
+		Ingredients:  ingredientSvc,
+		RecipeFiles:  recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
+		AI:           models,
+		Planner:      plannerSvc,
+		Shopping:     shopping.New(pool, recipeSvc),
+		Cookbooks:    cookbooks.New(pool),
+		Social:       socialSvc,
+		Sharing:      sharingSvc,
+		Integrations: integrationSvc,
+		BaseURL:      cfg.BaseURL,
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),
@@ -177,6 +191,9 @@ func run() error {
 		if err := importSvc.Stop(stopCtx); err != nil {
 			log.Warn("stop the import workers", "error", err)
 		}
+		if err := integrationSvc.Stop(stopCtx); err != nil {
+			log.Warn("stop the webhook workers", "error", err)
+		}
 	}
 	return nil
 }
@@ -190,6 +207,25 @@ func cleanupSessions(ctx context.Context, q *store.Queries, log *slog.Logger) {
 			log.Error("delete expired sessions", "error", err)
 		} else if n > 0 {
 			log.Info("deleted expired sessions", "count", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// runWebhooks sends the meal plan of the day to the webhooks whose time
+// of day has come. It looks two times a minute, so it sees each minute.
+func runWebhooks(ctx context.Context, svc *integrations.Service, log *slog.Logger) {
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+	for {
+		if n, err := svc.RunDue(ctx, time.Now()); err != nil && ctx.Err() == nil {
+			log.Error("send the meal plans to the webhooks", "error", err)
+		} else if n > 0 {
+			log.Info("planned the sends of the meal plan to webhooks", "count", n)
 		}
 		select {
 		case <-ctx.Done():

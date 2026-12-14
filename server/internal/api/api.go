@@ -15,6 +15,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
@@ -53,6 +54,8 @@ type Deps struct {
 	Cookbooks *cookbooks.Service
 	Social    *social.Service
 	Sharing   *sharing.Service
+	// Integrations keeps the recipe actions and the webhooks.
+	Integrations *integrations.Service
 	// BaseURL is the public address of the server, without a slash at the end.
 	BaseURL string
 }
@@ -97,6 +100,7 @@ func Register(a huma.API, d Deps) {
 	h.registerCookbooks(a)
 	h.registerSocial(a)
 	h.registerSharing(a)
+	h.registerIntegrations(a)
 }
 
 type handlers struct {

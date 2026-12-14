@@ -28,6 +28,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/doctext"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/planner"
@@ -64,6 +65,10 @@ func (o *outbox) last() mail.Message {
 
 // testBaseURL is the public address that the test server has in links.
 const testBaseURL = "https://mealie.test"
+
+// testZone is the time zone of the test server: the times of day of the
+// webhooks are in it. It is not UTC, so a test sees a mix-up of the two.
+var testZone = time.FixedZone("test", -5*3600)
 
 type client struct {
 	t     *testing.T
@@ -156,6 +161,8 @@ type env struct {
 	box  *outbox
 	// dataDir is the folder that holds the uploaded files.
 	dataDir string
+	// integrations sends to the webhooks. The tests tell it the time.
+	integrations *integrations.Service
 }
 
 func newEnv(t *testing.T, allowSignup bool) *env {
@@ -201,22 +208,38 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 		_ = importSvc.Stop(ctx)
 	})
 	ingredientSvc := ingredient.NewService(pool)
+	plannerSvc := planner.New(pool, recipeSvc)
+	integrationSvc, err := integrations.New(integrations.Config{
+		Pool: pool, HTTP: fetcher, Planner: plannerSvc, BaseURL: testBaseURL, Zone: testZone, Log: log,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := integrationSvc.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = integrationSvc.Stop(ctx)
+	})
 	srv := httptest.NewServer(New(log, api.Deps{
 		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes: recipeSvc, Scrape: scrapeSvc, Imports: importSvc,
 		EmailEnabled: true, Log: log,
-		Ingredients: ingredientSvc,
-		RecipeFiles: recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
-		AI:          models,
-		Planner:     planner.New(pool, recipeSvc),
-		Shopping:    shopping.New(pool, recipeSvc),
-		Cookbooks:   cookbooks.New(pool),
-		Social:      social.New(pool),
-		Sharing:     sharing.New(pool, recipeSvc),
-		BaseURL:     testBaseURL,
+		Ingredients:  ingredientSvc,
+		RecipeFiles:  recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
+		AI:           models,
+		Planner:      plannerSvc,
+		Shopping:     shopping.New(pool, recipeSvc),
+		Cookbooks:    cookbooks.New(pool),
+		Social:       social.New(pool),
+		Sharing:      sharing.New(pool, recipeSvc),
+		Integrations: integrationSvc,
+		BaseURL:      testBaseURL,
 	}, ui))
 	t.Cleanup(srv.Close)
-	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir}
+	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir, integrations: integrationSvc}
 }
 
 // setup creates the first admin and returns a signed-in client.

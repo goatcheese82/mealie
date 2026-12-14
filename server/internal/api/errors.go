@@ -13,6 +13,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/filter"
 	"github.com/goatcheese82/mealie/server/internal/imports"
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
@@ -67,6 +68,18 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error404NotFound("Not found.")
 	case errors.Is(err, sharing.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, integrations.ErrNotFound):
+		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, integrations.ErrNoName):
+		return huma.Error422UnprocessableEntity("A name of 1 to 100 characters is necessary.")
+	case errors.Is(err, integrations.ErrBadURL):
+		return huma.Error422UnprocessableEntity("The address must start with http:// or https://, name a host and have no spaces.")
+	case errors.Is(err, integrations.ErrBadTime):
+		return huma.Error422UnprocessableEntity("The time of day must be from 00:00 to 23:59.")
+	case errors.Is(err, integrations.ErrNotPost):
+		return huma.Error422UnprocessableEntity("The server runs only the actions that send. The browser opens a link action.")
+	case errors.Is(err, integrations.ErrTooMany):
+		return huma.Error409Conflict("Your household has the most actions or webhooks it can have. Remove one first.")
 	case errors.Is(err, sharing.ErrTooMany):
 		return huma.Error409Conflict("This recipe has the most share links it can have. Delete one first.")
 	case errors.Is(err, sharing.ErrBadDays):
