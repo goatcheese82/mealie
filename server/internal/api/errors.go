@@ -10,6 +10,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
+	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/filter"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/media"
@@ -60,8 +61,14 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("A rule needs a filter.")
 	case errors.Is(err, planner.ErrTooManyRules):
 		return huma.Error409Conflict("Your household has the most rules it can have. Remove one first.")
-	case errors.Is(err, shopping.ErrNotFound):
+	case errors.Is(err, shopping.ErrNotFound), errors.Is(err, cookbooks.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, cookbooks.ErrNoName):
+		return huma.Error422UnprocessableEntity("A cookbook needs a name.")
+	case errors.Is(err, cookbooks.ErrBadOrder):
+		return huma.Error422UnprocessableEntity("A cookbook is in the order two times.")
+	case errors.Is(err, cookbooks.ErrTooMany):
+		return huma.Error409Conflict("Your household has the most cookbooks it can have. Remove one first.")
 	case errors.Is(err, shopping.ErrNoName):
 		return huma.Error422UnprocessableEntity("A list needs a name.")
 	case errors.Is(err, shopping.ErrNoContent):

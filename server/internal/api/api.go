@@ -12,6 +12,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
+	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/planner"
@@ -44,9 +45,10 @@ type Deps struct {
 	Log           *slog.Logger
 	RecipeFiles   *recipezip.Service
 	// AI asks a language model. It is nil when the server has no model.
-	AI       *ai.Client
-	Planner  *planner.Service
-	Shopping *shopping.Service
+	AI        *ai.Client
+	Planner   *planner.Service
+	Shopping  *shopping.Service
+	Cookbooks *cookbooks.Service
 	// BaseURL is the public address of the server, without a slash at the end.
 	BaseURL string
 }
@@ -88,6 +90,7 @@ func Register(a huma.API, d Deps) {
 	h.registerMealPlans(a)
 	h.registerMealPlanFeed(a)
 	h.registerShoppingLists(a)
+	h.registerCookbooks(a)
 }
 
 type handlers struct {

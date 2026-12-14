@@ -292,6 +292,19 @@ func CheckFilter(text string) error {
 	return err
 }
 
+// BothFilters gives the filter for the recipes that pass a and pass b. An
+// empty filter passes all recipes.
+func BothFilters(a, b string) string {
+	a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+	switch {
+	case a == "":
+		return b
+	case b == "":
+		return a
+	}
+	return "(" + a + ") AND (" + b + ")"
+}
+
 // Summaries returns the recipes of the actor's group that have one of the
 // ids, by id. An id that the group does not have is not in the answer.
 func (s *Service) Summaries(ctx context.Context, a Actor, ids []uuid.UUID) (map[uuid.UUID]Summary, error) {

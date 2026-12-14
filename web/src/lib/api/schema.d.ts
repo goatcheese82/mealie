@@ -241,6 +241,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cookbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cookbooks of your group
+         * @description A cookbook is a name for a group of recipes, such as "Quick dinners". It has a filter and no list of its own: a recipe is in the cookbook when it passes the filter. So a new recipe with the right tag is in the cookbook at once. GET /api/v1/recipes?cookbook= gives the recipes.
+         *
+         *     A cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks.
+         *
+         *     The cookbooks of your household are first, in their order. Then the cookbooks of the other households come, by the name of the household.
+         */
+        get: operations["list-cookbooks"];
+        put?: never;
+        /**
+         * Make a cookbook
+         * @description A cookbook is a name for a group of recipes, such as "Quick dinners". It has a filter and no list of its own: a recipe is in the cookbook when it passes the filter. So a new recipe with the right tag is in the cookbook at once. GET /api/v1/recipes?cookbook= gives the recipes.
+         *
+         *     A cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
+         *
+         *     The new cookbook belongs to your household and goes after its other cookbooks.
+         */
+        post: operations["create-cookbook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cookbooks/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the cookbooks of your household in a new order
+         * @description The cookbooks in ids come first, in that order. The cookbooks of your household that ids does not name stay after them, as they were. The answer is 404 when ids has a cookbook that is not of your household. The answer is the cookbooks of your group.
+         */
+        put: operations["order-cookbooks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cookbooks/slug/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A cookbook by its slug
+         * @description A slug changes when the name of the cookbook changes. The id does not.
+         */
+        get: operations["get-cookbook-by-slug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cookbooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A cookbook
+         * @description A cookbook is a name for a group of recipes, such as "Quick dinners". It has a filter and no list of its own: a recipe is in the cookbook when it passes the filter. So a new recipe with the right tag is in the cookbook at once. GET /api/v1/recipes?cookbook= gives the recipes.
+         *
+         *     A cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks.
+         */
+        get: operations["get-cookbook"];
+        /**
+         * Change a cookbook
+         * @description Send all fields: a field that is absent becomes empty. The slug follows the name. The answer is 404 for a cookbook of another household. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
+         */
+        put: operations["update-cookbook"];
+        post?: never;
+        /**
+         * Delete a cookbook
+         * @description The recipes stay. The answer is 404 for a cookbook of another household.
+         */
+        delete: operations["delete-cookbook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/foods": {
         parameters: {
             query?: never;
@@ -1771,6 +1873,61 @@ export interface components {
             /** @description Leave out for all items of the list */
             itemIds?: string[] | null;
         };
+        CookbookBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CookbookBody.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            /** @description Leave out for all recipes */
+            filter?: string;
+            name: string;
+            public?: boolean;
+        };
+        CookbookHouseholdOut: {
+            id: string;
+            name: string;
+        };
+        CookbookOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CookbookOut.json
+             */
+            readonly $schema?: string;
+            /** @description True when the cookbook is of your household */
+            canEdit: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            description: string;
+            /** @description The recipes of the cookbook, as an expression in the filter language of the recipe list. Empty is all recipes. */
+            filter: string;
+            household: components["schemas"]["CookbookHouseholdOut"];
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description The place among the cookbooks of its household
+             */
+            position: number;
+            /** @description For the pages that need no sign-in. No page uses it yet. */
+            public: boolean;
+            /** @description Follows the name. Unique in your group. */
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CookbooksOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/CookbooksOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["CookbookOut"][];
+        };
         "Create-random-meal-plan-entryRequest": {
             /**
              * Format: uri
@@ -2348,6 +2505,16 @@ export interface components {
              */
             readonly $schema?: string;
             onHand: boolean;
+        };
+        "Order-cookbooksRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Order-cookbooksRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Cookbooks of your household */
+            ids: string[] | null;
         };
         "Order-meal-planRequest": {
             /**
@@ -4206,6 +4373,398 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-cookbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookbooksOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-cookbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CookbookBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookbookOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "order-cookbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Order-cookbooksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookbooksOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-cookbook-by-slug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookbookOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-cookbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookbookOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-cookbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CookbookBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookbookOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-cookbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6910,6 +7469,8 @@ export interface operations {
                 q?: string;
                 /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
                 filter?: string;
+                /** @description The id or the slug of a cookbook of your group. Only the recipes of the cookbook are in the list. With filter too, a recipe must pass the two. */
+                cookbook?: string;
                 /** @description Default: relevance when there is search text, name otherwise */
                 sort?: "relevance" | "name" | "createdAt" | "updatedAt" | "random";
                 /** @description Not used by relevance and random */
@@ -6938,6 +7499,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

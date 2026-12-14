@@ -14,6 +14,7 @@ type Querier interface {
 	// A worker takes an item. An item that another run left as "running" is taken again.
 	ClaimImportItem(ctx context.Context, id uuid.UUID) (ClaimImportItemRow, error)
 	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
+	CountCookbooks(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountMealPlanRules(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountShoppingLists(ctx context.Context, householdID uuid.UUID) (int64, error)
@@ -23,6 +24,8 @@ type Querier interface {
 	CountWaitingImportItems(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (CreateAPITokenRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
+	// The new cookbook goes after the other cookbooks of the household.
+	CreateCookbook(ctx context.Context, arg CreateCookbookParams) (uuid.UUID, error)
 	CreateFood(ctx context.Context, arg CreateFoodParams) (Food, error)
 	CreateGroup(ctx context.Context, arg CreateGroupParams) (Group, error)
 	CreateHousehold(ctx context.Context, arg CreateHouseholdParams) (Household, error)
@@ -49,6 +52,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteAPIToken(ctx context.Context, arg DeleteAPITokenParams) (int64, error)
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
+	DeleteCookbook(ctx context.Context, arg DeleteCookbookParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteFood(ctx context.Context, arg DeleteFoodParams) (int64, error)
 	DeleteFoodSubstitutions(ctx context.Context, arg DeleteFoodSubstitutionsParams) error
@@ -83,6 +87,8 @@ type Querier interface {
 	FinishImportItem(ctx context.Context, arg FinishImportItemParams) error
 	GetAPITokenUser(ctx context.Context, tokenHash []byte) (GetAPITokenUserRow, error)
 	GetCategory(ctx context.Context, arg GetCategoryParams) (Category, error)
+	GetCookbook(ctx context.Context, arg GetCookbookParams) (GetCookbookRow, error)
+	GetCookbookBySlug(ctx context.Context, arg GetCookbookBySlugParams) (GetCookbookBySlugRow, error)
 	GetFood(ctx context.Context, arg GetFoodParams) (GetFoodRow, error)
 	GetGroup(ctx context.Context, id uuid.UUID) (Group, error)
 	GetHousehold(ctx context.Context, arg GetHouseholdParams) (Household, error)
@@ -146,6 +152,13 @@ type Querier interface {
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ListAPITokensRow, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
+	// The cookbooks of a household in their order.
+	ListCookbookIDs(ctx context.Context, householdID uuid.UUID) ([]uuid.UUID, error)
+	// The slugs in the group that are @slug or @slug with a number suffix.
+	ListCookbookSlugs(ctx context.Context, arg ListCookbookSlugsParams) ([]string, error)
+	// The cookbooks of the group. The ones of the household are first, then
+	// the other households by name.
+	ListCookbooks(ctx context.Context, arg ListCookbooksParams) ([]ListCookbooksRow, error)
 	// The substitutions of several foods, with the name of each substitute.
 	ListFoodSubstitutions(ctx context.Context, foodIds []uuid.UUID) ([]ListFoodSubstitutionsRow, error)
 	ListFoods(ctx context.Context, arg ListFoodsParams) ([]ListFoodsRow, error)
@@ -211,6 +224,9 @@ type Querier interface {
 	ListUsers(ctx context.Context) ([]User, error)
 	// The items with files that a worker can still take.
 	ListWaitingImportFileItems(ctx context.Context) ([]uuid.UUID, error)
+	// One change at a time for the cookbooks of a household, so two requests
+	// cannot give the same position.
+	LockCookbooks(ctx context.Context, householdID uuid.UUID) error
 	// One change at a time for the plan of a household, so two requests
 	// cannot give the same position.
 	LockMealPlan(ctx context.Context, householdID uuid.UUID) error
@@ -235,6 +251,7 @@ type Querier interface {
 	MergeFoodSubstitutionsOut(ctx context.Context, arg MergeFoodSubstitutionsOutParams) error
 	MergeUnitIngredients(ctx context.Context, arg MergeUnitIngredientsParams) error
 	MergeUnitShoppingItems(ctx context.Context, arg MergeUnitShoppingItemsParams) error
+	PlaceCookbooks(ctx context.Context, arg PlaceCookbooksParams) error
 	// Moves each entry to its list and its place.
 	PlaceMealPlanEntries(ctx context.Context, arg PlaceMealPlanEntriesParams) error
 	// True when a chain of sub-recipe links leads from one of @starts to @target.
@@ -270,6 +287,7 @@ type Querier interface {
 	UnsetFoodOnHand(ctx context.Context, arg UnsetFoodOnHandParams) error
 	UnsetToolOnHand(ctx context.Context, arg UnsetToolOnHandParams) error
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
+	UpdateCookbook(ctx context.Context, arg UpdateCookbookParams) (int64, error)
 	UpdateFood(ctx context.Context, arg UpdateFoodParams) (Food, error)
 	UpdateHousehold(ctx context.Context, arg UpdateHouseholdParams) (Household, error)
 	UpdateLabel(ctx context.Context, arg UpdateLabelParams) (Label, error)

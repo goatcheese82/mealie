@@ -327,11 +327,13 @@ func (h *handlers) registerRecipes(a huma.API) {
 	type listInput struct {
 		Q      string `query:"q" maxLength:"200" doc:"Search text. Every word must be in the name, the description or the ingredients."`
 		Filter string `query:"filter" maxLength:"2000"`
-		Sort   string `query:"sort" enum:"relevance,name,createdAt,updatedAt,random" doc:"Default: relevance when there is search text, name otherwise"`
-		Order  string `query:"order" enum:"asc,desc" default:"asc" doc:"Not used by relevance and random"`
-		Seed   string `query:"seed" maxLength:"64" doc:"Makes a random order repeatable. The cursor remembers it for the next pages."`
-		Limit  int    `query:"limit" minimum:"1" maximum:"200" default:"50" doc:"Page size"`
-		Cursor string `query:"cursor" maxLength:"2048" doc:"nextCursor of the previous page. Send the same sort and order with it."`
+		// Cookbook is before Sort so that the docs have the two ways to limit the list together.
+		Cookbook string `query:"cookbook" maxLength:"128" doc:"The id or the slug of a cookbook of your group. Only the recipes of the cookbook are in the list. With filter too, a recipe must pass the two."`
+		Sort     string `query:"sort" enum:"relevance,name,createdAt,updatedAt,random" doc:"Default: relevance when there is search text, name otherwise"`
+		Order    string `query:"order" enum:"asc,desc" default:"asc" doc:"Not used by relevance and random"`
+		Seed     string `query:"seed" maxLength:"64" doc:"Makes a random order repeatable. The cursor remembers it for the next pages."`
+		Limit    int    `query:"limit" minimum:"1" maximum:"200" default:"50" doc:"Page size"`
+		Cursor   string `query:"cursor" maxLength:"2048" doc:"nextCursor of the previous page. Send the same sort and order with it."`
 	}
 	type listOutput struct{ Body Page[RecipeSummaryOut] }
 	type itemOutput struct{ Body RecipeOut }
@@ -347,15 +349,23 @@ func (h *handlers) registerRecipes(a huma.API) {
 	list := huma.Operation{
 		OperationID: "list-recipes", Method: http.MethodGet, Path: "/api/v1/recipes",
 		Summary: "List recipes", Description: "Lists the recipes of every household in your group.",
-		Tags: tags, Security: signedIn, Errors: []int{http.StatusUnauthorized, http.StatusUnprocessableEntity},
+		Tags: tags, Security: signedIn, Errors: []int{http.StatusUnauthorized, http.StatusNotFound, http.StatusUnprocessableEntity},
 	}
 	huma.Register(a, list, func(ctx context.Context, in *listInput) (*listOutput, error) {
 		who, err := actor(ctx)
 		if err != nil {
 			return nil, err
 		}
+		where := in.Filter
+		if in.Cookbook != "" {
+			book, err := h.Cookbooks.Find(ctx, who, in.Cookbook)
+			if err != nil {
+				return nil, h.fail(ctx, "list recipes of a cookbook", err)
+			}
+			where = recipes.BothFilters(book.Filter, in.Filter)
+		}
 		p, err := h.Recipes.List(ctx, who, recipes.ListQuery{
-			Q: in.Q, Filter: in.Filter, Sort: recipes.Sort(in.Sort), Descending: in.Order == "desc",
+			Q: in.Q, Filter: where, Sort: recipes.Sort(in.Sort), Descending: in.Order == "desc",
 			Seed: in.Seed, Limit: in.Limit, Cursor: in.Cursor,
 		})
 		if err != nil {
