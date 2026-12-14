@@ -16,6 +16,7 @@ type Querier interface {
 	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
 	CountMealPlanRules(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
+	CountShoppingLists(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountTagRecipes(ctx context.Context, tagID uuid.UUID) (int64, error)
 	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
@@ -41,6 +42,7 @@ type Querier interface {
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
 	CreateRecipeAsset(ctx context.Context, arg CreateRecipeAssetParams) (RecipeAsset, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
+	CreateShoppingList(ctx context.Context, arg CreateShoppingListParams) (ShoppingList, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
 	CreateTool(ctx context.Context, arg CreateToolParams) (Tool, error)
 	CreateUnit(ctx context.Context, arg CreateUnitParams) (Unit, error)
@@ -67,6 +69,10 @@ type Querier interface {
 	// After a merge, a line can name its own food as a substitute. Those rows go.
 	DeleteSelfRecipeSubstitutions(ctx context.Context, groupID uuid.UUID) error
 	DeleteSession(ctx context.Context, tokenHash []byte) error
+	DeleteShoppingList(ctx context.Context, arg DeleteShoppingListParams) (int64, error)
+	DeleteShoppingListItemRecipes(ctx context.Context, arg DeleteShoppingListItemRecipesParams) error
+	DeleteShoppingListItems(ctx context.Context, arg DeleteShoppingListItemsParams) error
+	DeleteShoppingListLabels(ctx context.Context, listID uuid.UUID) error
 	DeleteTag(ctx context.Context, arg DeleteTagParams) (int64, error)
 	DeleteTool(ctx context.Context, arg DeleteToolParams) (int64, error)
 	DeleteUnit(ctx context.Context, arg DeleteUnitParams) (int64, error)
@@ -88,6 +94,7 @@ type Querier interface {
 	GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams) (Recipe, error)
 	// Returns the user behind a live session.
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
+	GetShoppingList(ctx context.Context, arg GetShoppingListParams) (ShoppingList, error)
 	GetTag(ctx context.Context, arg GetTagParams) (Tag, error)
 	GetTool(ctx context.Context, arg GetToolParams) (GetToolRow, error)
 	GetUnit(ctx context.Context, arg GetUnitParams) (Unit, error)
@@ -131,6 +138,8 @@ type Querier interface {
 	InsertRecipeNotes(ctx context.Context, arg InsertRecipeNotesParams) error
 	InsertRecipeTags(ctx context.Context, arg InsertRecipeTagsParams) error
 	InsertRecipeTools(ctx context.Context, arg InsertRecipeToolsParams) error
+	InsertShoppingListItemRecipes(ctx context.Context, arg InsertShoppingListItemRecipesParams) error
+	InsertShoppingListLabels(ctx context.Context, arg InsertShoppingListLabelsParams) (int64, error)
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ListAPITokensRow, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
@@ -147,6 +156,8 @@ type Querier interface {
 	// The items of a batch that have files in the data folder.
 	ListImportFileItems(ctx context.Context, arg ListImportFileItemsParams) ([]uuid.UUID, error)
 	ListImportItems(ctx context.Context, batchID uuid.UUID) ([]ListImportItemsRow, error)
+	// The lines of recipes, for the items that a recipe puts on a list.
+	ListIngredientsForShopping(ctx context.Context, arg ListIngredientsForShoppingParams) ([]ListIngredientsForShoppingRow, error)
 	ListInvites(ctx context.Context, arg ListInvitesParams) ([]ListInvitesRow, error)
 	ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error)
 	// The entries of one list: a day, or the week that starts on a day.
@@ -178,9 +189,19 @@ type Querier interface {
 	ListRecipeTags(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeTagsRow, error)
 	ListRecipeTools(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeToolsRow, error)
 	ListRecipesByIDs(ctx context.Context, arg ListRecipesByIDsParams) ([]Recipe, error)
+	ListShoppingListItemRecipes(ctx context.Context, listID uuid.UUID) ([]ListShoppingListItemRecipesRow, error)
+	ListShoppingListItems(ctx context.Context, listID uuid.UUID) ([]ListShoppingListItemsRow, error)
+	// All labels of the group in the order of the list. The labels that the
+	// list has no place for come last, by name.
+	ListShoppingListLabels(ctx context.Context, arg ListShoppingListLabelsParams) ([]ListShoppingListLabelsRow, error)
+	// The lists of a household, the newest first, with how many items each
+	// one has and how many of them are not checked.
+	ListShoppingLists(ctx context.Context, householdID uuid.UUID) ([]ListShoppingListsRow, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 	ListTags(ctx context.Context, arg ListTagsParams) ([]ListTagsRow, error)
 	ListTools(ctx context.Context, arg ListToolsParams) ([]ListToolsRow, error)
+	// The units of a group that convert to other units.
+	ListUnitMeasures(ctx context.Context, groupID uuid.UUID) ([]ListUnitMeasuresRow, error)
 	ListUnits(ctx context.Context, arg ListUnitsParams) ([]ListUnitsRow, error)
 	ListUsers(ctx context.Context) ([]User, error)
 	// The items with files that a worker can still take.
@@ -192,11 +213,15 @@ type Querier interface {
 	LockRecipeForUpdate(ctx context.Context, arg LockRecipeForUpdateParams) (Recipe, error)
 	// Serializes first-run setup within a transaction.
 	LockSetup(ctx context.Context) error
+	// One change at a time for a list, so two requests cannot merge into the
+	// same item or give the same position.
+	LockShoppingList(ctx context.Context, arg LockShoppingListParams) (ShoppingList, error)
 	MergeFoodIngredients(ctx context.Context, arg MergeFoodIngredientsParams) error
 	MergeFoodOnHand(ctx context.Context, arg MergeFoodOnHandParams) error
 	// Points the substitutions of recipe lines at the target. It leaves a row
 	// when the line already uses the target, or already names it as a substitute.
 	MergeFoodRecipeSubstitutions(ctx context.Context, arg MergeFoodRecipeSubstitutionsParams) error
+	MergeFoodShoppingItems(ctx context.Context, arg MergeFoodShoppingItemsParams) error
 	// Points "X can be replaced by from" at the target, with the same exceptions.
 	MergeFoodSubstitutionsIn(ctx context.Context, arg MergeFoodSubstitutionsInParams) error
 	// Moves "from can be replaced by X" to the target. It leaves the rows
@@ -204,6 +229,7 @@ type Querier interface {
 	// target. Those go when the merged food is deleted.
 	MergeFoodSubstitutionsOut(ctx context.Context, arg MergeFoodSubstitutionsOutParams) error
 	MergeUnitIngredients(ctx context.Context, arg MergeUnitIngredientsParams) error
+	MergeUnitShoppingItems(ctx context.Context, arg MergeUnitShoppingItemsParams) error
 	// Moves each entry to its list and its place.
 	PlaceMealPlanEntries(ctx context.Context, arg PlaceMealPlanEntriesParams) error
 	// True when a chain of sub-recipe links leads from one of @starts to @target.
@@ -212,6 +238,7 @@ type Querier interface {
 	RecordFailedLogin(ctx context.Context, arg RecordFailedLoginParams) (RecordFailedLoginRow, error)
 	// The worker stopped before the import ended. The item waits again.
 	ReleaseImportItem(ctx context.Context, id uuid.UUID) error
+	RenameShoppingList(ctx context.Context, arg RenameShoppingListParams) (ShoppingList, error)
 	ResetFailedLogins(ctx context.Context, id uuid.UUID) error
 	// rows is a JSON array of {name, plural_name, label_name}.
 	SeedFoods(ctx context.Context, arg SeedFoodsParams) (int64, error)
@@ -229,6 +256,7 @@ type Querier interface {
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
+	TouchShoppingList(ctx context.Context, id uuid.UUID) (ShoppingList, error)
 	UnsetFoodOnHand(ctx context.Context, arg UnsetFoodOnHandParams) error
 	UnsetToolOnHand(ctx context.Context, arg UnsetToolOnHandParams) error
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
@@ -242,6 +270,9 @@ type Querier interface {
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
 	UpdateTool(ctx context.Context, arg UpdateToolParams) (Tool, error)
 	UpdateUnit(ctx context.Context, arg UpdateUnitParams) (Unit, error)
+	// Writes new items and items that changed. The rows are JSON because
+	// sqlc does not accept unnest() with more than one array.
+	UpsertShoppingListItems(ctx context.Context, arg UpsertShoppingListItemsParams) error
 	// Takes one use from a live invite. No row means the invite is used up, expired or unknown.
 	UseInvite(ctx context.Context, tokenHash []byte) (UseInviteRow, error)
 	UsePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)

@@ -17,6 +17,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
+	"github.com/goatcheese82/mealie/server/internal/shopping"
 )
 
 // StatusClientClosed is the status of a request that the client stopped
@@ -59,6 +60,26 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("A rule needs a filter.")
 	case errors.Is(err, planner.ErrTooManyRules):
 		return huma.Error409Conflict("Your household has the most rules it can have. Remove one first.")
+	case errors.Is(err, shopping.ErrNotFound):
+		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, shopping.ErrNoName):
+		return huma.Error422UnprocessableEntity("A list needs a name.")
+	case errors.Is(err, shopping.ErrNoContent):
+		return huma.Error422UnprocessableEntity("An item needs a food or a note.")
+	case errors.Is(err, shopping.ErrBadUnit):
+		return huma.Error422UnprocessableEntity("The unit does not exist.")
+	case errors.Is(err, shopping.ErrBadFood):
+		return huma.Error422UnprocessableEntity("The food does not exist.")
+	case errors.Is(err, shopping.ErrBadLabel):
+		return huma.Error422UnprocessableEntity("A label does not exist.")
+	case errors.Is(err, shopping.ErrBadRecipe):
+		return huma.Error422UnprocessableEntity("A recipe does not exist.")
+	case errors.Is(err, shopping.ErrBadOrder):
+		return huma.Error422UnprocessableEntity("An id is in the order two times.")
+	case errors.Is(err, shopping.ErrTooManyLists):
+		return huma.Error409Conflict("Your household has the most shopping lists it can have. Remove one first.")
+	case errors.Is(err, shopping.ErrTooManyItems):
+		return huma.Error409Conflict("A shopping list can have 1000 items. Remove some first.")
 	case errors.Is(err, imports.ErrNoURLs):
 		return huma.Error422UnprocessableEntity("There is no web address to import.")
 	case errors.Is(err, imports.ErrTooMany):

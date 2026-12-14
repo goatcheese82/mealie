@@ -26,6 +26,64 @@
         ],
         "type": "object"
       },
+      "Add-shopping-list-itemsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Add-shopping-list-itemsRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingItemBody"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "Add-shopping-list-recipesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Add-shopping-list-recipesRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "recipes"
+        ],
+        "type": "object"
+      },
       "AdminUserOut": {
         "additionalProperties": false,
         "properties": {
@@ -77,6 +135,38 @@
           "fullName",
           "permissions",
           "locked"
+        ],
+        "type": "object"
+      },
+      "Check-shopping-list-itemsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Check-shopping-list-itemsRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "itemIds": {
+            "description": "Leave out for all items of the list",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "checked"
         ],
         "type": "object"
       },
@@ -865,6 +955,37 @@
         ],
         "type": "object"
       },
+      "Item": {
+        "additionalProperties": false,
+        "properties": {
+          "ingredientIds": {
+            "description": "The lines of the recipe to use. Leave out for all lines except the foods that your household has on hand.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "recipeId": {
+            "description": "A recipe of your group",
+            "type": "string"
+          },
+          "scale": {
+            "description": "How many batches. 1 when absent.",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 1000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "recipeId"
+        ],
+        "type": "object"
+      },
       "LabelBody": {
         "additionalProperties": false,
         "properties": {
@@ -1491,6 +1612,60 @@
         },
         "required": [
           "lists"
+        ],
+        "type": "object"
+      },
+      "Order-shopping-list-itemsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Order-shopping-list-itemsRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "itemIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "itemIds"
+        ],
+        "type": "object"
+      },
+      "Order-shopping-list-labelsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Order-shopping-list-labelsRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "labelIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "labelIds"
         ],
         "type": "object"
       },
@@ -3339,6 +3514,319 @@
         ],
         "type": "object"
       },
+      "ShoppingItemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "foodId": {
+            "description": "A food of your group. Necessary when there is no note.",
+            "type": "string"
+          },
+          "labelId": {
+            "description": "A label of your group. Leave out for the label of the food.",
+            "type": "string"
+          },
+          "note": {
+            "description": "Necessary when there is no food",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Leave out for an item without an amount",
+            "format": "double",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unitId": {
+            "description": "A unit of your group",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ShoppingItemFoodOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pluralName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pluralName"
+        ],
+        "type": "object"
+      },
+      "ShoppingItemOut": {
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "food": {
+            "$ref": "#/components/schemas/ShoppingItemFoodOut"
+          },
+          "id": {
+            "type": "string"
+          },
+          "labelId": {
+            "description": "The label that the item shows below: its own label, or the label of its food",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "ownLabelId": {
+            "description": "The label that a person gave to the item. Absent when the item has the label of its food.",
+            "type": "string"
+          },
+          "position": {
+            "description": "The place in the list. Items are in this order.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "quantity": {
+            "description": "0 for an item without an amount",
+            "format": "double",
+            "type": "number"
+          },
+          "recipes": {
+            "description": "The parts of the item that come from recipes",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingItemRecipeOut"
+            },
+            "type": "array"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/IngredientUnitOut"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "checked",
+          "quantity",
+          "note",
+          "recipes",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ShoppingItemRecipeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "description": "The note of the line in the recipe",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "The quantity for one batch of the recipe, in the unit of the item",
+            "format": "double",
+            "type": "number"
+          },
+          "recipeId": {
+            "type": "string"
+          },
+          "scale": {
+            "description": "How many batches of the recipe this item has",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "recipeId",
+          "quantity",
+          "scale",
+          "note"
+        ],
+        "type": "object"
+      },
+      "ShoppingListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ShoppingListBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ShoppingListOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ShoppingListOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingItemOut"
+            },
+            "type": "array"
+          },
+          "labels": {
+            "description": "All labels of your group, in the order of this list",
+            "items": {
+              "$ref": "#/components/schemas/LabelOut"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recipes": {
+            "description": "The recipes that the items come from, by name",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListRecipeOut"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "description": "Also changes when an item of the list changes",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "items",
+          "recipes",
+          "labels",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ShoppingListRecipeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "recipe": {
+            "$ref": "#/components/schemas/RecipeSummaryOut"
+          },
+          "scale": {
+            "description": "How many batches of the recipe the list has. 0 when only checked items have the recipe.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "recipe",
+          "scale"
+        ],
+        "type": "object"
+      },
+      "ShoppingListSummaryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "description": "The person who made the list. Absent when the account is deleted.",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "itemCount": {
+            "description": "How many items the list has",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "openCount": {
+            "description": "How many of the items are not checked",
+            "format": "int64",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Also changes when an item of the list changes",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "itemCount",
+          "openCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ShoppingListsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ShoppingListsOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListSummaryOut"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "SubstituteFoodOut": {
         "additionalProperties": false,
         "properties": {
@@ -3604,6 +4092,48 @@
           "aliases",
           "updatedAt"
         ],
+        "type": "object"
+      },
+      "Update-shopping-list-itemRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/Update-shopping-list-itemRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "foodId": {
+            "description": "A food of your group. Necessary when there is no note.",
+            "type": "string"
+          },
+          "labelId": {
+            "description": "A label of your group. Leave out for the label of the food.",
+            "type": "string"
+          },
+          "note": {
+            "description": "Necessary when there is no food",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Leave out for an item without an amount",
+            "format": "double",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unitId": {
+            "description": "A unit of your group",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateHouseholdInputBody": {
@@ -10642,6 +11172,1204 @@
         "summary": "Add the starter units",
         "tags": [
           "Seeds"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists": {
+      "get": {
+        "description": "A shopping list is for your household. Every person of the household can read and change it. A household can have 100 lists, and a list can have 1000 items.\n\nEach operation that changes the items of a list answers with the whole list, so a client always has the list as it is.\n\nThe newest list is first.",
+        "operationId": "list-shopping-lists",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Shopping lists of your household",
+        "tags": [
+          "Shopping lists"
+        ]
+      },
+      "post": {
+        "description": "A shopping list is for your household. Every person of the household can read and change it. A household can have 100 lists, and a list can have 1000 items.\n\nEach operation that changes the items of a list answers with the whole list, so a client always has the list as it is.",
+        "operationId": "create-shopping-list",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingListBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Make a shopping list",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}": {
+      "delete": {
+        "operationId": "delete-shopping-list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove a shopping list and its items",
+        "tags": [
+          "Shopping lists"
+        ]
+      },
+      "get": {
+        "description": "A shopping list is for your household. Every person of the household can read and change it. A household can have 100 lists, and a list can have 1000 items.\n\nEach operation that changes the items of a list answers with the whole list, so a client always has the list as it is.\n\nThe items are in the order of their positions. The labels are all labels of your group, in the order of this list, so a client can show the items of each label together.",
+        "operationId": "get-shopping-list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "A shopping list with its items",
+        "tags": [
+          "Shopping lists"
+        ]
+      },
+      "put": {
+        "operationId": "rename-shopping-list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingListBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Give a shopping list a new name",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}/checked": {
+      "put": {
+        "description": "Sets checked for the items of itemIds, or for all items of the list when itemIds is absent. An id that the list does not have is ignored, because another person can remove an item at the same time.\n\nAn item that is not checked any more merges with an item that is the same thing.",
+        "operationId": "check-shopping-list-items",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Check-shopping-list-itemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Check or uncheck items",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}/checked-items": {
+      "delete": {
+        "operationId": "delete-checked-shopping-list-items",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove the checked items of a shopping list",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}/items": {
+      "post": {
+        "description": "An item is a food, or only a note such as \"paper towels\". An item can have a quantity and a unit.\n\nTwo items that are not checked become one item when they are the same thing: the same food, or no food and the same note. Their units must be the same, or the two units must have a standard measure of the same kind (two volumes or two weights). The quantities add. With different units, the result is in the larger unit, or in the smaller unit when it is less than 1 of the larger unit. The notes of the two are joined with \" | \". The parts from recipes stay with the item.\n\nThis happens when an item goes on the list, when an item changes, and when a checked item is not checked any more. Checked items do not merge.\n\nAn item that does not merge goes to the end of the list.",
+        "operationId": "add-shopping-list-items",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Add-shopping-list-itemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Put items on a shopping list",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}/items/{itemId}": {
+      "delete": {
+        "operationId": "delete-shopping-list-item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove an item from a shopping list",
+        "tags": [
+          "Shopping lists"
+        ]
+      },
+      "put": {
+        "description": "An item is a food, or only a note such as \"paper towels\". An item can have a quantity and a unit.\n\nTwo items that are not checked become one item when they are the same thing: the same food, or no food and the same note. Their units must be the same, or the two units must have a standard measure of the same kind (two volumes or two weights). The quantities add. With different units, the result is in the larger unit, or in the smaller unit when it is less than 1 of the larger unit. The notes of the two are joined with \" | \". The parts from recipes stay with the item.\n\nThis happens when an item goes on the list, when an item changes, and when a checked item is not checked any more. Checked items do not merge.\n\nThe body replaces the quantity, the unit, the food, the note and the label of the item. When the item merges into another item, its id is not in the answer any more.",
+        "operationId": "update-shopping-list-item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Update-shopping-list-itemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change an item of a shopping list",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}/label-order": {
+      "put": {
+        "description": "The order is for this list only, for example the order of the aisles of one shop. The labels that labelIds does not have come after them, by name. An empty labelIds puts all labels in the order of their names.",
+        "operationId": "order-shopping-list-labels",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Order-shopping-list-labelsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the order of the labels on a shopping list",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}/order": {
+      "put": {
+        "description": "The items of itemIds get the places that they have now, in the order of itemIds. The other items stay where they are, so a client can send only the items of one label. An id that the list does not have is ignored.",
+        "operationId": "order-shopping-list-items",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Order-shopping-list-itemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Put items of a shopping list in a new order",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}/recipes": {
+      "post": {
+        "description": "Puts the lines of recipes on the list, as items that merge with the items of the list. A line that is another recipe gives the lines of that recipe.\n\nWithout ingredientIds, all lines go on the list except the ones for a food that your household has on hand. With ingredientIds, only those lines go on the list. A line that is another recipe then brings the lines of that recipe.\n\nEach item knows which recipes it comes from, and how much each recipe gave. The recipes of a list, and the batches of each one, come from the items that are not checked.",
+        "operationId": "add-shopping-list-recipes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Add-shopping-list-recipesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Put the ingredients of recipes on a shopping list",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/{id}/recipes/{recipeId}": {
+      "delete": {
+        "description": "Each item that is not checked loses what the recipe gave to it: its quantity goes down, and the item goes off the list when nothing is left and no other recipe has a part in it. Checked items stay as they are.\n\nWith batches, only that many batches of the recipe go off the list. The answer is 404 when no item that is not checked has the recipe.",
+        "operationId": "remove-shopping-list-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "recipeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many batches to take off. Leave out, or 0, for all of them.",
+            "explode": false,
+            "in": "query",
+            "name": "batches",
+            "schema": {
+              "description": "How many batches to take off. Leave out, or 0, for all of them.",
+              "format": "double",
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Take a recipe off a shopping list",
+        "tags": [
+          "Shopping lists"
         ]
       }
     },

@@ -33,6 +33,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/safehttp"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/server"
+	"github.com/goatcheese82/mealie/server/internal/shopping"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/version"
 	"github.com/goatcheese82/mealie/server/internal/video"
@@ -129,6 +130,7 @@ func run() error {
 		RecipeFiles: recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
 		AI:          models,
 		Planner:     planner.New(pool, recipeSvc),
+		Shopping:    shopping.New(pool, recipeSvc),
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),

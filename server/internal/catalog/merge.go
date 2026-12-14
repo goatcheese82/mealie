@@ -46,6 +46,9 @@ func (s *Service) MergeFoods(ctx context.Context, sc Scope, fromID, intoID uuid.
 		if err := q.MergeFoodIngredients(ctx, store.MergeFoodIngredientsParams{IntoID: &intoID, FromID: &fromID, GroupID: sc.GroupID}); err != nil {
 			return err
 		}
+		if err := q.MergeFoodShoppingItems(ctx, store.MergeFoodShoppingItemsParams{IntoID: &intoID, FromID: &fromID, GroupID: sc.GroupID}); err != nil {
+			return err
+		}
 		if err := q.MergeFoodOnHand(ctx, store.MergeFoodOnHandParams{IntoID: intoID, FromID: fromID, GroupID: sc.GroupID}); err != nil {
 			return err
 		}
@@ -92,6 +95,9 @@ func (s *Service) MergeUnits(ctx context.Context, sc Scope, fromID, intoID uuid.
 			return err
 		}
 		if err := q.MergeUnitIngredients(ctx, store.MergeUnitIngredientsParams{IntoID: &intoID, FromID: &fromID, GroupID: sc.GroupID}); err != nil {
+			return err
+		}
+		if err := q.MergeUnitShoppingItems(ctx, store.MergeUnitShoppingItemsParams{IntoID: &intoID, FromID: &fromID, GroupID: sc.GroupID}); err != nil {
 			return err
 		}
 		aliases := mergedAliases(into.Aliases,

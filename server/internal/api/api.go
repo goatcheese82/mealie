@@ -18,6 +18,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
+	"github.com/goatcheese82/mealie/server/internal/shopping"
 	"github.com/goatcheese82/mealie/server/internal/store"
 )
 
@@ -43,8 +44,9 @@ type Deps struct {
 	Log           *slog.Logger
 	RecipeFiles   *recipezip.Service
 	// AI asks a language model. It is nil when the server has no model.
-	AI      *ai.Client
-	Planner *planner.Service
+	AI       *ai.Client
+	Planner  *planner.Service
+	Shopping *shopping.Service
 }
 
 // Config returns the Huma configuration for the Mealie API.
@@ -82,6 +84,7 @@ func Register(a huma.API, d Deps) {
 	h.registerRecipeImportBatches(a)
 	h.registerRecipeFiles(a)
 	h.registerMealPlans(a)
+	h.registerShoppingLists(a)
 }
 
 type handlers struct {
