@@ -3,6 +3,7 @@ package mealieimport
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -28,6 +29,12 @@ const (
 	kRecipe
 	kStep
 	kRef
+	kComment
+	kEvent
+	kCookbook
+	kRule
+	kList
+	kItem
 )
 
 type row = map[string]any
@@ -190,10 +197,116 @@ func testDump(t *testing.T) *dump {
 		"recipes_to_tools": {
 			{"recipe_id": r1, "tool_id": uid(kTool, 1)}, {"recipe_id": r5, "tool_id": uid(kTool, 1)},
 		},
-		"recipe_comments": {{"id": uid(0xc0, 1)}, {"id": uid(0xc0, 2)}},
-		"cookbooks":       {{"id": uid(0xc1, 1)}},
-		"server_tasks":    {{"id": 1}, {"id": 2}, {"id": 3}},
-		"shopping_lists":  {},
+		"users_to_recipes": {
+			{"user_id": u1, "recipe_id": r1, "rating": 4.3, "is_favorite": true, "created_at": "2024-02-01T10:00:00"},
+			{"user_id": u1, "recipe_id": r1, "rating": 2, "is_favorite": false},
+			{"user_id": u2, "recipe_id": r1, "rating": 0, "is_favorite": false},
+			{"user_id": u2, "recipe_id": r2, "rating": 9, "is_favorite": false},
+			{"user_id": u2, "recipe_id": r3, "rating": nil, "is_favorite": 1},
+			{"user_id": uid(kUser, 3), "recipe_id": r1, "rating": 3},
+			{"user_id": u1, "recipe_id": r5, "rating": 3},
+			{"user_id": u1, "recipe_id": r4, "rating": 3},
+		},
+		"households_to_recipes": {
+			{"household_id": h1, "recipe_id": r1, "last_made": "2024-06-01T12:00:00"},
+			{"household_id": h2, "recipe_id": r1, "last_made": "2024-07-01T12:00:00"},
+			{"household_id": h1, "recipe_id": r2, "last_made": nil},
+			{"household_id": h3, "recipe_id": r1, "last_made": "2024-07-01T12:00:00"},
+			{"household_id": h1, "recipe_id": r3, "last_made": "2024-05-05T00:00:00"},
+		},
+		"recipe_comments": {
+			{"id": uid(kComment, 1), "recipe_id": r1, "user_id": u1, "text": "Good.\x00", "created_at": "2024-02-02T10:00:00",
+				"update_at": "2024-02-03T10:00:00"},
+			{"id": uid(kComment, 2), "recipe_id": r1, "user_id": uid(kUser, 3), "text": "Anonymous"},
+			{"id": uid(kComment, 3), "recipe_id": r1, "user_id": u1, "text": "  "},
+			{"id": uid(kComment, 4), "recipe_id": r4, "user_id": u1, "text": "Lost"},
+			{"id": uid(kComment, 1), "recipe_id": r1, "user_id": u1, "text": "Twice"},
+			{"id": uid(kComment, 5), "recipe_id": r5, "user_id": u1, "text": "Across groups"},
+		},
+		"recipe_timeline_events": {
+			{"id": uid(kEvent, 1), "recipe_id": r1, "user_id": u1, "subject": "recipe.recipe-created", "event_type": "system",
+				"timestamp": "2024-03-01T08:00:00"},
+			{"id": uid(kEvent, 2), "recipe_id": r1, "user_id": u1, "subject": "Ben made this", "message": "Nice", "event_type": "comment",
+				"image": "has image", "timestamp": "2024-06-01T12:00:00", "created_at": "2024-06-02T09:00:00"},
+			{"id": uid(kEvent, 3), "recipe_id": r1, "user_id": u1, "subject": "recipe.made-this-as-side|Ben", "event_type": "info",
+				"image": "does not have image", "timestamp": "2024-05-01T12:00:00"},
+			{"id": uid(kEvent, 4), "recipe_id": r3, "user_id": u1, "subject": "Tested", "message": nil, "event_type": "info",
+				"timestamp": "2024-05-01T00:00:00"},
+			{"id": uid(kEvent, 5), "recipe_id": r2, "user_id": uid(kUser, 3), "subject": "Someone made this", "event_type": "comment",
+				"timestamp": nil, "created_at": "2024-01-01T00:00:00"},
+			{"id": uid(kEvent, 6), "recipe_id": r4, "user_id": u1, "subject": "Lost", "event_type": "info"},
+		},
+		"cookbooks": {
+			{"id": uid(kCookbook, 1), "group_id": g1, "household_id": h1, "position": 2, "name": "Quick", "slug": "quick",
+				"description": "Fast food.", "public": true, "query_filter_string": `tags.id IN ["` + uid(kTag, 1) + `"]`},
+			{"id": uid(kCookbook, 2), "group_id": g1, "household_id": h1, "position": 1, "name": "Quick", "slug": "quick",
+				"query_filter_string": ""},
+			{"id": uid(kCookbook, 3), "group_id": g1, "household_id": h2, "position": 5, "name": " ", "slug": "",
+				"query_filter_string": `favourite_colour = "red"`},
+			{"id": uid(kCookbook, 4), "group_id": g1, "household_id": uid(kHousehold, 9), "name": "Lost", "slug": "lost"},
+		},
+		"group_meal_plans": {
+			{"id": 1, "group_id": g1, "user_id": u1, "date": "2024-06-03", "entry_type": "dinner", "recipe_id": r1,
+				"recipe_scale": 2, "position": 1, "title": "", "text": ""},
+			{"id": 2, "group_id": g1, "user_id": u1, "date": "2024-06-03", "entry_type": "dinner", "title": "Leftovers",
+				"text": "From Sunday.", "position": 0, "recipe_scale": 1},
+			{"id": 3, "group_id": g1, "user_id": u2, "date": "2024-06-03", "end_date": "2024-06-09", "entry_type": "brunch",
+				"title": "Eggs", "recipe_scale": 0},
+			{"id": 4, "group_id": g1, "user_id": uid(kUser, 3), "date": "2024-06-04", "entry_type": "lunch", "recipe_id": r5,
+				"title": "Out"},
+			{"id": 5, "group_id": g1, "user_id": u1, "date": "2024-06-04", "entry_type": "lunch", "recipe_id": r4, "title": ""},
+			{"id": 6, "group_id": g1, "user_id": u1, "date": nil, "entry_type": "lunch", "title": "No day"},
+			{"id": 7, "group_id": uid(kGroup, 9), "user_id": nil, "date": "2024-06-04", "entry_type": "lunch", "title": "Lost"},
+		},
+		"group_meal_plan_rules": {
+			{"id": uid(kRule, 1), "group_id": g1, "household_id": h1, "day": "monday", "entry_type": "dinner",
+				"query_filter_string": `tags.id IN ["` + uid(kTag, 1) + `"]`},
+			{"id": uid(kRule, 2), "group_id": g1, "household_id": h1, "day": "unset", "entry_type": "unset",
+				"query_filter_string": `last_made <= "$NOW-6m"`},
+			{"id": uid(kRule, 3), "group_id": g1, "household_id": h1, "day": "someday", "entry_type": "dinner",
+				"query_filter_string": `rating > 3`},
+			{"id": uid(kRule, 4), "group_id": g1, "household_id": h1, "day": "unset", "entry_type": "", "query_filter_string": ""},
+			{"id": uid(kRule, 5), "group_id": g1, "household_id": h1, "day": "friday", "entry_type": "lunch",
+				"query_filter_string": `rating > "good"`},
+			{"id": uid(kRule, 6), "group_id": g1, "household_id": uid(kHousehold, 9), "day": "friday", "entry_type": "lunch",
+				"query_filter_string": `rating > 3`},
+		},
+		"shopping_lists": {
+			{"id": uid(kList, 1), "group_id": g1, "user_id": u1, "name": "Weekly", "created_at": "2024-06-01T10:00:00"},
+			{"id": uid(kList, 2), "group_id": g1, "user_id": uid(kUser, 3), "name": ""},
+			{"id": uid(kList, 3), "group_id": uid(kGroup, 9), "user_id": u1, "name": "Lost"},
+		},
+		"shopping_list_items": {
+			{"id": uid(kItem, 1), "shopping_list_id": uid(kList, 1), "position": 5, "quantity": 2, "food_id": f1,
+				"label_id": uid(kLabel, 1), "unit_id": uid(kUnit, 1), "note": "cold", "checked": 1},
+			{"id": uid(kItem, 2), "shopping_list_id": uid(kList, 1), "position": 1, "quantity": -1, "note": "towels"},
+			{"id": uid(kItem, 3), "shopping_list_id": uid(kList, 1), "position": 9, "food_id": f3, "note": ""},
+			{"id": uid(kItem, 4), "shopping_list_id": uid(kList, 1), "position": 7, "quantity": 1, "food_id": f2,
+				"label_id": uid(kLabel, 2), "unit_id": uid(kUnit, 4)},
+			{"id": uid(kItem, 5), "shopping_list_id": uid(kList, 9), "position": 0, "note": "lost"},
+		},
+		"shopping_list_recipe_reference": {
+			{"shopping_list_id": uid(kList, 1), "recipe_id": r2, "recipe_quantity": 2},
+		},
+		"shopping_list_item_recipe_reference": {
+			{"shopping_list_item_id": uid(kItem, 1), "recipe_id": r2, "recipe_quantity": 1, "recipe_scale": 2, "recipe_note": "cold"},
+			// The soup is an ingredient of the stock, which is on the list.
+			{"shopping_list_item_id": uid(kItem, 1), "recipe_id": r1, "recipe_quantity": 3, "recipe_scale": 1},
+			{"shopping_list_item_id": uid(kItem, 4), "recipe_id": r3, "recipe_quantity": 1, "recipe_scale": 0},
+			{"shopping_list_item_id": uid(kItem, 4), "recipe_id": r5, "recipe_quantity": 1, "recipe_scale": 1},
+			{"shopping_list_item_id": uid(kItem, 3), "recipe_id": r1, "recipe_quantity": 1, "recipe_scale": 1},
+		},
+		"shopping_lists_multi_purpose_labels": {
+			{"shopping_list_id": uid(kList, 1), "label_id": uid(kLabel, 1), "position": 3},
+			{"shopping_list_id": uid(kList, 1), "label_id": uid(kLabel, 2), "position": 1},
+			{"shopping_list_id": uid(kList, 1), "label_id": uid(kLabel, 1), "position": 0},
+			{"shopping_list_id": uid(kList, 1), "label_id": uid(kLabel, 3), "position": 2},
+			{"shopping_list_id": uid(kList, 9), "label_id": uid(kLabel, 1), "position": 0},
+		},
+		"recipe_share_tokens": {{"id": uid(0xc0, 1)}, {"id": uid(0xc0, 2)}},
+		"webhook_urls":        {{"id": uid(0xc1, 1)}},
+		"server_tasks":        {{"id": 1}, {"id": 2}, {"id": 3}},
+		"invite_tokens":       {},
 	}
 	raw, err := json.Marshal(tables)
 	if err != nil {
@@ -475,8 +588,210 @@ func TestBuild(t *testing.T) {
 		}
 	})
 
+	// short writes an id as the kind and the number of uid, and a time as
+	// its day and hour.
+	var short func(v any) string
+	short = func(v any) string {
+		switch v := v.(type) {
+		case uuid.UUID:
+			if v[0] != 0 {
+				return "new"
+			}
+			return fmt.Sprintf("%x.%d", v[11], v[15])
+		case *uuid.UUID:
+			if v == nil {
+				return "-"
+			}
+			return short(*v)
+		case time.Time:
+			return v.Format("2006-01-02T15")
+		case *time.Time:
+			if v == nil {
+				return "-"
+			}
+			return v.Format("2006-01-02")
+		case *string:
+			if v == nil {
+				return "-"
+			}
+			return *v
+		case *float64:
+			if v == nil {
+				return "-"
+			}
+			return fmt.Sprint(*v)
+		}
+		return fmt.Sprint(v)
+	}
+	line := func(values ...any) string {
+		parts := make([]string, len(values))
+		for i, v := range values {
+			parts[i] = short(v)
+		}
+		return strings.Join(parts, " | ")
+	}
+	same := func(t *testing.T, what string, got []string, want ...string) {
+		t.Helper()
+		if !slices.Equal(got, want) {
+			t.Errorf("%s:\n got %q\nwant %q", what, got, want)
+		}
+	}
+	// The ids of the kinds, as short writes them.
+	const user, recipe, household, food, unit, label = "a2", "a9", "a1", "a8", "a7", "a3"
+
+	t.Run("marks and comments", func(t *testing.T) {
+		var got []string
+		for _, m := range p.Marks {
+			got = append(got, line(m.UserID, m.RecipeID, m.GroupID == parse(uid(kGroup, 1)), m.Rating, m.Favorite, m.CreatedAt))
+		}
+		// A rating is a whole or a half from a half to 5. The second row
+		// of a person for a recipe, a row without a rating and a favorite,
+		// and the rows of a user or a recipe that the import does not
+		// have are left out.
+		same(t, "marks", got,
+			user+".1 | "+recipe+".1 | true | 4.5 | true | 2024-02-01T10",
+			user+".2 | "+recipe+".2 | true | 5 | false | 2026-01-02T03",
+			user+".2 | "+recipe+".3 | true | - | true | 2026-01-02T03")
+		if !hasWarning(p, "2 ratings were not a number") {
+			t.Errorf("warnings: %q", p.Warnings)
+		}
+
+		got = nil
+		for _, c := range p.Comments {
+			got = append(got, line(c.ID, c.RecipeID, c.UserID, c.Body, c.CreatedAt, c.UpdatedAt))
+		}
+		same(t, "comments", got,
+			"ac.1 | "+recipe+".1 | "+user+".1 | Good. | 2024-02-02T10 | 2024-02-03T10",
+			"ac.2 | "+recipe+".1 | - | Anonymous | 2026-01-02T03 | 2026-01-02T03",
+			"ac.5 | "+recipe+".5 | - | Across groups | 2026-01-02T03 | 2026-01-02T03")
+		if !hasWarning(p, "1 comments had no text") || !hasWarning(p, "2 comments were of a user who is not in the backup") {
+			t.Errorf("warnings: %q", p.Warnings)
+		}
+	})
+
+	t.Run("the timeline", func(t *testing.T) {
+		var got []string
+		for _, e := range p.Events {
+			got = append(got, line(e.ID, e.RecipeID, e.HouseholdID, e.UserID, e.Kind, e.Meal, e.Message, e.HappenedAt, e.CreatedAt))
+		}
+		same(t, "events", got,
+			// "I made this": the subject is the name of the person.
+			"ad.2 | "+recipe+".1 | "+household+".1 | "+user+".1 | made | - | Nice | 2024-06-01T12 | 2024-06-02T09",
+			// From the meal plan: the subject has the meal.
+			"ad.3 | "+recipe+".1 | "+household+".1 | "+user+".1 | made | side |  | 2024-05-01T12 | 2024-05-01T12",
+			// Another subject stays. The entry is of the household of the
+			// person, not of the household of the recipe.
+			"ad.4 | "+recipe+".3 | "+household+".1 | "+user+".1 | made | - | Tested | 2024-05-01T00 | 2024-05-01T00",
+			// A user that the import does not have: the household of the recipe.
+			"ad.5 | "+recipe+".2 | "+household+".1 | - | made | - | Someone made this | 2024-01-01T00 | 2024-01-01T00",
+			// Last-made dates that are newer than the events of the household.
+			"new | "+recipe+".1 | "+household+".2 | - | made | - |  | 2024-07-01T12 | 2024-07-01T12",
+			"new | "+recipe+".3 | "+household+".1 | - | made | - |  | 2024-05-05T00 | 2024-05-05T00")
+		for _, part := range []string{
+			"1 timeline entries were of a user who is not in the backup", "1 timeline entries had a picture",
+			"2 recipes had a last-made date that was newer",
+		} {
+			if !hasWarning(p, part) {
+				t.Errorf("no warning with %q: %q", part, p.Warnings)
+			}
+		}
+	})
+
+	t.Run("cookbooks", func(t *testing.T) {
+		var got []string
+		for _, c := range p.Cookbooks {
+			got = append(got, line(c.ID, c.HouseholdID, c.Position, c.Name, c.Slug, c.Description, c.IsPublic, c.Filter))
+		}
+		same(t, "cookbooks", got,
+			"ae.2 | "+household+".1 | 0 | Quick | quick |  | false | ",
+			"ae.1 | "+household+".1 | 1 | Quick | quick-2 | Fast food. | true | tags.id IN ["+uid(kTag, 1)+"]",
+			"ae.3 | "+household+".2 | 0 | Cookbook | cookbook |  | false | ")
+		if !hasWarning(p, `Cookbook "Cookbook"`, `no field for "favourite_colour"`, `The filter in Mealie was: favourite_colour = "red"`) ||
+			!hasWarning(p, "1 cookbooks were not in a household") {
+			t.Errorf("warnings: %q", p.Warnings)
+		}
+	})
+
+	t.Run("the meal plan", func(t *testing.T) {
+		var got []string
+		for _, e := range p.MealPlanEntries {
+			got = append(got, line(e.HouseholdID, e.UserID, e.Day, e.EndDay, e.EntryType, e.Position, e.Title, e.Note, e.RecipeID, e.RecipeScale))
+		}
+		same(t, "entries", got,
+			household+".1 | "+user+".1 | 2024-06-03T00 | - | dinner | 0 | Leftovers | From Sunday. | - | 1",
+			// An entry for a week has its own places. Its user is in the second household.
+			household+".2 | "+user+".2 | 2024-06-03T00 | 2024-06-09 | dinner | 0 | Eggs |  | - | 1",
+			household+".1 | "+user+".1 | 2024-06-03T00 | - | dinner | 1 |  |  | "+recipe+".1 | 2",
+			// A user and a recipe that the import does not have.
+			household+".1 | - | 2024-06-04T00 | - | lunch | 0 | Out |  | - | 1")
+		for _, part := range []string{
+			"1 meal plan entries were not in a group", "1 meal plan entries had no date",
+			"1 meal plan entries had no title and no recipe", "1 meal plan entries were of a user who is not in the backup",
+			"1 meal plan entries had a kind of meal",
+		} {
+			if !hasWarning(p, part) {
+				t.Errorf("no warning with %q: %q", part, p.Warnings)
+			}
+		}
+
+		got = nil
+		for _, r := range p.MealPlanRules {
+			got = append(got, line(r.ID, r.HouseholdID, r.Weekday, r.EntryType, r.Filter))
+		}
+		same(t, "rules", got,
+			"af.1 | "+household+".1 | monday | dinner | tags.id IN ["+uid(kTag, 1)+"]",
+			"af.2 | "+household+".1 | - | - | lastMade <= $NOW-6M OR lastMade IS NULL")
+		if !hasWarning(p, "2 meal plan rules were not in a household") || !hasWarning(p, "1 meal plan rules had no filter") ||
+			!hasWarning(p, "A meal plan rule was left out", "not a number", `rating > "good"`) {
+			t.Errorf("warnings: %q", p.Warnings)
+		}
+	})
+
+	t.Run("shopping lists", func(t *testing.T) {
+		var got []string
+		for _, l := range p.ShoppingLists {
+			got = append(got, line(l.ID, l.HouseholdID, l.UserID, l.Name, l.CreatedAt))
+		}
+		same(t, "lists", got,
+			"b0.1 | "+household+".1 | "+user+".1 | Weekly | 2024-06-01T10",
+			"b0.2 | "+household+".1 | - | Shopping list | 2026-01-02T03")
+		if !hasWarning(p, `Shopping list "Shopping list" is of a user`) || !hasWarning(p, `Shopping list "Lost" was not in a group`) {
+			t.Errorf("warnings: %q", p.Warnings)
+		}
+
+		got = nil
+		for _, i := range p.ShoppingListItems {
+			got = append(got, line(i.ID, i.ListID, i.Position, i.Checked, i.Quantity, i.UnitID, i.FoodID, i.LabelID, i.Note))
+		}
+		same(t, "items", got,
+			"b1.2 | b0.1 | 0 | false | 0 | - | - | - | towels",
+			// The label of the item is the label of its food, so the item has none of its own.
+			"b1.1 | b0.1 | 1 | true | 2 | "+unit+".1 | "+food+".1 | - | cold",
+			// A label of its own, and a unit of another group.
+			"b1.4 | b0.1 | 2 | false | 1 | - | "+food+".2 | "+label+".2 | ")
+		if !hasWarning(p, "1 shopping list items had no food and no note") {
+			t.Errorf("warnings: %q", p.Warnings)
+		}
+
+		got = nil
+		for _, r := range p.ShoppingListItemRecipes {
+			got = append(got, line(r.ItemID, r.RecipeID, r.Quantity, r.Scale, r.Note))
+		}
+		same(t, "recipes of items", got,
+			// 1 for a batch of the stock, and 3 of the soup for the two
+			// batches of the stock: 2.5 for a batch.
+			"b1.1 | "+recipe+".2 | 2.5 | 2 | cold",
+			"b1.4 | "+recipe+".3 | 1 | 1 | ")
+
+		got = nil
+		for _, l := range p.ShoppingListLabels {
+			got = append(got, line(l.ListID, l.LabelID, l.Position))
+		}
+		same(t, "labels", got, "b0.1 | "+label+".1 | 0", "b0.1 | "+label+".2 | 1")
+	})
+
 	t.Run("not imported", func(t *testing.T) {
-		if fmt.Sprint(p.NotImported) != "[{recipe comments 2} {cookbooks 1}]" {
+		if fmt.Sprint(p.NotImported) != "[{recipe share links 2} {webhooks 1}]" {
 			t.Errorf("not imported: %v", p.NotImported)
 		}
 	})

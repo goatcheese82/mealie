@@ -191,7 +191,7 @@
 			{/if}
 		</ul>
 	{:else}
-		<p class="font-mono text-xs break-all text-muted-foreground">{book.filter}</p>
+		<p class="font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">{book.filter}</p>
 	{/if}
 	{#if r.missing}
 		<p class="text-sm text-destructive">{m.cookbooks_missing()}</p>

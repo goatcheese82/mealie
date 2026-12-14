@@ -48,7 +48,7 @@ type timelineEvent struct {
 
 func TestSocial(t *testing.T) {
 	e := newEnv(t, true)
-	ben, _ := e.setup(t, "ben")         // admin
+	ben, benMe := e.setup(t, "ben")     // admin
 	ann, annMe := e.join(t, ben, "ann") // the same household, not an admin
 	eve := newClient(t, e.url)          // another group
 	eve.want(201, "POST", "/api/v1/auth/register", account("eve"), nil)
@@ -211,6 +211,12 @@ func TestSocial(t *testing.T) {
 		check(t, "favorites of joe", names(joe, where("favorite = true")), "")
 		check(t, "not a favorite of ann", names(ann, where("favorite = false")), "Bean stew")
 		check(t, "favorites and a second condition", names(ann, where(`favorite = true AND name LIKE "%soup%"`)), "Tomato soup")
+		// The people of the group can ask for the favorites of another person.
+		check(t, "favorites of ann, for ben", names(ben, where("favoritedBy.id IN ["+annMe.ID+"]")), "Joe's pie, Tomato soup")
+		check(t, "favorites of two people", names(joe, where("favoritedBy.id IN ["+annMe.ID+", "+benMe.ID+"]")),
+			"Bean stew, Joe's pie, Tomato soup")
+		check(t, "nobody's favorite", names(ben, where("favoritedBy.id IS NULL")), "")
+		check(t, "not a favorite of ann, for ben", names(ben, where("favoritedBy.id != "+annMe.ID)), "Bean stew")
 		// A cookbook with this filter is "my favorites" for each reader.
 		var book struct{ Slug string }
 		ben.want(201, "POST", "/api/v1/cookbooks", obj{"name": "Favorites", "filter": "favorite = true"}, &book)

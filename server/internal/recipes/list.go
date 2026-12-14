@@ -74,6 +74,8 @@ const categoryExists = "EXISTS (SELECT 1 FROM recipe_categories x JOIN categorie
 const toolExists = "EXISTS (SELECT 1 FROM recipe_tools x JOIN tools t ON t.id = x.tool_id WHERE x.recipe_id = r.id AND {cond})"
 const foodExists = "EXISTS (SELECT 1 FROM recipe_ingredients x JOIN foods t ON t.id = x.food_id WHERE x.recipe_id = r.id AND {cond})"
 
+const favoriteExists = "EXISTS (SELECT 1 FROM recipe_marks t WHERE t.recipe_id = r.id AND t.favorite AND {cond})"
+
 // The marks of a recipe. {user} and {household} are the actor, see vars.
 const (
 	averageRating = "(SELECT avg(m.rating) FROM recipe_marks m WHERE m.recipe_id = r.id)"
@@ -121,6 +123,8 @@ var Fields = filter.Schema{
 	"tools.name":      {Kind: filter.Text, Column: "t.name", Exists: toolExists},
 	"foods.id":        {Kind: filter.UUID, Column: "t.id", Exists: foodExists},
 	"foods.name":      {Kind: filter.Text, Column: "t.name", Exists: foodExists},
+	"foods.labelId":   {Kind: filter.UUID, Column: "t.label_id", Exists: foodExists},
+	"favoritedBy.id":  {Kind: filter.UUID, Column: "t.user_id", Exists: favoriteExists},
 }
 
 // listCursor is the place of the last row of a page, and the order the

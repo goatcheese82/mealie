@@ -229,6 +229,8 @@ type parser struct {
 	toks  []token
 	i     int
 	conds int
+	// mealie reads the text as Mealie does, see ParseMealie.
+	mealie bool
 }
 
 func (p *parser) peek() token { return p.toks[p.i] }
@@ -265,6 +267,9 @@ func Parse(s string) (Expr, error) {
 }
 
 func (p *parser) or(depth int) (Expr, error) {
+	if p.mealie {
+		return p.row(depth)
+	}
 	left, err := p.and(depth)
 	if err != nil {
 		return nil, err
@@ -379,7 +384,7 @@ func (p *parser) cond() (Expr, error) {
 			c.Op = OpIsNotNull
 			n = p.next()
 		}
-		if !n.is("NULL") {
+		if !n.is("NULL") && !(p.mealie && n.is("NONE")) {
 			return nil, errAt(n.pos, "expected NULL but found %s", n)
 		}
 	default:

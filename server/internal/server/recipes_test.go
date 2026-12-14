@@ -59,10 +59,11 @@ func TestRecipes(t *testing.T) {
 	eve.want(201, "POST", "/api/v1/auth/register", account("eve"), nil)
 
 	const base = "/api/v1/recipes"
-	var cup, flour, onion, dinner, quick, mains, pot struct{ ID string }
+	var cup, flour, onion, dinner, quick, mains, pot, produce struct{ ID string }
+	admin.want(201, "POST", "/api/v1/labels", obj{"name": "Produce"}, &produce)
 	admin.want(201, "POST", "/api/v1/units", obj{"name": "cup", "pluralName": "cups", "abbreviation": "c"}, &cup)
 	admin.want(201, "POST", "/api/v1/foods", obj{"name": "flour"}, &flour)
-	admin.want(201, "POST", "/api/v1/foods", obj{"name": "onion", "pluralName": "onions"}, &onion)
+	admin.want(201, "POST", "/api/v1/foods", obj{"name": "onion", "pluralName": "onions", "labelId": produce.ID}, &onion)
 	admin.want(201, "POST", "/api/v1/tags", obj{"name": "Dinner"}, &dinner)
 	admin.want(201, "POST", "/api/v1/tags", obj{"name": "Quick"}, &quick)
 	admin.want(201, "POST", "/api/v1/categories", obj{"name": "Mains"}, &mains)
@@ -449,6 +450,8 @@ func TestRecipes(t *testing.T) {
 			{`tools.slug = stock-pot`, []string{"Tomato Soup"}},
 			{`foods.id = ` + flour.ID, []string{"Soda Bread", "Tomato Soup"}},
 			{`foods.name IN ["onion"] AND NOT foods.name = "flour"`, []string{"Onion Salad"}},
+			{`foods.labelId = ` + produce.ID, []string{"Onion Salad", "Tomato Soup"}},
+			{`foods.labelId NOT IN [` + produce.ID + `]`, []string{"Crème Cake", "Soda Bread"}},
 			{`totalSeconds <= 3000`, []string{"Onion Salad", "Soda Bread"}},
 			{`totalSeconds IS NULL`, []string{"Crème Cake"}},
 			{`totalSeconds > 3000 OR tags.slug = "quick"`, []string{"Onion Salad", "Tomato Soup"}},

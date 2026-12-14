@@ -247,6 +247,135 @@ type recipeToolRow struct {
 	ToolID   ID `json:"tool_id"`
 }
 
+// markRow is the rating and the favorite mark of one user for one recipe.
+type markRow struct {
+	UserID     ID     `json:"user_id"`
+	RecipeID   ID     `json:"recipe_id"`
+	Rating     Number `json:"rating"`
+	IsFavorite Bool   `json:"is_favorite"`
+	CreatedAt  Time   `json:"created_at"`
+	UpdatedAt  Time   `json:"update_at"`
+}
+
+type householdRecipeRow struct {
+	HouseholdID ID   `json:"household_id"`
+	RecipeID    ID   `json:"recipe_id"`
+	LastMade    Time `json:"last_made"`
+}
+
+type commentRow struct {
+	ID        ID   `json:"id"`
+	RecipeID  ID   `json:"recipe_id"`
+	UserID    ID   `json:"user_id"`
+	Text      Text `json:"text"`
+	CreatedAt Time `json:"created_at"`
+	UpdatedAt Time `json:"update_at"`
+}
+
+type timelineEventRow struct {
+	ID        ID   `json:"id"`
+	RecipeID  ID   `json:"recipe_id"`
+	UserID    ID   `json:"user_id"`
+	Subject   Text `json:"subject"`
+	Message   Text `json:"message"`
+	EventType Text `json:"event_type"`
+	Image     Text `json:"image"`
+	Timestamp Time `json:"timestamp"`
+	CreatedAt Time `json:"created_at"`
+	UpdatedAt Time `json:"update_at"`
+}
+
+type cookbookRow struct {
+	ID          ID     `json:"id"`
+	GroupID     ID     `json:"group_id"`
+	HouseholdID ID     `json:"household_id"`
+	Position    Number `json:"position"`
+	Name        Text   `json:"name"`
+	Slug        Text   `json:"slug"`
+	Description Text   `json:"description"`
+	Public      Bool   `json:"public"`
+	Filter      Text   `json:"query_filter_string"`
+	CreatedAt   Time   `json:"created_at"`
+	UpdatedAt   Time   `json:"update_at"`
+}
+
+// mealPlanRow is one entry of a meal plan. Mealie has no household in the
+// row: the entry is in the household of its user.
+type mealPlanRow struct {
+	ID          Number `json:"id"`
+	GroupID     ID     `json:"group_id"`
+	UserID      ID     `json:"user_id"`
+	Date        Time   `json:"date"`
+	EndDate     Time   `json:"end_date"`
+	Position    Number `json:"position"`
+	EntryType   Text   `json:"entry_type"`
+	Title       Text   `json:"title"`
+	Text        Text   `json:"text"`
+	RecipeID    ID     `json:"recipe_id"`
+	RecipeScale Number `json:"recipe_scale"`
+	CreatedAt   Time   `json:"created_at"`
+	UpdatedAt   Time   `json:"update_at"`
+}
+
+type mealPlanRuleRow struct {
+	ID          ID   `json:"id"`
+	GroupID     ID   `json:"group_id"`
+	HouseholdID ID   `json:"household_id"`
+	Day         Text `json:"day"`
+	EntryType   Text `json:"entry_type"`
+	Filter      Text `json:"query_filter_string"`
+	CreatedAt   Time `json:"created_at"`
+	UpdatedAt   Time `json:"update_at"`
+}
+
+// shoppingListRow is a shopping list. As a meal plan entry, it is in the
+// household of its user.
+type shoppingListRow struct {
+	ID        ID   `json:"id"`
+	GroupID   ID   `json:"group_id"`
+	UserID    ID   `json:"user_id"`
+	Name      Text `json:"name"`
+	CreatedAt Time `json:"created_at"`
+	UpdatedAt Time `json:"update_at"`
+}
+
+type shoppingListItemRow struct {
+	ID        ID     `json:"id"`
+	ListID    ID     `json:"shopping_list_id"`
+	Position  Number `json:"position"`
+	Checked   Bool   `json:"checked"`
+	Quantity  Number `json:"quantity"`
+	Note      Text   `json:"note"`
+	UnitID    ID     `json:"unit_id"`
+	FoodID    ID     `json:"food_id"`
+	LabelID   ID     `json:"label_id"`
+	CreatedAt Time   `json:"created_at"`
+	UpdatedAt Time   `json:"update_at"`
+}
+
+// shoppingListItemRecipeRow is the part of an item that comes from a recipe.
+type shoppingListItemRecipeRow struct {
+	ItemID   ID     `json:"shopping_list_item_id"`
+	RecipeID ID     `json:"recipe_id"`
+	Quantity Number `json:"recipe_quantity"`
+	Scale    Number `json:"recipe_scale"`
+	Note     Text   `json:"recipe_note"`
+}
+
+// shoppingListRecipeRow is a recipe that a person put on a list.
+type shoppingListRecipeRow struct {
+	ListID   ID     `json:"shopping_list_id"`
+	RecipeID ID     `json:"recipe_id"`
+	Quantity Number `json:"recipe_quantity"`
+}
+
+// shoppingListLabelRow is the place of a label on one list.
+type shoppingListLabelRow struct {
+	ListID   ID     `json:"shopping_list_id"`
+	LabelID  ID     `json:"label_id"`
+	Position Number `json:"position"`
+}
+
 type versionRow struct {
 	Version Text `json:"version_num"`
 }
@@ -284,6 +413,18 @@ type dump struct {
 	RecipeTags           []recipeTagRow              `table:"recipes_to_tags"`
 	RecipeCategories     []recipeCategoryRow         `table:"recipes_to_categories"`
 	RecipeTools          []recipeToolRow             `table:"recipes_to_tools"`
+	Marks                []markRow                   `table:"users_to_recipes"`
+	HouseholdRecipes     []householdRecipeRow        `table:"households_to_recipes"`
+	Comments             []commentRow                `table:"recipe_comments"`
+	TimelineEvents       []timelineEventRow          `table:"recipe_timeline_events"`
+	Cookbooks            []cookbookRow               `table:"cookbooks"`
+	MealPlans            []mealPlanRow               `table:"group_meal_plans"`
+	MealPlanRules        []mealPlanRuleRow           `table:"group_meal_plan_rules"`
+	ShoppingLists        []shoppingListRow           `table:"shopping_lists"`
+	ShoppingListItems    []shoppingListItemRow       `table:"shopping_list_items"`
+	ShoppingItemRecipes  []shoppingListItemRecipeRow `table:"shopping_list_item_recipe_reference"`
+	ShoppingListRecipes  []shoppingListRecipeRow     `table:"shopping_list_recipe_reference"`
+	ShoppingListLabels   []shoppingListLabelRow      `table:"shopping_lists_multi_purpose_labels"`
 
 	// Other counts the rows of each table that the import does not read.
 	Other map[string]int

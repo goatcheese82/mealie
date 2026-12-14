@@ -306,7 +306,7 @@ export interface paths {
          * Make a cookbook
          * @description A cookbook is a name for a group of recipes, such as "Quick dinners". It has a filter and no list of its own: a recipe is in the cookbook when it passes the filter. So a new recipe with the right tag is in the cookbook at once. GET /api/v1/recipes?cookbook= gives the recipes.
          *
-         *     A cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
+         *     A cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, favoritedBy.id, foods.id, foods.labelId, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
          *
          *     The new cookbook belongs to your household and goes after its other cookbooks.
          */
@@ -373,7 +373,7 @@ export interface paths {
         get: operations["get-cookbook"];
         /**
          * Change a cookbook
-         * @description Send all fields: a field that is absent becomes empty. The slug follows the name. The answer is 404 for a cookbook of another household. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
+         * @description Send all fields: a field that is absent becomes empty. The slug follows the name. The answer is 404 for a cookbook of another household. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, favoritedBy.id, foods.id, foods.labelId, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
          */
         put: operations["update-cookbook"];
         post?: never;
@@ -930,13 +930,13 @@ export interface paths {
         };
         /**
          * Rules of the meal plan
-         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, favoritedBy.id, foods.id, foods.labelId, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
          */
         get: operations["list-meal-plan-rules"];
         put?: never;
         /**
          * Add a rule to the meal plan
-         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, favoritedBy.id, foods.id, foods.labelId, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
          */
         post: operations["create-meal-plan-rule"];
         delete?: never;
@@ -956,7 +956,7 @@ export interface paths {
         get: operations["get-meal-plan-rule"];
         /**
          * Change a rule of the meal plan
-         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, favoritedBy.id, foods.id, foods.labelId, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
          */
         put: operations["update-meal-plan-rule"];
         post?: never;
@@ -8033,7 +8033,7 @@ export interface operations {
             query?: {
                 /** @description Search text. Every word must be in the name, the description or the ingredients. */
                 q?: string;
-                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
+                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, favoritedBy.id, foods.id, foods.labelId, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
                 filter?: string;
                 /** @description The id or the slug of a cookbook of your group. Only the recipes of the cookbook are in the list. With filter too, a recipe must pass the two. */
                 cookbook?: string;
@@ -8789,7 +8789,7 @@ export interface operations {
                 includeSubstitutions?: boolean;
                 maxMissingFoods?: number;
                 maxMissingTools?: number;
-                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
+                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, favoritedBy.id, foods.id, foods.labelId, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
                 filter?: string;
                 limit?: number;
             };

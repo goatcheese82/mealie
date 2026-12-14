@@ -222,3 +222,75 @@ func TestCompileVars(t *testing.T) {
 		}
 	}
 }
+
+func TestFormat(t *testing.T) {
+	// Each text is in the form that Format writes, so it comes back as it is.
+	for _, text := range []string{
+		``,
+		`name = "Soup"`,
+		`servings >= 4`,
+		`tags.slug IN ["dinner", "quick"]`,
+		`tags.slug NOT IN ["a b"]`,
+		`tags.id CONTAINS ALL [0198c1d2-0000-7000-8000-000000000001]`,
+		`createdAt > $NOW-30d`,
+		`servings IS NULL`,
+		`servings IS NOT NULL`,
+		`name LIKE "%so\"up\\%"`,
+		`name NOT LIKE "x"`,
+		`locked = true AND servings > 2 AND name != ""`,
+		`locked = true OR servings > 2 AND name = "a"`,
+		`(locked = true OR servings > 2) AND name = "a"`,
+		`NOT (locked = true OR servings > 2)`,
+		`NOT locked = true AND NOT (servings > 2 AND servings < 5)`,
+	} {
+		e, err := Parse(text)
+		if err != nil {
+			t.Errorf("Parse(%q): %v", text, err)
+			continue
+		}
+		if got := Format(e); got != text {
+			t.Errorf("Format(Parse(%q)) = %q", text, got)
+		}
+	}
+	// A value that is not a bare word gets quotes, also when it says it has none.
+	if got := Format(&Cond{Field: "name", Op: OpEq, Values: []Value{{Text: "two words"}}}); got != `name = "two words"` {
+		t.Errorf("got %q", got)
+	}
+	if got := Format(&Cond{Field: "name", Op: OpEq, Values: []Value{{}}}); got != `name = ""` {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestParseMealie(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{``, ``},
+		{`a = 1`, `a = 1`},
+		// No order between AND and OR: the last operator joins first.
+		{`a = 1 AND b = 2 OR c = 3`, `a = 1 AND (b = 2 OR c = 3)`},
+		{`a = 1 OR b = 2 AND c = 3`, `a = 1 OR b = 2 AND c = 3`},
+		{`a = 1 OR b = 2 AND c = 3 OR d = 4`, `a = 1 OR b = 2 AND (c = 3 OR d = 4)`},
+		{`(a = 1 AND b = 2) OR c = 3`, `a = 1 AND b = 2 OR c = 3`},
+		{`a = 1 AND (b = 2 OR c = 3) AND d = 4`, `a = 1 AND (b = 2 OR c = 3) AND d = 4`},
+		{`recipe_category.id IN ["x","y"] AND last_made <= "$NOW-30d"`, `recipe_category.id IN ["x", "y"] AND last_made <= "$NOW-30d"`},
+		{`rating IS NONE`, `rating IS NULL`},
+		{`rating is not none`, `rating IS NOT NULL`},
+	} {
+		e, err := ParseMealie(c.in)
+		if err != nil {
+			t.Errorf("ParseMealie(%q): %v", c.in, err)
+			continue
+		}
+		if got := Format(e); got != c.want {
+			t.Errorf("ParseMealie(%q) gives %q, want %q", c.in, got, c.want)
+		}
+	}
+	if _, err := Parse(`rating IS NONE`); err == nil {
+		t.Error("Parse accepts IS NONE")
+	}
+	if _, err := ParseMealie(`a = 1 AND`); err == nil {
+		t.Error("ParseMealie accepts a filter that ends with AND")
+	}
+	if _, err := ParseMealie(strings.Repeat("a = 1 AND ", MaxConditions) + "a = 1"); err == nil {
+		t.Error("ParseMealie accepts too many conditions")
+	}
+}

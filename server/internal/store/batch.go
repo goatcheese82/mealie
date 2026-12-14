@@ -76,6 +76,75 @@ func (b *ImportCategoryBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const importCookbook = `-- name: ImportCookbook :batchexec
+INSERT INTO cookbooks (id, group_id, household_id, name, slug, description, position, is_public, filter,
+                       created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+`
+
+type ImportCookbookBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportCookbookParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Name        string
+	Slug        string
+	Description string
+	Position    int32
+	IsPublic    bool
+	Filter      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportCookbook(ctx context.Context, arg []ImportCookbookParams) *ImportCookbookBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.HouseholdID,
+			a.Name,
+			a.Slug,
+			a.Description,
+			a.Position,
+			a.IsPublic,
+			a.Filter,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importCookbook, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportCookbookBatchResults{br, len(arg), false}
+}
+
+func (b *ImportCookbookBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportCookbookBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const importFood = `-- name: ImportFood :batchexec
 INSERT INTO foods (id, group_id, name, plural_name, description, label_id, aliases, extras, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -482,6 +551,143 @@ func (b *ImportLabelBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const importMealPlanEntry = `-- name: ImportMealPlanEntry :batchexec
+INSERT INTO meal_plan_entries (id, group_id, household_id, user_id, day, end_day, entry_type, position,
+                               title, note, recipe_id, recipe_scale, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+`
+
+type ImportMealPlanEntryBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportMealPlanEntryParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	UserID      *uuid.UUID
+	Day         time.Time
+	EndDay      *time.Time
+	EntryType   string
+	Position    int32
+	Title       string
+	Note        string
+	RecipeID    *uuid.UUID
+	RecipeScale float64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportMealPlanEntry(ctx context.Context, arg []ImportMealPlanEntryParams) *ImportMealPlanEntryBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.HouseholdID,
+			a.UserID,
+			a.Day,
+			a.EndDay,
+			a.EntryType,
+			a.Position,
+			a.Title,
+			a.Note,
+			a.RecipeID,
+			a.RecipeScale,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importMealPlanEntry, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportMealPlanEntryBatchResults{br, len(arg), false}
+}
+
+func (b *ImportMealPlanEntryBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportMealPlanEntryBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importMealPlanRule = `-- name: ImportMealPlanRule :batchexec
+INSERT INTO meal_plan_rules (id, group_id, household_id, weekday, entry_type, filter, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type ImportMealPlanRuleBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportMealPlanRuleParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Weekday     *string
+	EntryType   *string
+	Filter      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportMealPlanRule(ctx context.Context, arg []ImportMealPlanRuleParams) *ImportMealPlanRuleBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.HouseholdID,
+			a.Weekday,
+			a.EntryType,
+			a.Filter,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importMealPlanRule, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportMealPlanRuleBatchResults{br, len(arg), false}
+}
+
+func (b *ImportMealPlanRuleBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportMealPlanRuleBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const importRecipe = `-- name: ImportRecipe :batchexec
 INSERT INTO recipes (id, group_id, household_id, user_id, name, slug, description,
                      prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds,
@@ -635,6 +841,135 @@ func (b *ImportRecipeCategoryBatchResults) Exec(f func(int, error)) {
 }
 
 func (b *ImportRecipeCategoryBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importRecipeComment = `-- name: ImportRecipeComment :batchexec
+INSERT INTO recipe_comments (id, group_id, recipe_id, user_id, body, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type ImportRecipeCommentBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportRecipeCommentParams struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	RecipeID  uuid.UUID
+	UserID    *uuid.UUID
+	Body      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (q *Queries) ImportRecipeComment(ctx context.Context, arg []ImportRecipeCommentParams) *ImportRecipeCommentBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.RecipeID,
+			a.UserID,
+			a.Body,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importRecipeComment, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportRecipeCommentBatchResults{br, len(arg), false}
+}
+
+func (b *ImportRecipeCommentBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportRecipeCommentBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importRecipeEvent = `-- name: ImportRecipeEvent :batchexec
+INSERT INTO recipe_events (id, group_id, recipe_id, household_id, user_id, kind, meal, message,
+                           happened_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+`
+
+type ImportRecipeEventBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportRecipeEventParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	RecipeID    uuid.UUID
+	HouseholdID uuid.UUID
+	UserID      *uuid.UUID
+	Kind        string
+	Meal        *string
+	Message     string
+	HappenedAt  time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportRecipeEvent(ctx context.Context, arg []ImportRecipeEventParams) *ImportRecipeEventBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.RecipeID,
+			a.HouseholdID,
+			a.UserID,
+			a.Kind,
+			a.Meal,
+			a.Message,
+			a.HappenedAt,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importRecipeEvent, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportRecipeEventBatchResults{br, len(arg), false}
+}
+
+func (b *ImportRecipeEventBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportRecipeEventBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
@@ -876,6 +1211,66 @@ func (b *ImportRecipeInstructionIngredientBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const importRecipeMark = `-- name: ImportRecipeMark :batchexec
+INSERT INTO recipe_marks (user_id, recipe_id, group_id, rating, favorite, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type ImportRecipeMarkBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportRecipeMarkParams struct {
+	UserID    uuid.UUID
+	RecipeID  uuid.UUID
+	GroupID   uuid.UUID
+	Rating    *float64
+	Favorite  bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (q *Queries) ImportRecipeMark(ctx context.Context, arg []ImportRecipeMarkParams) *ImportRecipeMarkBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.UserID,
+			a.RecipeID,
+			a.GroupID,
+			a.Rating,
+			a.Favorite,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importRecipeMark, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportRecipeMarkBatchResults{br, len(arg), false}
+}
+
+func (b *ImportRecipeMarkBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportRecipeMarkBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const importRecipeNote = `-- name: ImportRecipeNote :batchexec
 INSERT INTO recipe_notes (recipe_id, position, title, text)
 VALUES ($1, $2, $3, $4)
@@ -1030,6 +1425,249 @@ func (b *ImportRecipeToolBatchResults) Exec(f func(int, error)) {
 }
 
 func (b *ImportRecipeToolBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importShoppingList = `-- name: ImportShoppingList :batchexec
+INSERT INTO shopping_lists (id, group_id, household_id, user_id, name, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type ImportShoppingListBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportShoppingListParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	UserID      *uuid.UUID
+	Name        string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportShoppingList(ctx context.Context, arg []ImportShoppingListParams) *ImportShoppingListBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.HouseholdID,
+			a.UserID,
+			a.Name,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importShoppingList, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportShoppingListBatchResults{br, len(arg), false}
+}
+
+func (b *ImportShoppingListBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportShoppingListBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importShoppingListItem = `-- name: ImportShoppingListItem :batchexec
+INSERT INTO shopping_list_items (id, list_id, group_id, position, checked, quantity, unit_id, food_id,
+                                 label_id, note, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+`
+
+type ImportShoppingListItemBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportShoppingListItemParams struct {
+	ID        uuid.UUID
+	ListID    uuid.UUID
+	GroupID   uuid.UUID
+	Position  int32
+	Checked   bool
+	Quantity  float64
+	UnitID    *uuid.UUID
+	FoodID    *uuid.UUID
+	LabelID   *uuid.UUID
+	Note      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (q *Queries) ImportShoppingListItem(ctx context.Context, arg []ImportShoppingListItemParams) *ImportShoppingListItemBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.ListID,
+			a.GroupID,
+			a.Position,
+			a.Checked,
+			a.Quantity,
+			a.UnitID,
+			a.FoodID,
+			a.LabelID,
+			a.Note,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importShoppingListItem, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportShoppingListItemBatchResults{br, len(arg), false}
+}
+
+func (b *ImportShoppingListItemBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportShoppingListItemBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importShoppingListItemRecipe = `-- name: ImportShoppingListItemRecipe :batchexec
+INSERT INTO shopping_list_item_recipes (item_id, recipe_id, group_id, quantity, scale, note)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type ImportShoppingListItemRecipeBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportShoppingListItemRecipeParams struct {
+	ItemID   uuid.UUID
+	RecipeID uuid.UUID
+	GroupID  uuid.UUID
+	Quantity float64
+	Scale    float64
+	Note     string
+}
+
+func (q *Queries) ImportShoppingListItemRecipe(ctx context.Context, arg []ImportShoppingListItemRecipeParams) *ImportShoppingListItemRecipeBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ItemID,
+			a.RecipeID,
+			a.GroupID,
+			a.Quantity,
+			a.Scale,
+			a.Note,
+		}
+		batch.Queue(importShoppingListItemRecipe, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportShoppingListItemRecipeBatchResults{br, len(arg), false}
+}
+
+func (b *ImportShoppingListItemRecipeBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportShoppingListItemRecipeBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importShoppingListLabel = `-- name: ImportShoppingListLabel :batchexec
+INSERT INTO shopping_list_labels (list_id, label_id, group_id, position)
+VALUES ($1, $2, $3, $4)
+`
+
+type ImportShoppingListLabelBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportShoppingListLabelParams struct {
+	ListID   uuid.UUID
+	LabelID  uuid.UUID
+	GroupID  uuid.UUID
+	Position int32
+}
+
+func (q *Queries) ImportShoppingListLabel(ctx context.Context, arg []ImportShoppingListLabelParams) *ImportShoppingListLabelBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ListID,
+			a.LabelID,
+			a.GroupID,
+			a.Position,
+		}
+		batch.Queue(importShoppingListLabel, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportShoppingListLabelBatchResults{br, len(arg), false}
+}
+
+func (b *ImportShoppingListLabelBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportShoppingListLabelBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
