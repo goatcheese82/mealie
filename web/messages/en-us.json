@@ -707,7 +707,7 @@
 	"comments_of": "the comment of {name}",
 	"comments_off": "Comments are off for this recipe.",
 	"timeline_title": "Timeline",
-	"timeline_intro": "What happened with the recipes of your group: who made what, notes, and new recipes.",
+	"timeline_intro": "What happened with the recipes of your group: who made what, notes, and new recipes. When a day of the meal plan is over, its recipes come here as made.",
 	"timeline_all_recipes": "Timeline of all recipes",
 	"timeline_empty": "Nothing here yet. Say \"I made this\" above when you make the recipe.",
 	"timeline_empty_group": "Nothing here yet.",

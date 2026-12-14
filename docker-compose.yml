@@ -19,6 +19,9 @@ services:
       SESSION_DAYS: "${SESSION_DAYS:-30}"
       MAX_LOGIN_ATTEMPTS: "${MAX_LOGIN_ATTEMPTS:-5}"
       LOCKOUT_HOURS: "${LOCKOUT_HOURS:-24}"
+      # The time zone of the people, such as America/New_York. A day of the
+      # meal plan ends at midnight there.
+      TZ: "${TZ:-UTC}"
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-587}"
       SMTP_USER: "${SMTP_USER:-}"
