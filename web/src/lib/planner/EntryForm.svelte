@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { api } from '#lib/api/client.js';
 	import { problemMessage } from '#lib/api/problem.js';
 	import Alert from '#lib/components/ui/alert.svelte';
@@ -28,27 +29,28 @@
 	};
 	let { entry, day, wholeWeek, firstDay, onsaved, oncancel }: Props = $props();
 
-	// The form starts with the entry and then has its own state.
-	let type = $state<string>('dinner');
-	let recipe = $state<Option | null>(null);
-	let title = $state('');
-	let note = $state('');
-	let scale = $state('1');
-	let dayText = $state('');
-	let anyDay = $state(false);
-	$effect.pre(() => {
-		type = entry?.entryType ?? 'dinner';
-		recipe = entry?.recipe ? { id: entry.recipe.id, name: entry.recipe.name } : null;
-		title = entry?.title ?? '';
-		note = entry?.note ?? '';
-		scale = String(entry?.recipeScale ?? 1);
-		dayText = entry?.day ?? day;
-		anyDay = entry?.wholeWeek ?? wholeWeek;
-	});
+	// The form starts with the entry and then has its own state: a new load of
+	// the plan must not remove text that the person did not save yet.
+	const first = untrack(() => ({ entry, day, wholeWeek }));
+	let type = $state<string>(first.entry?.entryType ?? 'dinner');
+	let recipe = $state<Option | null>(
+		first.entry?.recipe ? { id: first.entry.recipe.id, name: first.entry.recipe.name } : null
+	);
+	let title = $state(first.entry?.title ?? '');
+	let note = $state(first.entry?.note ?? '');
+	let scale = $state(String(first.entry?.recipeScale ?? 1));
+	let dayText = $state(first.entry?.day ?? first.day);
+	let anyDay = $state(first.entry?.wholeWeek ?? first.wholeWeek);
 
 	let busy = $state(false);
 	let error = $state('');
 	const findRecipes = searchRecipes();
+
+	// A problem goes away when the person changes what the problem is about.
+	$effect(() => {
+		void [recipe, title, dayText, scale, type];
+		error = '';
+	});
 
 	/** The day for the server: a week entry is on the first day of its week. */
 	function listDay(): string {
