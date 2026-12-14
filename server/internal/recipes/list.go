@@ -280,3 +280,35 @@ func (s *Service) List(ctx context.Context, a Actor, lq ListQuery) (Page, error)
 	page.Items, err = summarize(ctx, s.q, ordered)
 	return page, err
 }
+
+// CheckFilter reports whether text is a filter that the recipe list
+// accepts. The error is a *filter.Error when it is not.
+func CheckFilter(text string) error {
+	expr, err := filter.Parse(text)
+	if err != nil {
+		return err
+	}
+	_, err = Fields.Compile(expr, 1, time.Now())
+	return err
+}
+
+// Summaries returns the recipes of the actor's group that have one of the
+// ids, by id. An id that the group does not have is not in the answer.
+func (s *Service) Summaries(ctx context.Context, a Actor, ids []uuid.UUID) (map[uuid.UUID]Summary, error) {
+	out := make(map[uuid.UUID]Summary, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.q.ListRecipesByIDs(ctx, store.ListRecipesByIDsParams{GroupID: a.GroupID, Ids: ids})
+	if err != nil {
+		return nil, err
+	}
+	list, err := summarize(ctx, s.q, rows)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range list {
+		out[r.ID] = r
+	}
+	return out, nil
+}
