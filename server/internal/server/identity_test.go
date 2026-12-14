@@ -34,6 +34,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/safehttp"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
+	"github.com/goatcheese82/mealie/server/internal/shopping"
 	"github.com/goatcheese82/mealie/server/internal/store"
 	"github.com/goatcheese82/mealie/server/internal/testdb"
 	"github.com/goatcheese82/mealie/server/internal/video"
@@ -202,6 +203,7 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 		RecipeFiles: recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
 		AI:          models,
 		Planner:     planner.New(pool, recipeSvc),
+		Shopping:    shopping.New(pool, recipeSvc),
 	}, ui))
 	t.Cleanup(srv.Close)
 	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir}

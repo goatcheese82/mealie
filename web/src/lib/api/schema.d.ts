@@ -1222,6 +1222,240 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shopping-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shopping lists of your household
+         * @description A shopping list is for your household. Every person of the household can read and change it. A household can have 100 lists, and a list can have 1000 items.
+         *
+         *     Each operation that changes the items of a list answers with the whole list, so a client always has the list as it is.
+         *
+         *     The newest list is first.
+         */
+        get: operations["list-shopping-lists"];
+        put?: never;
+        /**
+         * Make a shopping list
+         * @description A shopping list is for your household. Every person of the household can read and change it. A household can have 100 lists, and a list can have 1000 items.
+         *
+         *     Each operation that changes the items of a list answers with the whole list, so a client always has the list as it is.
+         */
+        post: operations["create-shopping-list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shopping list with its items
+         * @description A shopping list is for your household. Every person of the household can read and change it. A household can have 100 lists, and a list can have 1000 items.
+         *
+         *     Each operation that changes the items of a list answers with the whole list, so a client always has the list as it is.
+         *
+         *     The items are in the order of their positions. The labels are all labels of your group, in the order of this list, so a client can show the items of each label together.
+         */
+        get: operations["get-shopping-list"];
+        /** Give a shopping list a new name */
+        put: operations["rename-shopping-list"];
+        post?: never;
+        /** Remove a shopping list and its items */
+        delete: operations["delete-shopping-list"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Check or uncheck items
+         * @description Sets checked for the items of itemIds, or for all items of the list when itemIds is absent. An id that the list does not have is ignored, because another person can remove an item at the same time.
+         *
+         *     An item that is not checked any more merges with an item that is the same thing.
+         */
+        put: operations["check-shopping-list-items"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}/checked-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove the checked items of a shopping list */
+        delete: operations["delete-checked-shopping-list-items"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put items on a shopping list
+         * @description An item is a food, or only a note such as "paper towels". An item can have a quantity and a unit.
+         *
+         *     Two items that are not checked become one item when they are the same thing: the same food, or no food and the same note. Their units must be the same, or the two units must have a standard measure of the same kind (two volumes or two weights). The quantities add. With different units, the result is in the larger unit, or in the smaller unit when it is less than 1 of the larger unit. The notes of the two are joined with " | ". The parts from recipes stay with the item.
+         *
+         *     This happens when an item goes on the list, when an item changes, and when a checked item is not checked any more. Checked items do not merge.
+         *
+         *     An item that does not merge goes to the end of the list.
+         */
+        post: operations["add-shopping-list-items"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an item of a shopping list
+         * @description An item is a food, or only a note such as "paper towels". An item can have a quantity and a unit.
+         *
+         *     Two items that are not checked become one item when they are the same thing: the same food, or no food and the same note. Their units must be the same, or the two units must have a standard measure of the same kind (two volumes or two weights). The quantities add. With different units, the result is in the larger unit, or in the smaller unit when it is less than 1 of the larger unit. The notes of the two are joined with " | ". The parts from recipes stay with the item.
+         *
+         *     This happens when an item goes on the list, when an item changes, and when a checked item is not checked any more. Checked items do not merge.
+         *
+         *     The body replaces the quantity, the unit, the food, the note and the label of the item. When the item merges into another item, its id is not in the answer any more.
+         */
+        put: operations["update-shopping-list-item"];
+        post?: never;
+        /** Remove an item from a shopping list */
+        delete: operations["delete-shopping-list-item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}/label-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the order of the labels on a shopping list
+         * @description The order is for this list only, for example the order of the aisles of one shop. The labels that labelIds does not have come after them, by name. An empty labelIds puts all labels in the order of their names.
+         */
+        put: operations["order-shopping-list-labels"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put items of a shopping list in a new order
+         * @description The items of itemIds get the places that they have now, in the order of itemIds. The other items stay where they are, so a client can send only the items of one label. An id that the list does not have is ignored.
+         */
+        put: operations["order-shopping-list-items"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put the ingredients of recipes on a shopping list
+         * @description Puts the lines of recipes on the list, as items that merge with the items of the list. A line that is another recipe gives the lines of that recipe.
+         *
+         *     Without ingredientIds, all lines go on the list except the ones for a food that your household has on hand. With ingredientIds, only those lines go on the list. A line that is another recipe then brings the lines of that recipe.
+         *
+         *     Each item knows which recipes it comes from, and how much each recipe gave. The recipes of a list, and the batches of each one, come from the items that are not checked.
+         */
+        post: operations["add-shopping-list-recipes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopping-lists/{id}/recipes/{recipeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take a recipe off a shopping list
+         * @description Each item that is not checked loses what the recipe gave to it: its quantity goes down, and the item goes off the list when nothing is left and no other recipe has a part in it. Checked items stay as they are.
+         *
+         *     With batches, only that many batches of the recipe go off the list. The answer is 404 when no item that is not checked has the recipe.
+         */
+        delete: operations["remove-shopping-list-recipe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tags": {
         parameters: {
             query?: never;
@@ -1412,6 +1646,24 @@ export interface components {
             lastUsedAt?: string;
             name: string;
         };
+        "Add-shopping-list-itemsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Add-shopping-list-itemsRequest.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["ShoppingItemBody"][] | null;
+        };
+        "Add-shopping-list-recipesRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Add-shopping-list-recipesRequest.json
+             */
+            readonly $schema?: string;
+            recipes: components["schemas"]["Item"][] | null;
+        };
         AdminUserOut: {
             /** @enum {string} */
             authMethod: "password" | "ldap" | "oidc";
@@ -1425,6 +1677,17 @@ export interface components {
             locked: boolean;
             permissions: components["schemas"]["Permissions"];
             username: string;
+        };
+        "Check-shopping-list-itemsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Check-shopping-list-itemsRequest.json
+             */
+            readonly $schema?: string;
+            checked: boolean;
+            /** @description Leave out for all items of the list */
+            itemIds?: string[] | null;
         };
         "Create-random-meal-plan-entryRequest": {
             /**
@@ -1743,6 +2006,17 @@ export interface components {
             /** Format: int64 */
             usesLeft: number;
         };
+        Item: {
+            /** @description The lines of the recipe to use. Leave out for all lines except the foods that your household has on hand. */
+            ingredientIds?: string[] | null;
+            /** @description A recipe of your group */
+            recipeId: string;
+            /**
+             * Format: double
+             * @description How many batches. 1 when absent.
+             */
+            scale?: number;
+        };
         LabelBody: {
             /**
              * Format: uri
@@ -1984,6 +2258,24 @@ export interface components {
              */
             readonly $schema?: string;
             lists: components["schemas"]["ListOrder"][];
+        };
+        "Order-shopping-list-itemsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Order-shopping-list-itemsRequest.json
+             */
+            readonly $schema?: string;
+            itemIds: string[] | null;
+        };
+        "Order-shopping-list-labelsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Order-shopping-list-labelsRequest.json
+             */
+            readonly $schema?: string;
+            labelIds: string[];
         };
         OrganizerOut: {
             /**
@@ -2675,6 +2967,140 @@ export interface components {
             /** @description True until the first admin exists */
             setupNeeded: boolean;
         };
+        ShoppingItemBody: {
+            /** @description A food of your group. Necessary when there is no note. */
+            foodId?: string;
+            /** @description A label of your group. Leave out for the label of the food. */
+            labelId?: string;
+            /** @description Necessary when there is no food */
+            note?: string;
+            /**
+             * Format: double
+             * @description Leave out for an item without an amount
+             */
+            quantity?: number;
+            /** @description A unit of your group */
+            unitId?: string;
+        };
+        ShoppingItemFoodOut: {
+            id: string;
+            name: string;
+            pluralName: string;
+        };
+        ShoppingItemOut: {
+            checked: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            food?: components["schemas"]["ShoppingItemFoodOut"];
+            id: string;
+            /** @description The label that the item shows below: its own label, or the label of its food */
+            labelId?: string;
+            note: string;
+            /** @description The label that a person gave to the item. Absent when the item has the label of its food. */
+            ownLabelId?: string;
+            /**
+             * Format: int64
+             * @description The place in the list. Items are in this order.
+             */
+            position: number;
+            /**
+             * Format: double
+             * @description 0 for an item without an amount
+             */
+            quantity: number;
+            /** @description The parts of the item that come from recipes */
+            recipes: components["schemas"]["ShoppingItemRecipeOut"][];
+            unit?: components["schemas"]["IngredientUnitOut"];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ShoppingItemRecipeOut: {
+            /** @description The note of the line in the recipe */
+            note: string;
+            /**
+             * Format: double
+             * @description The quantity for one batch of the recipe, in the unit of the item
+             */
+            quantity: number;
+            recipeId: string;
+            /**
+             * Format: double
+             * @description How many batches of the recipe this item has
+             */
+            scale: number;
+        };
+        ShoppingListBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ShoppingListBody.json
+             */
+            readonly $schema?: string;
+            name: string;
+        };
+        ShoppingListOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ShoppingListOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: string;
+            id: string;
+            items: components["schemas"]["ShoppingItemOut"][];
+            /** @description All labels of your group, in the order of this list */
+            labels: components["schemas"]["LabelOut"][];
+            name: string;
+            /** @description The recipes that the items come from, by name */
+            recipes: components["schemas"]["ShoppingListRecipeOut"][];
+            /**
+             * Format: date-time
+             * @description Also changes when an item of the list changes
+             */
+            updatedAt: string;
+        };
+        ShoppingListRecipeOut: {
+            recipe: components["schemas"]["RecipeSummaryOut"];
+            /**
+             * Format: double
+             * @description How many batches of the recipe the list has. 0 when only checked items have the recipe.
+             */
+            scale: number;
+        };
+        ShoppingListSummaryOut: {
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The person who made the list. Absent when the account is deleted. */
+            createdBy?: string;
+            id: string;
+            /**
+             * Format: int64
+             * @description How many items the list has
+             */
+            itemCount: number;
+            name: string;
+            /**
+             * Format: int64
+             * @description How many of the items are not checked
+             */
+            openCount: number;
+            /**
+             * Format: date-time
+             * @description Also changes when an item of the list changes
+             */
+            updatedAt: string;
+        };
+        ShoppingListsOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ShoppingListsOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["ShoppingListSummaryOut"][];
+        };
         SubstituteFoodOut: {
             id: string;
             name: string;
@@ -2768,6 +3194,28 @@ export interface components {
             updatedAt: string;
             /** @description Show the abbreviation in ingredient lists */
             useAbbreviation: boolean;
+        };
+        "Update-shopping-list-itemRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/Update-shopping-list-itemRequest.json
+             */
+            readonly $schema?: string;
+            checked?: boolean;
+            /** @description A food of your group. Necessary when there is no note. */
+            foodId?: string;
+            /** @description A label of your group. Leave out for the label of the food. */
+            labelId?: string;
+            /** @description Necessary when there is no food */
+            note?: string;
+            /**
+             * Format: double
+             * @description Leave out for an item without an amount
+             */
+            quantity?: number;
+            /** @description A unit of your group */
+            unitId?: string;
         };
         UpdateHouseholdInputBody: {
             /**
@@ -7737,6 +8185,850 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-shopping-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-shopping-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingListBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-shopping-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "rename-shopping-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingListBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-shopping-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "check-shopping-list-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Check-shopping-list-itemsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-checked-shopping-list-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-shopping-list-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Add-shopping-list-itemsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-shopping-list-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Update-shopping-list-itemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-shopping-list-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "order-shopping-list-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Order-shopping-list-labelsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "order-shopping-list-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Order-shopping-list-itemsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-shopping-list-recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Add-shopping-list-recipesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-shopping-list-recipe": {
+        parameters: {
+            query?: {
+                /** @description How many batches to take off. Leave out, or 0, for all of them. */
+                batches?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                recipeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

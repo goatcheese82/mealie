@@ -287,6 +287,47 @@ type Session struct {
 	CreatedAt  time.Time
 }
 
+type ShoppingList struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	UserID      *uuid.UUID
+	Name        string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type ShoppingListItem struct {
+	ID        uuid.UUID
+	ListID    uuid.UUID
+	GroupID   uuid.UUID
+	Position  int32
+	Checked   bool
+	Quantity  float64
+	UnitID    *uuid.UUID
+	FoodID    *uuid.UUID
+	LabelID   *uuid.UUID
+	Note      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type ShoppingListItemRecipe struct {
+	ItemID   uuid.UUID
+	RecipeID uuid.UUID
+	GroupID  uuid.UUID
+	Quantity float64
+	Scale    float64
+	Note     string
+}
+
+type ShoppingListLabel struct {
+	ListID   uuid.UUID
+	LabelID  uuid.UUID
+	GroupID  uuid.UUID
+	Position int32
+}
+
 type Tag struct {
 	ID        uuid.UUID
 	GroupID   uuid.UUID
