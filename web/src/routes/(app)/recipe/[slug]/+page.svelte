@@ -5,6 +5,8 @@
 	import Alert from '#lib/components/ui/alert.svelte';
 	import { buttonVariants } from '#lib/components/ui/button-variants.js';
 	import Button from '#lib/components/ui/button.svelte';
+	import type { components } from '#lib/api/schema.js';
+	import RecipeActions from '#lib/integrations/RecipeActions.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import RecipeBody from '#lib/recipes/RecipeBody.svelte';
 	import ShareLinks from '#lib/sharing/ShareLinks.svelte';
@@ -24,6 +26,17 @@
 	let toList = $state(false);
 	// The part with the share links of the recipe.
 	let sharing = $state(false);
+	// The recipe actions of the household, and the part that shows them.
+	let actions = $state<components['schemas']['RecipeActionOut'][]>([]);
+	let canEditActions = $state(false);
+	let acting = $state(false);
+	void api
+		.GET('/api/v1/recipe-actions')
+		.catch(() => undefined)
+		.then((r) => {
+			actions = r?.data?.items ?? [];
+			canEditActions = r?.data?.canEdit ?? false;
+		});
 	let error = $state('');
 	// The marks of the page start with the marks of the recipe. A new rating,
 	// a favorite or "I made this" changes them, and another recipe resets them.
@@ -82,6 +95,11 @@
 				<Button variant="outline" aria-expanded={sharing} onclick={() => (sharing = !sharing)}>
 					{m.share_button()}
 				</Button>
+				{#if actions.length > 0}
+					<Button variant="outline" aria-expanded={acting} onclick={() => (acting = !acting)}>
+						{m.actions_button()}
+					</Button>
+				{/if}
 				{#if recipe.ingredients.length > 0}
 					<Button variant="outline" aria-expanded={toList} onclick={() => (toList = !toList)}>
 						{m.recipe_to_list()}
@@ -99,6 +117,15 @@
 				recipeSlug={recipe.slug}
 				isPublic={recipe.settings.public}
 				onclose={() => (sharing = false)}
+			/>
+		{/if}
+		{#if acting}
+			<RecipeActions
+				{actions}
+				{recipe}
+				{scale}
+				canEdit={canEditActions}
+				onclose={() => (acting = false)}
 			/>
 		{/if}
 		{#if toList}

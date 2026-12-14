@@ -168,6 +168,31 @@
 	</Card>
 {/if}
 
+<Card title={m.household_integrations()}>
+	<ul class="grid gap-3 text-sm">
+		<li>
+			<a
+				href={resolve('/(app)/household/actions')}
+				class="font-medium text-primary underline-offset-4 hover:underline"
+			>
+				{m.household_actions_link()}
+			</a>
+			<p class="text-muted-foreground">{m.household_actions_hint()}</p>
+		</li>
+		{#if canManage}
+			<li>
+				<a
+					href={resolve('/(app)/household/webhooks')}
+					class="font-medium text-primary underline-offset-4 hover:underline"
+				>
+					{m.household_webhooks_link()}
+				</a>
+				<p class="text-muted-foreground">{m.household_webhooks_hint()}</p>
+			</li>
+		{/if}
+	</ul>
+</Card>
+
 <Card title={m.members_title()}>
 	{#if memberMsg}<div class="mb-3"><Alert>{memberMsg}</Alert></div>{/if}
 	<ul class="divide-y">
