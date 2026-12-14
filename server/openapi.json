@@ -2040,6 +2040,34 @@
         ],
         "type": "object"
       },
+      "PageTimelineEventOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PageTimelineEventOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEventOut"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Cursor of the next page. Absent on the last page.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PageToolOut": {
         "additionalProperties": false,
         "properties": {
@@ -2231,6 +2259,22 @@
           "manageHousehold",
           "invite",
           "organize"
+        ],
+        "type": "object"
+      },
+      "PersonRefOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -2460,6 +2504,107 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "RecipeCommentBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RecipeCommentBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "RecipeCommentOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RecipeCommentOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "canDelete": {
+            "description": "True when you wrote the comment, or you are an admin",
+            "type": "boolean"
+          },
+          "canEdit": {
+            "description": "True when you wrote the comment",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "recipeId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Later than createdAt when the writer changed the text",
+            "format": "date-time",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PersonRefOut",
+            "description": "The writer. Absent when the account is deleted."
+          }
+        },
+        "required": [
+          "id",
+          "recipeId",
+          "text",
+          "canEdit",
+          "canDelete",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "RecipeCommentsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RecipeCommentsOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeCommentOut"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -2997,6 +3142,55 @@
         ],
         "type": "object"
       },
+      "RecipeMarksOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RecipeMarksOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "favorite": {
+            "description": "True when the recipe is one of your favorites",
+            "type": "boolean"
+          },
+          "lastMade": {
+            "description": "The last time your household made the recipe. Absent when it never did.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "myRating": {
+            "description": "Your rating. Absent when you gave none.",
+            "format": "double",
+            "type": "number"
+          },
+          "rating": {
+            "description": "The average of the ratings of your group, from 0.5 to 5. Absent when nobody gave a rating.",
+            "format": "double",
+            "type": "number"
+          },
+          "ratingCount": {
+            "description": "How many people gave a rating",
+            "format": "int64",
+            "type": "integer"
+          },
+          "timesMade": {
+            "description": "How many times your household made the recipe",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ratingCount",
+          "favorite",
+          "timesMade"
+        ],
+        "type": "object"
+      },
       "RecipeNoteBody": {
         "additionalProperties": false,
         "properties": {
@@ -3098,6 +3292,10 @@
               "$ref": "#/components/schemas/RecipeInstructionOut"
             },
             "type": "array"
+          },
+          "marks": {
+            "$ref": "#/components/schemas/RecipeMarksOut",
+            "description": "The rating, your favorite and the last time your household made it. In the recipe list and on a recipe. Absent in the other places that show a recipe."
           },
           "name": {
             "type": "string"
@@ -3205,6 +3403,32 @@
           "tools",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "RecipeRatingBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/RecipeRatingBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "rating": {
+            "description": "From 0.5 to 5 in steps of a half",
+            "format": "double",
+            "maximum": 5,
+            "minimum": 0.5,
+            "multipleOf": 0.5,
+            "type": "number"
+          }
+        },
+        "required": [
+          "rating"
         ],
         "type": "object"
       },
@@ -3348,6 +3572,10 @@
           "image": {
             "$ref": "#/components/schemas/RecipeImageOut",
             "description": "Absent when the recipe has no image"
+          },
+          "marks": {
+            "$ref": "#/components/schemas/RecipeMarksOut",
+            "description": "The rating, your favorite and the last time your household made it. In the recipe list and on a recipe. Absent in the other places that show a recipe."
           },
           "name": {
             "type": "string"
@@ -4179,6 +4407,213 @@
         },
         "required": [
           "note"
+        ],
+        "type": "object"
+      },
+      "TimelineEventBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TimelineEventBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "happenedAt": {
+            "description": "Leave out for now. Not more than a day in the future.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "made",
+              "note"
+            ],
+            "type": "string"
+          },
+          "meal": {
+            "description": "Only for a made entry",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "side",
+              "snack",
+              "drink",
+              "dessert"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "description": "A note needs it",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "TimelineEventChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TimelineEventChangeBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "happenedAt": {
+            "description": "Leave out to keep the time",
+            "format": "date-time",
+            "type": "string"
+          },
+          "meal": {
+            "description": "Only for a made entry",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "side",
+              "snack",
+              "drink",
+              "dessert"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "description": "A note needs it",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TimelineEventOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TimelineEventOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "canEdit": {
+            "description": "True for a made entry or a note of your household, and for an admin",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "happenedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "household": {
+            "$ref": "#/components/schemas/TimelineHouseholdOut",
+            "description": "The household that made the recipe, wrote the note, or has the recipe"
+          },
+          "id": {
+            "description": "For a created entry, this is the id of the recipe",
+            "type": "string"
+          },
+          "kind": {
+            "description": "made: a household made the recipe. note: free text. created: the recipe was added.",
+            "enum": [
+              "made",
+              "note",
+              "created"
+            ],
+            "type": "string"
+          },
+          "meal": {
+            "description": "The meal that the recipe was made for, when somebody said",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "side",
+              "snack",
+              "drink",
+              "dessert"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/TimelineRecipeOut"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PersonRefOut",
+            "description": "The person who wrote the entry, or the owner of a new recipe. Absent when the account is deleted."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "recipe",
+          "household",
+          "message",
+          "happenedAt",
+          "canEdit",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "TimelineHouseholdOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "TimelineRecipeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/components/schemas/RecipeImageOut"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
         ],
         "type": "object"
       },
@@ -5688,6 +6123,270 @@
         ]
       }
     },
+    "/api/v1/comments": {
+      "get": {
+        "description": "Every person of your group can read and write comments. The oldest comment is first.",
+        "operationId": "list-recipe-comments",
+        "parameters": [
+          {
+            "description": "The recipe",
+            "explode": false,
+            "in": "query",
+            "name": "recipeId",
+            "required": true,
+            "schema": {
+              "description": "The recipe",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeCommentsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "List the comments of a recipe",
+        "tags": [
+          "Comments"
+        ]
+      }
+    },
+    "/api/v1/comments/{id}": {
+      "delete": {
+        "description": "The writer and an admin can delete a comment.",
+        "operationId": "delete-recipe-comment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a comment",
+        "tags": [
+          "Comments"
+        ]
+      },
+      "put": {
+        "description": "Only the writer can change a comment.",
+        "operationId": "update-recipe-comment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeCommentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeCommentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change the text of your comment",
+        "tags": [
+          "Comments"
+        ]
+      }
+    },
     "/api/v1/cookbooks": {
       "get": {
         "description": "A cookbook is a name for a group of recipes, such as \"Quick dinners\". It has a filter and no list of its own: a recipe is in the cookbook when it passes the filter. So a new recipe with the right tag is in the cookbook at once. GET /api/v1/recipes?cookbook= gives the recipes.\n\nA cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks.\n\nThe cookbooks of your household are first, in their order. Then the cookbooks of the other households come, by the name of the household.",
@@ -5738,7 +6437,7 @@
         ]
       },
       "post": {
-        "description": "A cookbook is a name for a group of recipes, such as \"Quick dinners\". It has a filter and no list of its own: a recipe is in the cookbook when it passes the filter. So a new recipe with the right tag is in the cookbook at once. GET /api/v1/recipes?cookbook= gives the recipes.\n\nA cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.\n\nThe new cookbook belongs to your household and goes after its other cookbooks.",
+        "description": "A cookbook is a name for a group of recipes, such as \"Quick dinners\". It has a filter and no list of its own: a recipe is in the cookbook when it passes the filter. So a new recipe with the right tag is in the cookbook at once. GET /api/v1/recipes?cookbook= gives the recipes.\n\nA cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.\n\nThe new cookbook belongs to your household and goes after its other cookbooks.",
         "operationId": "create-cookbook",
         "requestBody": {
           "content": {
@@ -6128,7 +6827,7 @@
         ]
       },
       "put": {
-        "description": "Send all fields: a field that is absent becomes empty. The slug follows the name. The answer is 404 for a cookbook of another household. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.",
+        "description": "Send all fields: a field that is absent becomes empty. The slug follows the name. The answer is 404 for a cookbook of another household. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.",
         "operationId": "update-cookbook",
         "parameters": [
           {
@@ -9556,7 +10255,7 @@
     },
     "/api/v1/meal-plan/rules": {
       "get": {
-        "description": "A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.",
+        "description": "A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.",
         "operationId": "list-meal-plan-rules",
         "responses": {
           "200": {
@@ -9604,7 +10303,7 @@
         ]
       },
       "post": {
-        "description": "A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.",
+        "description": "A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.",
         "operationId": "create-meal-plan-rule",
         "requestBody": {
           "content": {
@@ -9841,7 +10540,7 @@
         ]
       },
       "put": {
-        "description": "A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.",
+        "description": "A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.",
         "operationId": "update-meal-plan-rule",
         "parameters": [
           {
@@ -9946,7 +10645,7 @@
             }
           },
           {
-            "description": "A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, \u003c, \u003c=, \u003e, \u003e=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN [\"dinner\", \"quick\"] AND totalSeconds \u003c= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.",
+            "description": "A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, \u003c, \u003c=, \u003e, \u003e=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN [\"dinner\", \"quick\"] AND totalSeconds \u003c= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.",
             "explode": false,
             "in": "query",
             "name": "filter",
@@ -9967,17 +10666,19 @@
             }
           },
           {
-            "description": "Default: relevance when there is search text, name otherwise",
+            "description": "Default: relevance when there is search text, name otherwise. rating is the average of your group, and a recipe without a rating counts as 0. lastMade is for your household, and a recipe that it never made comes before all others.",
             "explode": false,
             "in": "query",
             "name": "sort",
             "schema": {
-              "description": "Default: relevance when there is search text, name otherwise",
+              "description": "Default: relevance when there is search text, name otherwise. rating is the average of your group, and a recipe without a rating counts as 0. lastMade is for your household, and a recipe that it never made comes before all others.",
               "enum": [
                 "relevance",
                 "name",
                 "createdAt",
                 "updatedAt",
+                "rating",
+                "lastMade",
                 "random"
               ],
               "type": "string"
@@ -11118,7 +11819,7 @@
             }
           },
           {
-            "description": "A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, \u003c, \u003c=, \u003e, \u003e=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN [\"dinner\", \"quick\"] AND totalSeconds \u003c= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.",
+            "description": "A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, \u003c, \u003c=, \u003e, \u003e=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN [\"dinner\", \"quick\"] AND totalSeconds \u003c= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.",
             "explode": false,
             "in": "query",
             "name": "filter",
@@ -11767,6 +12468,106 @@
         ]
       }
     },
+    "/api/v1/recipes/{id}/comments": {
+      "post": {
+        "description": "A recipe with the setting \"disable comments\" takes no new comments (409). A recipe can have 1000 comments.",
+        "operationId": "create-recipe-comment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeCommentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeCommentOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Write a comment on a recipe",
+        "tags": [
+          "Comments"
+        ]
+      }
+    },
     "/api/v1/recipes/{id}/export/{file}": {
       "get": {
         "description": "The file has all of the recipe, so another Mealie server can import it with POST /api/v1/recipes/import/file. It names the tags, categories, tools, units and foods of the recipe, because their ids are different on each server. It does not have the comments and the owner of the recipe.",
@@ -11867,6 +12668,163 @@
         "summary": "Export a recipe as a file",
         "tags": [
           "Recipes"
+        ]
+      }
+    },
+    "/api/v1/recipes/{id}/favorite": {
+      "delete": {
+        "operationId": "unfavorite-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeMarksOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Take a recipe out of your favorites",
+        "tags": [
+          "Favorites and ratings"
+        ]
+      },
+      "put": {
+        "description": "Each person has their own favorites and their own rating of a recipe. The rating of a recipe is the average of the ratings of your group. `GET /api/v1/recipes?filter=favorite = true` gives your favorites.",
+        "operationId": "favorite-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeMarksOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Make a recipe one of your favorites",
+        "tags": [
+          "Favorites and ratings"
         ]
       }
     },
@@ -12189,6 +13147,273 @@
         "summary": "Get a recipe's image",
         "tags": [
           "Recipes"
+        ]
+      }
+    },
+    "/api/v1/recipes/{id}/rating": {
+      "delete": {
+        "operationId": "unrate-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeMarksOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Take your rating away",
+        "tags": [
+          "Favorites and ratings"
+        ]
+      },
+      "put": {
+        "description": "Each person has their own favorites and their own rating of a recipe. The rating of a recipe is the average of the ratings of your group. The answer has the new average.",
+        "operationId": "rate-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeRatingBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeMarksOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Give a recipe your rating",
+        "tags": [
+          "Favorites and ratings"
+        ]
+      }
+    },
+    "/api/v1/recipes/{id}/timeline": {
+      "post": {
+        "description": "The entry is of your household. A made entry moves the \"last made\" of the recipe when it is the latest one.",
+        "operationId": "create-timeline-event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimelineEventBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineEventOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Say that your household made a recipe, or write a note",
+        "tags": [
+          "Timeline"
         ]
       }
     },
@@ -14156,6 +15381,327 @@
         "summary": "Rename a tag",
         "tags": [
           "Tags"
+        ]
+      }
+    },
+    "/api/v1/timeline": {
+      "get": {
+        "description": "The timeline has what happened with the recipes of your group, newest first:\n\n- made: a household made a recipe. The latest one is the \"last made\" of the recipe for that household.\n- note: free text of a household about a recipe.\n- created: a recipe was added. This entry comes from the recipe, and nobody can change it.\n\nThe people of a household can change and delete its made entries and its notes. An admin can do that for all households.",
+        "operationId": "list-timeline",
+        "parameters": [
+          {
+            "description": "Only the entries of this recipe",
+            "explode": false,
+            "in": "query",
+            "name": "recipeId",
+            "schema": {
+              "description": "Only the entries of this recipe",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the entries of this household",
+            "explode": false,
+            "in": "query",
+            "name": "householdId",
+            "schema": {
+              "description": "Only the entries of this household",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only these kinds, with commas between them. Leave out for all kinds.",
+            "explode": false,
+            "in": "query",
+            "name": "kinds",
+            "schema": {
+              "description": "Only these kinds, with commas between them. Leave out for all kinds.",
+              "items": {
+                "enum": [
+                  "made",
+                  "note",
+                  "created"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Page size",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "Page size",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "nextCursor of the previous page. Send the same options with it.",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "nextCursor of the previous page. Send the same options with it.",
+              "maxLength": 512,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageTimelineEventOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "List the timeline",
+        "tags": [
+          "Timeline"
+        ]
+      }
+    },
+    "/api/v1/timeline/{id}": {
+      "delete": {
+        "description": "When the latest made entry goes, the \"last made\" of the recipe goes back to the entry before it.",
+        "operationId": "delete-timeline-event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a timeline entry",
+        "tags": [
+          "Timeline"
+        ]
+      },
+      "put": {
+        "description": "The kind of an entry stays. A created entry cannot change.",
+        "operationId": "update-timeline-event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimelineEventChangeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineEventOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change a timeline entry",
+        "tags": [
+          "Timeline"
         ]
       }
     },

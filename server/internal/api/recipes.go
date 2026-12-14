@@ -60,6 +60,7 @@ type RecipeSummaryOut struct {
 	Categories     []OrganizerRefOut `json:"categories" nullable:"false"`
 	Tools          []OrganizerRefOut `json:"tools" nullable:"false"`
 	Image          *RecipeImageOut   `json:"image,omitempty" doc:"Absent when the recipe has no image"`
+	Marks          *RecipeMarksOut   `json:"marks,omitempty" doc:"The rating, your favorite and the last time your household made it. In the recipe list and on a recipe. Absent in the other places that show a recipe."`
 	CreatedAt      time.Time         `json:"createdAt"`
 	UpdatedAt      time.Time         `json:"updatedAt"`
 }
@@ -329,7 +330,7 @@ func (h *handlers) registerRecipes(a huma.API) {
 		Filter string `query:"filter" maxLength:"2000"`
 		// Cookbook is before Sort so that the docs have the two ways to limit the list together.
 		Cookbook string `query:"cookbook" maxLength:"128" doc:"The id or the slug of a cookbook of your group. Only the recipes of the cookbook are in the list. With filter too, a recipe must pass the two."`
-		Sort     string `query:"sort" enum:"relevance,name,createdAt,updatedAt,random" doc:"Default: relevance when there is search text, name otherwise"`
+		Sort     string `query:"sort" enum:"relevance,name,createdAt,updatedAt,rating,lastMade,random" doc:"Default: relevance when there is search text, name otherwise. rating is the average of your group, and a recipe without a rating counts as 0. lastMade is for your household, and a recipe that it never made comes before all others."`
 		Order    string `query:"order" enum:"asc,desc" default:"asc" doc:"Not used by relevance and random"`
 		Seed     string `query:"seed" maxLength:"64" doc:"Makes a random order repeatable. The cursor remembers it for the next pages."`
 		Limit    int    `query:"limit" minimum:"1" maximum:"200" default:"50" doc:"Page size"`
@@ -344,6 +345,15 @@ func (h *handlers) registerRecipes(a huma.API) {
 	}
 	type slugInput struct {
 		Slug string `path:"slug" maxLength:"128"`
+	}
+
+	// item is a recipe with its marks.
+	item := func(ctx context.Context, who recipes.Actor, what string, r recipes.Recipe) (*itemOutput, error) {
+		out := &itemOutput{Body: recipeOut(r)}
+		if err := h.withMarks(ctx, who, &out.Body.RecipeSummaryOut); err != nil {
+			return nil, h.fail(ctx, what, err)
+		}
+		return out, nil
 	}
 
 	list := huma.Operation{
@@ -372,8 +382,13 @@ func (h *handlers) registerRecipes(a huma.API) {
 			return nil, h.fail(ctx, "list recipes", err)
 		}
 		out := &listOutput{Body: Page[RecipeSummaryOut]{Items: make([]RecipeSummaryOut, 0, len(p.Items))}}
-		for _, s := range p.Items {
+		marked := make([]*RecipeSummaryOut, len(p.Items))
+		for i, s := range p.Items {
 			out.Body.Items = append(out.Body.Items, recipeSummaryOut(s))
+			marked[i] = &out.Body.Items[i]
+		}
+		if err := h.withMarks(ctx, who, marked...); err != nil {
+			return nil, h.fail(ctx, "list recipes", err)
 		}
 		if p.NextCursor != "" {
 			out.Body.NextCursor = &p.NextCursor
@@ -405,7 +420,7 @@ func (h *handlers) registerRecipes(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "create recipe", err)
 		}
-		return &itemOutput{Body: recipeOut(r)}, nil
+		return item(ctx, who, "create recipe", r)
 	})
 
 	huma.Register(a, huma.Operation{
@@ -420,7 +435,7 @@ func (h *handlers) registerRecipes(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "get recipe", err)
 		}
-		return &itemOutput{Body: recipeOut(r)}, nil
+		return item(ctx, who, "get recipe", r)
 	})
 
 	huma.Register(a, huma.Operation{
@@ -436,7 +451,7 @@ func (h *handlers) registerRecipes(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "get recipe by slug", err)
 		}
-		return &itemOutput{Body: recipeOut(r)}, nil
+		return item(ctx, who, "get recipe by slug", r)
 	})
 
 	huma.Register(a, huma.Operation{
@@ -459,7 +474,7 @@ func (h *handlers) registerRecipes(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "update recipe", err)
 		}
-		return &itemOutput{Body: recipeOut(r)}, nil
+		return item(ctx, who, "update recipe", r)
 	})
 
 	huma.Register(a, huma.Operation{

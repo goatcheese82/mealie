@@ -22,8 +22,10 @@
 		{ href: resolve('/(app)/profile/tokens'), label: m.nav_tokens }
 	];
 
-	// A link is current on its own page and on its sub-pages. The cookbooks are a part of Recipes.
+	// A link is current on its own page and on its sub-pages. The cookbooks are a part of
+	// Recipes, and the timeline is a part of Home.
 	const sections: Record<string, string[]> = {
+		[resolve('/(app)')]: [resolve('/(app)/timeline')],
 		[resolve('/(app)/recipes')]: [
 			resolve('/(app)/recipes') + '/',
 			'/recipe/',

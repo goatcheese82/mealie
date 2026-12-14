@@ -7,6 +7,7 @@
 	import Alert from '#lib/components/ui/alert.svelte';
 	import { buttonVariants } from '#lib/components/ui/button-variants.js';
 	import Button from '#lib/components/ui/button.svelte';
+	import Checkbox from '#lib/components/ui/checkbox.svelte';
 	import MultiPicker from '#lib/components/ui/multi-picker.svelte';
 	import Select from '#lib/components/ui/select.svelte';
 	import { PagedList } from '#lib/data/paged-list.svelte.js';
@@ -37,6 +38,9 @@
 		'createdAt:desc': m.recipes_sort_newest,
 		createdAt: m.recipes_sort_oldest,
 		'updatedAt:desc': m.recipes_sort_updated,
+		'rating:desc': m.recipes_sort_rating,
+		'lastMade:desc': m.recipes_sort_made_latest,
+		lastMade: m.recipes_sort_made_longest,
 		random: m.recipes_sort_random
 	};
 
@@ -59,6 +63,7 @@
 	);
 	let maxMinutes = $state('0');
 	let householdId = $state('');
+	let favorite = $state(start.get('favorite') === '1');
 	let households = $state<Household[]>([]);
 	// With a cookbook in the address, the list has only the recipes of the cookbook.
 	const bookSlug = $derived(page.url.searchParams.get('cookbook') ?? '');
@@ -83,7 +88,8 @@
 						categoryIds: categories.map((c) => c.id),
 						toolIds: tools.map((t) => t.id),
 						maxMinutes: Number(maxMinutes),
-						householdId
+						householdId,
+						favorite
 					})
 				}
 			}
@@ -98,7 +104,8 @@
 			categories.length > 0 ||
 			tools.length > 0 ||
 			maxMinutes !== '0' ||
-			householdId !== ''
+			householdId !== '' ||
+			favorite
 	);
 
 	$effect(() => {
@@ -135,7 +142,7 @@
 
 	// Reloads at the start and whenever a filter or the sort changes.
 	$effect(() => {
-		void [sort, tags, categories, tools, maxMinutes, householdId, bookSlug];
+		void [sort, tags, categories, tools, maxMinutes, householdId, favorite, bookSlug];
 		if (ready) void list.reload();
 	});
 
@@ -152,6 +159,7 @@
 		};
 		set('q', list.q.trim());
 		set('sort', sort);
+		set('favorite', favorite ? '1' : '');
 		setAll(ORGANIZER_PARAMS.tags, tags);
 		setAll(ORGANIZER_PARAMS.categories, categories);
 		setAll(ORGANIZER_PARAMS.tools, tools);
@@ -240,6 +248,9 @@
 			{/each}
 		</Select>
 	{/if}
+	<div class="self-end pb-2">
+		<Checkbox label={m.recipes_only_favorites()} bind:checked={favorite} />
+	</div>
 </div>
 
 {#if bookMissing}

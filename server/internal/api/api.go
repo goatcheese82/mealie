@@ -20,6 +20,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/shopping"
+	"github.com/goatcheese82/mealie/server/internal/social"
 	"github.com/goatcheese82/mealie/server/internal/store"
 )
 
@@ -49,6 +50,7 @@ type Deps struct {
 	Planner   *planner.Service
 	Shopping  *shopping.Service
 	Cookbooks *cookbooks.Service
+	Social    *social.Service
 	// BaseURL is the public address of the server, without a slash at the end.
 	BaseURL string
 }
@@ -91,6 +93,7 @@ func Register(a huma.API, d Deps) {
 	h.registerMealPlanFeed(a)
 	h.registerShoppingLists(a)
 	h.registerCookbooks(a)
+	h.registerSocial(a)
 }
 
 type handlers struct {

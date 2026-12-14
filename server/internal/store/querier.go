@@ -17,6 +17,8 @@ type Querier interface {
 	CountCookbooks(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountMealPlanRules(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
+	CountRecipeComments(ctx context.Context, recipeID uuid.UUID) (int64, error)
+	CountRecipeEvents(ctx context.Context, arg CountRecipeEventsParams) (int64, error)
 	CountShoppingLists(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountTagRecipes(ctx context.Context, tagID uuid.UUID) (int64, error)
 	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
@@ -44,6 +46,8 @@ type Querier interface {
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
 	CreateRecipeAsset(ctx context.Context, arg CreateRecipeAssetParams) (RecipeAsset, error)
+	CreateRecipeComment(ctx context.Context, arg CreateRecipeCommentParams) (uuid.UUID, error)
+	CreateRecipeEvent(ctx context.Context, arg CreateRecipeEventParams) (uuid.UUID, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateShoppingList(ctx context.Context, arg CreateShoppingListParams) (ShoppingList, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -66,6 +70,8 @@ type Querier interface {
 	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
 	DeleteRecipeAsset(ctx context.Context, arg DeleteRecipeAssetParams) (int64, error)
 	DeleteRecipeCategories(ctx context.Context, recipeID uuid.UUID) error
+	DeleteRecipeComment(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteRecipeEvent(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteRecipeIngredients(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeInstructions(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeNotes(ctx context.Context, recipeID uuid.UUID) error
@@ -101,6 +107,8 @@ type Querier interface {
 	GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, error)
 	GetRecipeAsset(ctx context.Context, arg GetRecipeAssetParams) (RecipeAsset, error)
 	GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams) (Recipe, error)
+	GetRecipeComment(ctx context.Context, arg GetRecipeCommentParams) (GetRecipeCommentRow, error)
+	GetRecipeEvent(ctx context.Context, arg GetRecipeEventParams) (GetRecipeEventRow, error)
 	// Returns the user behind a live session.
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
 	GetShoppingList(ctx context.Context, arg GetShoppingListParams) (ShoppingList, error)
@@ -193,6 +201,7 @@ type Querier interface {
 	ListParserUnits(ctx context.Context, groupID uuid.UUID) ([]ListParserUnitsRow, error)
 	ListRecipeAssets(ctx context.Context, recipeID uuid.UUID) ([]RecipeAsset, error)
 	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
+	ListRecipeComments(ctx context.Context, arg ListRecipeCommentsParams) ([]ListRecipeCommentsRow, error)
 	ListRecipeIngredientIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)
 	ListRecipeIngredientSubstitutions(ctx context.Context, recipeID uuid.UUID) ([]ListRecipeIngredientSubstitutionsRow, error)
 	ListRecipeIngredients(ctx context.Context, recipeID uuid.UUID) ([]ListRecipeIngredientsRow, error)
@@ -201,6 +210,9 @@ type Querier interface {
 	ListRecipeInstructions(ctx context.Context, recipeID uuid.UUID) ([]RecipeInstruction, error)
 	// The lines of recipes as a person reads them, before they go on a list.
 	ListRecipeLinesForShopping(ctx context.Context, arg ListRecipeLinesForShoppingParams) ([]ListRecipeLinesForShoppingRow, error)
+	// The marks of some recipes, for one person and the household of that
+	// person. A recipe that the group does not have is not in the answer.
+	ListRecipeMarks(ctx context.Context, arg ListRecipeMarksParams) ([]ListRecipeMarksRow, error)
 	ListRecipeNotes(ctx context.Context, recipeID uuid.UUID) ([]RecipeNote, error)
 	// The slugs in the group that are @slug or @slug with a number suffix.
 	ListRecipeSlugs(ctx context.Context, arg ListRecipeSlugsParams) ([]string, error)
@@ -217,6 +229,10 @@ type Querier interface {
 	ListShoppingLists(ctx context.Context, householdID uuid.UUID) ([]ListShoppingListsRow, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 	ListTags(ctx context.Context, arg ListTagsParams) ([]ListTagsRow, error)
+	// The timeline of a group, newest first: the entries of the recipes, and
+	// one 'created' entry for each recipe, with the id of the recipe. The
+	// person of a 'created' entry is the owner of the recipe.
+	ListTimeline(ctx context.Context, arg ListTimelineParams) ([]ListTimelineRow, error)
 	ListTools(ctx context.Context, arg ListToolsParams) ([]ListToolsRow, error)
 	// The units of a group that convert to other units.
 	ListUnitMeasures(ctx context.Context, groupID uuid.UUID) ([]ListUnitMeasuresRow, error)
@@ -275,7 +291,10 @@ type Querier interface {
 	SetMealPlanPositions(ctx context.Context, arg SetMealPlanPositionsParams) error
 	SetMemberPermissions(ctx context.Context, arg SetMemberPermissionsParams) (User, error)
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
+	SetRecipeFavorite(ctx context.Context, arg SetRecipeFavoriteParams) error
 	SetRecipeImageVersion(ctx context.Context, arg SetRecipeImageVersionParams) (Recipe, error)
+	// A rating of NULL takes the rating away.
+	SetRecipeRating(ctx context.Context, arg SetRecipeRatingParams) error
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error
@@ -295,6 +314,8 @@ type Querier interface {
 	UpdateMealPlanRule(ctx context.Context, arg UpdateMealPlanRuleParams) (MealPlanRule, error)
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
 	UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Recipe, error)
+	UpdateRecipeComment(ctx context.Context, arg UpdateRecipeCommentParams) (int64, error)
+	UpdateRecipeEvent(ctx context.Context, arg UpdateRecipeEventParams) (int64, error)
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
 	UpdateTool(ctx context.Context, arg UpdateToolParams) (Tool, error)
 	UpdateUnit(ctx context.Context, arg UpdateUnitParams) (Unit, error)

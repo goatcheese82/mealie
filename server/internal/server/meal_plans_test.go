@@ -310,7 +310,7 @@ func TestMealPlans(t *testing.T) {
 			"no filter":           {"weekday": "monday"},
 			"an empty filter":     {"filter": "   "},
 			"a filter with error": {"filter": "tags.id IN"},
-			"an unknown field":    {"filter": "rating > 3"},
+			"an unknown field":    {"filter": "stars > 3"},
 			"an unknown weekday":  {"weekday": "someday", "filter": "name LIKE \"%soup%\""},
 			"an unknown type":     {"entryType": "brunch", "filter": "name LIKE \"%soup%\""},
 		} {

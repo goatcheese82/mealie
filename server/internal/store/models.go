@@ -214,6 +214,30 @@ type RecipeCategory struct {
 	GroupID    uuid.UUID
 }
 
+type RecipeComment struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	RecipeID  uuid.UUID
+	UserID    *uuid.UUID
+	Body      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type RecipeEvent struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	RecipeID    uuid.UUID
+	HouseholdID uuid.UUID
+	UserID      *uuid.UUID
+	Kind        string
+	Meal        *string
+	Message     string
+	HappenedAt  time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type RecipeImportBatch struct {
 	ID               uuid.UUID
 	GroupID          uuid.UUID
@@ -277,6 +301,16 @@ type RecipeInstruction struct {
 type RecipeInstructionIngredient struct {
 	InstructionID uuid.UUID
 	IngredientID  uuid.UUID
+}
+
+type RecipeMark struct {
+	UserID    uuid.UUID
+	RecipeID  uuid.UUID
+	GroupID   uuid.UUID
+	Rating    *float64
+	Favorite  bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type RecipeNote struct {

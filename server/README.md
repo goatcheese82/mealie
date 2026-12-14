@@ -85,7 +85,7 @@ The times are free text ("1 hour 30 minutes", "overnight"). The server also stor
 `GET /api/v1/recipes` also takes:
 
 - `q`: every word must be in the name, the description or an ingredient (its note, its original text or its food).
-- `sort`: `relevance`, `name`, `createdAt`, `updatedAt` or `random`, with `order` `asc` or `desc`. A `seed` makes a random order repeatable.
+- `sort`: `relevance`, `name`, `createdAt`, `updatedAt`, `rating`, `lastMade` or `random`, with `order` `asc` or `desc`. A `seed` makes a random order repeatable. For `rating`, a recipe without a rating counts as 0. For `lastMade`, a recipe that your household never made comes before all others.
 - `filter`: an expression in the filter language below.
 - `cookbook`: the id or the slug of a cookbook. Only the recipes of the cookbook are in the list. With `filter` too, a recipe must pass the two.
 
@@ -244,7 +244,7 @@ tags.slug IN ["dinner", "quick"] AND (totalSeconds <= 1800 OR NOT locked = true)
 - `LIKE` ignores case and accents. `%` matches any text and `_` one character.
 - On a field with many values, such as `tags.id`, a comparison is true when one value passes. `!=`, `NOT IN` and `NOT LIKE` are true when no value matches. `CONTAINS ALL` needs every value in the list.
 
-The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
+The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). Some fields are different for each person: `favorite` and `myRating` are of the person who asks, and `lastMade` and `timesMade` are of the household of that person. So a cookbook with the filter `favorite = true` shows each reader their own favorites, and a rule of the planner with `lastMade IS NULL OR lastMade < $NOW-30d` picks recipes that the household did not make in the last 30 days. The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
 
 ## Meal plan
 
@@ -382,6 +382,30 @@ A cookbook belongs to a household. All members of the group read it, and each me
 
 The code is in `internal/cookbooks`.
 
+## Favorites, ratings, comments and the timeline
+
+Every person of a group can use these for all recipes of the group. Each recipe in the list and each single recipe has `marks`: the average rating and how many people gave one, your own rating, your favorite, and when and how many times your household made the recipe.
+
+| Operation                                     | What it does                                             |
+| --------------------------------------------- | -------------------------------------------------------- |
+| `PUT`, `DELETE /api/v1/recipes/{id}/rating`   | Gives your rating, or takes it away                      |
+| `PUT`, `DELETE /api/v1/recipes/{id}/favorite` | Makes the recipe one of your favorites, or not one       |
+| `GET /api/v1/comments?recipeId=`              | The comments of a recipe, oldest first                   |
+| `POST /api/v1/recipes/{id}/comments`          | Writes a comment                                         |
+| `PUT`, `DELETE /api/v1/comments/{id}`         | Changes or deletes a comment                             |
+| `GET /api/v1/timeline`                        | The timeline of the group, newest first                  |
+| `POST /api/v1/recipes/{id}/timeline`          | Says that your household made the recipe, or adds a note |
+| `PUT`, `DELETE /api/v1/timeline/{id}`         | Changes or deletes a timeline entry                      |
+
+- **Ratings** are from 0.5 to 5 in steps of a half. Each person has one rating for a recipe. The rating of a recipe is the average of the group. The web app gives whole stars.
+- **Favorites** are of one person. `GET /api/v1/recipes?filter=favorite = true` gives your favorites.
+- **Comments** are text with Markdown. The writer changes a comment, and the writer and an admin delete it. A recipe with the setting "disable comments" takes no new comments and keeps the ones it has. A recipe can have 1000 comments.
+- **The timeline** has three kinds of entries. `made` says that a household made a recipe, with a day, a meal and a note. `note` is free text. `created` says that a recipe was added: it comes from the recipe and is not in the table, so nobody can change it, and its id is the id of the recipe. The people of a household and an admin change and delete the entries of that household. `GET /api/v1/timeline` takes `recipeId`, `householdId`, `kinds`, `limit` and `cursor`.
+- **Last made** of a recipe is the latest `made` entry of your household, and is not a column of its own. When the latest entry goes, "last made" goes back to the entry before it.
+- **A deleted account** takes its ratings and favorites with it. Its comments and timeline entries stay, without a name. A deleted recipe takes all of these with it.
+
+The code is in `internal/social`.
+
 ## Ingredient parser
 
 `POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
@@ -457,6 +481,7 @@ Not copied in this version: ratings and favorites, last-made dates, comments, ti
 | `internal/scrape`       | Makes a recipe from a web page or from pasted HTML or JSON             |
 | `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public       |
 | `internal/cookbooks`    | Cookbooks: named filters on the recipes of the group                   |
+| `internal/social`       | Favorites, ratings, comments and the timeline of the recipes           |
 | `internal/planner`      | The meal plan of a household and its rules for random recipes          |
 | `internal/shopping`     | Shopping lists: items that merge, unit conversion, recipes on a list   |
 | `internal/imports`      | Imports addresses and uploaded files in the background (River workers) |

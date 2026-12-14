@@ -2,8 +2,12 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Clock from '@lucide/svelte/icons/clock';
+	import Heart from '@lucide/svelte/icons/heart';
+	import Star from '@lucide/svelte/icons/star';
 	import Utensils from '@lucide/svelte/icons/utensils';
+	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { ratingText } from '#lib/social/marks.js';
 	import type { RecipeSummary } from './draft.js';
 	import { timeText } from './duration.js';
 	import { markdownText } from './markdown.js';
@@ -55,6 +59,19 @@
 				<span class="mr-1 flex items-center gap-1 text-muted-foreground">
 					<Clock class="size-3.5" aria-hidden="true" />
 					{time}
+				</span>
+			{/if}
+			{#if recipe.marks?.rating !== undefined}
+				<span class="mr-1 flex items-center gap-1 text-muted-foreground">
+					<Star class="size-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
+					<span class="sr-only">{m.marks_rating_label()}</span>
+					{ratingText(recipe.marks.rating, getLocale())}
+				</span>
+			{/if}
+			{#if recipe.marks?.favorite}
+				<span class="mr-1 flex items-center gap-1 text-muted-foreground">
+					<Heart class="size-3.5 fill-rose-500 text-rose-500" aria-hidden="true" />
+					{m.marks_favorite()}
 				</span>
 			{/if}
 			{#each [...recipe.categories, ...recipe.tags] as t (t.id)}

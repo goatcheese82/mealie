@@ -241,6 +241,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the comments of a recipe
+         * @description Every person of your group can read and write comments. The oldest comment is first.
+         */
+        get: operations["list-recipe-comments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the text of your comment
+         * @description Only the writer can change a comment.
+         */
+        put: operations["update-recipe-comment"];
+        post?: never;
+        /**
+         * Delete a comment
+         * @description The writer and an admin can delete a comment.
+         */
+        delete: operations["delete-recipe-comment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cookbooks": {
         parameters: {
             query?: never;
@@ -262,7 +306,7 @@ export interface paths {
          * Make a cookbook
          * @description A cookbook is a name for a group of recipes, such as "Quick dinners". It has a filter and no list of its own: a recipe is in the cookbook when it passes the filter. So a new recipe with the right tag is in the cookbook at once. GET /api/v1/recipes?cookbook= gives the recipes.
          *
-         *     A cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
+         *     A cookbook belongs to a household. Every person of the group can read it, and the persons of its household can change it. A household can have 100 cookbooks. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
          *
          *     The new cookbook belongs to your household and goes after its other cookbooks.
          */
@@ -329,7 +373,7 @@ export interface paths {
         get: operations["get-cookbook"];
         /**
          * Change a cookbook
-         * @description Send all fields: a field that is absent becomes empty. The slug follows the name. The answer is 404 for a cookbook of another household. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
+         * @description Send all fields: a field that is absent becomes empty. The slug follows the name. The answer is 404 for a cookbook of another household. The filter can use these fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.
          */
         put: operations["update-cookbook"];
         post?: never;
@@ -886,13 +930,13 @@ export interface paths {
         };
         /**
          * Rules of the meal plan
-         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
          */
         get: operations["list-meal-plan-rules"];
         put?: never;
         /**
          * Add a rule to the meal plan
-         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
          */
         post: operations["create-meal-plan-rule"];
         delete?: never;
@@ -912,7 +956,7 @@ export interface paths {
         get: operations["get-meal-plan-rule"];
         /**
          * Change a rule of the meal plan
-         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
+         * @description A rule limits the recipes that the server picks for a random entry. See POST /api/v1/meal-plan/entries/random. The filter is an expression in the filter language of the recipe list. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. A household can have 100 rules.
          */
         put: operations["update-meal-plan-rule"];
         post?: never;
@@ -1261,6 +1305,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a comment on a recipe
+         * @description A recipe with the setting "disable comments" takes no new comments (409). A recipe can have 1000 comments.
+         */
+        post: operations["create-recipe-comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/{id}/export/{file}": {
         parameters: {
             query?: never;
@@ -1276,6 +1340,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make a recipe one of your favorites
+         * @description Each person has their own favorites and their own rating of a recipe. The rating of a recipe is the average of the ratings of your group. `GET /api/v1/recipes?filter=favorite = true` gives your favorites.
+         */
+        put: operations["favorite-recipe"];
+        post?: never;
+        /** Take a recipe out of your favorites */
+        delete: operations["unfavorite-recipe"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1319,6 +1404,47 @@ export interface paths {
         get: operations["get-recipe-image"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a recipe your rating
+         * @description Each person has their own favorites and their own rating of a recipe. The rating of a recipe is the average of the ratings of your group. The answer has the new average.
+         */
+        put: operations["rate-recipe"];
+        post?: never;
+        /** Take your rating away */
+        delete: operations["unrate-recipe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that your household made a recipe, or write a note
+         * @description The entry is of your household. A made entry moves the "last made" of the recipe when it is the latest one.
+         */
+        post: operations["create-timeline-event"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1681,6 +1807,56 @@ export interface paths {
          * @description Needs the organize permission.
          */
         delete: operations["delete-tag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the timeline
+         * @description The timeline has what happened with the recipes of your group, newest first:
+         *
+         *     - made: a household made a recipe. The latest one is the "last made" of the recipe for that household.
+         *     - note: free text of a household about a recipe.
+         *     - created: a recipe was added. This entry comes from the recipe, and nobody can change it.
+         *
+         *     The people of a household can change and delete its made entries and its notes. An admin can do that for all households.
+         */
+        get: operations["list-timeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timeline/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a timeline entry
+         * @description The kind of an entry stays. A created entry cannot change.
+         */
+        put: operations["update-timeline-event"];
+        post?: never;
+        /**
+         * Delete a timeline entry
+         * @description When the latest made entry goes, the "last made" of the recipe goes back to the entry before it.
+         */
+        delete: operations["delete-timeline-event"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2608,6 +2784,17 @@ export interface components {
             /** @description Cursor of the next page. Absent on the last page. */
             nextCursor?: string;
         };
+        PageTimelineEventOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PageTimelineEventOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["TimelineEventOut"][];
+            /** @description Cursor of the next page. Absent on the last page. */
+            nextCursor?: string;
+        };
         PageToolOut: {
             /**
              * Format: uri
@@ -2685,6 +2872,10 @@ export interface components {
             /** @description Edit tags, categories, tools, foods and units */
             organize: boolean;
         };
+        PersonRefOut: {
+            id: string;
+            name: string;
+        };
         ProfileInputBody: {
             /**
              * Format: uri
@@ -2757,6 +2948,48 @@ export interface components {
             /** Format: double */
             yieldQuantity?: number;
             yieldText?: string;
+        };
+        RecipeCommentBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeCommentBody.json
+             */
+            readonly $schema?: string;
+            text: string;
+        };
+        RecipeCommentOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeCommentOut.json
+             */
+            readonly $schema?: string;
+            /** @description True when you wrote the comment, or you are an admin */
+            canDelete: boolean;
+            /** @description True when you wrote the comment */
+            canEdit: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            recipeId: string;
+            text: string;
+            /**
+             * Format: date-time
+             * @description Later than createdAt when the writer changed the text
+             */
+            updatedAt: string;
+            /** @description The writer. Absent when the account is deleted. */
+            user?: components["schemas"]["PersonRefOut"];
+        };
+        RecipeCommentsOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeCommentsOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["RecipeCommentOut"][];
         };
         RecipeImageOut: {
             /**
@@ -2964,6 +3197,41 @@ export interface components {
             /** @description A section heading shown above this step */
             title: string;
         };
+        RecipeMarksOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeMarksOut.json
+             */
+            readonly $schema?: string;
+            /** @description True when the recipe is one of your favorites */
+            favorite: boolean;
+            /**
+             * Format: date-time
+             * @description The last time your household made the recipe. Absent when it never did.
+             */
+            lastMade?: string;
+            /**
+             * Format: double
+             * @description Your rating. Absent when you gave none.
+             */
+            myRating?: number;
+            /**
+             * Format: double
+             * @description The average of the ratings of your group, from 0.5 to 5. Absent when nobody gave a rating.
+             */
+            rating?: number;
+            /**
+             * Format: int64
+             * @description How many people gave a rating
+             */
+            ratingCount: number;
+            /**
+             * Format: int64
+             * @description How many times your household made the recipe
+             */
+            timesMade: number;
+        };
         RecipeNoteBody: {
             text?: string;
             title?: string;
@@ -3001,6 +3269,8 @@ export interface components {
             image?: components["schemas"]["RecipeImageOut"];
             ingredients: components["schemas"]["RecipeIngredientOut"][];
             instructions: components["schemas"]["RecipeInstructionOut"][];
+            /** @description The rating, your favorite and the last time your household made it. In the recipe list and on a recipe. Absent in the other places that show a recipe. */
+            marks?: components["schemas"]["RecipeMarksOut"];
             name: string;
             notes: components["schemas"]["RecipeNoteOut"][];
             nutrition: components["schemas"]["Nutrition"];
@@ -3038,6 +3308,19 @@ export interface components {
             yieldQuantity: number;
             /** @description The "cookies" of "24 cookies" */
             yieldText: string;
+        };
+        RecipeRatingBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeRatingBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: double
+             * @description From 0.5 to 5 in steps of a half
+             */
+            rating: number;
         };
         RecipeRefOut: {
             id: string;
@@ -3082,6 +3365,8 @@ export interface components {
             id: string;
             /** @description Absent when the recipe has no image */
             image?: components["schemas"]["RecipeImageOut"];
+            /** @description The rating, your favorite and the last time your household made it. In the recipe list and on a recipe. Absent in the other places that show a recipe. */
+            marks?: components["schemas"]["RecipeMarksOut"];
             name: string;
             /** @description Absent when the owner's account is deleted */
             ownerId?: string;
@@ -3418,6 +3703,92 @@ export interface components {
             food?: components["schemas"]["SubstituteFoodOut"];
             /** @description How to substitute, for example an amount */
             note: string;
+        };
+        TimelineEventBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TimelineEventBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description Leave out for now. Not more than a day in the future.
+             */
+            happenedAt?: string;
+            /** @enum {string} */
+            kind: "made" | "note";
+            /**
+             * @description Only for a made entry
+             * @enum {string}
+             */
+            meal?: "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+            /** @description A note needs it */
+            message?: string;
+        };
+        TimelineEventChangeBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TimelineEventChangeBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description Leave out to keep the time
+             */
+            happenedAt?: string;
+            /**
+             * @description Only for a made entry
+             * @enum {string}
+             */
+            meal?: "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+            /** @description A note needs it */
+            message?: string;
+        };
+        TimelineEventOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TimelineEventOut.json
+             */
+            readonly $schema?: string;
+            /** @description True for a made entry or a note of your household, and for an admin */
+            canEdit: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            happenedAt: string;
+            /** @description The household that made the recipe, wrote the note, or has the recipe */
+            household: components["schemas"]["TimelineHouseholdOut"];
+            /** @description For a created entry, this is the id of the recipe */
+            id: string;
+            /**
+             * @description made: a household made the recipe. note: free text. created: the recipe was added.
+             * @enum {string}
+             */
+            kind: "made" | "note" | "created";
+            /**
+             * @description The meal that the recipe was made for, when somebody said
+             * @enum {string}
+             */
+            meal?: "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+            message: string;
+            recipe: components["schemas"]["TimelineRecipeOut"];
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description The person who wrote the entry, or the owner of a new recipe. Absent when the account is deleted. */
+            user?: components["schemas"]["PersonRefOut"];
+        };
+        TimelineHouseholdOut: {
+            id: string;
+            name: string;
+        };
+        TimelineRecipeOut: {
+            id: string;
+            image?: components["schemas"]["RecipeImageOut"];
+            name: string;
+            slug: string;
         };
         ToolOut: {
             /**
@@ -4373,6 +4744,201 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-recipe-comments": {
+        parameters: {
+            query: {
+                /** @description The recipe */
+                recipeId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeCommentsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-recipe-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeCommentBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeCommentOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-recipe-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7467,12 +8033,12 @@ export interface operations {
             query?: {
                 /** @description Search text. Every word must be in the name, the description or the ingredients. */
                 q?: string;
-                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
+                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
                 filter?: string;
                 /** @description The id or the slug of a cookbook of your group. Only the recipes of the cookbook are in the list. With filter too, a recipe must pass the two. */
                 cookbook?: string;
-                /** @description Default: relevance when there is search text, name otherwise */
-                sort?: "relevance" | "name" | "createdAt" | "updatedAt" | "random";
+                /** @description Default: relevance when there is search text, name otherwise. rating is the average of your group, and a recipe without a rating counts as 0. lastMade is for your household, and a recipe that it never made comes before all others. */
+                sort?: "relevance" | "name" | "createdAt" | "updatedAt" | "rating" | "lastMade" | "random";
                 /** @description Not used by relevance and random */
                 order?: "asc" | "desc";
                 /** @description Makes a random order repeatable. The cursor remembers it for the next pages. */
@@ -8223,7 +8789,7 @@ export interface operations {
                 includeSubstitutions?: boolean;
                 maxMissingFoods?: number;
                 maxMissingTools?: number;
-                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.name, householdId, locked, name, ownerId, performSeconds, prepSeconds, public, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
+                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, favorite, foods.id, foods.name, householdId, lastMade, locked, myRating, name, ownerId, performSeconds, prepSeconds, public, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, timesMade, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
                 filter?: string;
                 limit?: number;
             };
@@ -8678,6 +9244,77 @@ export interface operations {
             };
         };
     };
+    "create-recipe-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeCommentBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeCommentOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "export-recipe": {
         parameters: {
             query?: never;
@@ -8699,6 +9336,122 @@ export interface operations {
                 content: {
                     "application/json": string;
                     "application/zip": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "favorite-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeMarksOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "unfavorite-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeMarksOut"];
                 };
             };
             /** @description Unauthorized */
@@ -8934,6 +9687,197 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "rate-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeRatingBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeMarksOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "unrate-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeMarksOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-timeline-event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimelineEventBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEventOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10330,6 +11274,209 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-timeline": {
+        parameters: {
+            query?: {
+                /** @description Only the entries of this recipe */
+                recipeId?: string;
+                /** @description Only the entries of this household */
+                householdId?: string;
+                /** @description Only these kinds, with commas between them. Leave out for all kinds. */
+                kinds?: ("made" | "note" | "created")[] | null;
+                /** @description Page size */
+                limit?: number;
+                /** @description nextCursor of the previous page. Send the same options with it. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageTimelineEventOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-timeline-event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimelineEventChangeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEventOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-timeline-event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

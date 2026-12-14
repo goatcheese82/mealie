@@ -392,7 +392,7 @@ func TestRecipes(t *testing.T) {
 		if got := list(ann, "sort=updatedAt&order=desc&limit=1"); !eq(got, []string{"Soda Bread"}) {
 			t.Fatalf("updated desc: %v", got)
 		}
-		ann.want(422, "GET", base+"?sort=rating", nil, nil)
+		ann.want(422, "GET", base+"?sort=size", nil, nil)
 
 		walk := func(query string) []string {
 			t.Helper()
