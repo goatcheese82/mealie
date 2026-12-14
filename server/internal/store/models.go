@@ -28,6 +28,20 @@ type Category struct {
 	UpdatedAt time.Time
 }
 
+type Cookbook struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Name        string
+	Slug        string
+	Description string
+	Position    int32
+	IsPublic    bool
+	Filter      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Food struct {
 	ID          uuid.UUID
 	GroupID     uuid.UUID

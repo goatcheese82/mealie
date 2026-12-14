@@ -21,6 +21,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/config"
+	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/doctext"
 	"github.com/goatcheese82/mealie/server/internal/imports"
@@ -131,6 +132,7 @@ func run() error {
 		AI:          models,
 		Planner:     planner.New(pool, recipeSvc),
 		Shopping:    shopping.New(pool, recipeSvc),
+		Cookbooks:   cookbooks.New(pool),
 		BaseURL:     cfg.BaseURL,
 	}
 	srv := &http.Server{
