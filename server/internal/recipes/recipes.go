@@ -53,10 +53,40 @@ type Actor struct {
 	GroupID     uuid.UUID
 	HouseholdID uuid.UUID
 	Admin       bool
+	// Visitor is true for a person who is not signed in. A visitor has no
+	// user and no household, and reads only the public recipes: see
+	// publicRecipe. GroupID is the group of the page that the visitor
+	// reads.
+	Visitor bool
 }
 
+// Visitor is a person who is not signed in and reads the public pages of
+// a group.
+func Visitor(groupID uuid.UUID) Actor { return Actor{GroupID: groupID, Visitor: true} }
+
+// publicRecipe is the SQL condition for a recipe r that a visitor can
+// read: the recipe is public, and its household is not private.
+const publicRecipe = "(r.is_public AND NOT EXISTS (SELECT 1 FROM households ph WHERE ph.id = r.household_id AND ph.private))"
+
 func (a Actor) owns(r store.Recipe) bool {
+	if a.Visitor {
+		return false
+	}
 	return a.Admin || (r.UserID != nil && *r.UserID == a.UserID)
+}
+
+// find returns the recipe with the id that the actor can read: a recipe
+// of the actor's group, and for a visitor a public recipe.
+func (s *Service) find(ctx context.Context, a Actor, id uuid.UUID) (store.Recipe, error) {
+	if !a.Visitor {
+		r, err := s.q.GetRecipe(ctx, store.GetRecipeParams{ID: id, GroupID: a.GroupID})
+		return r, mapErr(err)
+	}
+	r, err := s.q.GetPublicRecipe(ctx, id)
+	if err == nil && a.GroupID != uuid.Nil && r.GroupID != a.GroupID {
+		return store.Recipe{}, ErrNotFound
+	}
+	return r, mapErr(err)
 }
 
 // Service reads and writes recipes.
@@ -253,16 +283,24 @@ func mapErr(err error) error {
 
 // Get returns a recipe of the actor's group by id.
 func (s *Service) Get(ctx context.Context, a Actor, id uuid.UUID) (Recipe, error) {
-	r, err := s.q.GetRecipe(ctx, store.GetRecipeParams{ID: id, GroupID: a.GroupID})
+	r, err := s.find(ctx, a, id)
 	if err != nil {
-		return Recipe{}, mapErr(err)
+		return Recipe{}, err
 	}
 	return s.load(ctx, s.q, a, r)
 }
 
 // GetBySlug returns a recipe of the actor's group by slug.
 func (s *Service) GetBySlug(ctx context.Context, a Actor, slug string) (Recipe, error) {
-	r, err := s.q.GetRecipeBySlug(ctx, store.GetRecipeBySlugParams{Slug: slug, GroupID: a.GroupID})
+	var (
+		r   store.Recipe
+		err error
+	)
+	if a.Visitor {
+		r, err = s.q.GetPublicRecipeBySlug(ctx, store.GetPublicRecipeBySlugParams{Slug: slug, GroupID: a.GroupID})
+	} else {
+		r, err = s.q.GetRecipeBySlug(ctx, store.GetRecipeBySlugParams{Slug: slug, GroupID: a.GroupID})
+	}
 	if err != nil {
 		return Recipe{}, mapErr(err)
 	}
@@ -393,6 +431,9 @@ func settingsOf(r store.Recipe) Settings {
 }
 
 func canEdit(ctx context.Context, q *store.Queries, a Actor, r store.Recipe) (bool, error) {
+	if a.Visitor {
+		return false, nil
+	}
 	if a.owns(r) {
 		return true, nil
 	}

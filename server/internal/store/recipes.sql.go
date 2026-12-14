@@ -185,6 +185,97 @@ func (q *Queries) DeleteRecipeTools(ctx context.Context, recipeID uuid.UUID) err
 	return err
 }
 
+const getPublicRecipe = `-- name: GetPublicRecipe :one
+SELECT r.id, r.group_id, r.household_id, r.user_id, r.name, r.slug, r.description, r.prep_time, r.perform_time, r.total_time, r.prep_seconds, r.perform_seconds, r.total_seconds, r.servings, r.yield_quantity, r.yield_text, r.source_url, r.nutrition, r.extras, r.is_public, r.show_nutrition, r.show_assets, r.landscape_view, r.disable_comments, r.locked, r.created_at, r.updated_at, r.image_version FROM recipes r
+JOIN households h ON h.id = r.household_id
+WHERE r.id = $1 AND r.is_public AND NOT h.private
+`
+
+// A recipe that people who are not signed in can read: it is public, and
+// its household is not private.
+func (q *Queries) GetPublicRecipe(ctx context.Context, id uuid.UUID) (Recipe, error) {
+	row := q.db.QueryRow(ctx, getPublicRecipe, id)
+	var i Recipe
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.HouseholdID,
+		&i.UserID,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.PrepTime,
+		&i.PerformTime,
+		&i.TotalTime,
+		&i.PrepSeconds,
+		&i.PerformSeconds,
+		&i.TotalSeconds,
+		&i.Servings,
+		&i.YieldQuantity,
+		&i.YieldText,
+		&i.SourceUrl,
+		&i.Nutrition,
+		&i.Extras,
+		&i.IsPublic,
+		&i.ShowNutrition,
+		&i.ShowAssets,
+		&i.LandscapeView,
+		&i.DisableComments,
+		&i.Locked,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ImageVersion,
+	)
+	return i, err
+}
+
+const getPublicRecipeBySlug = `-- name: GetPublicRecipeBySlug :one
+SELECT r.id, r.group_id, r.household_id, r.user_id, r.name, r.slug, r.description, r.prep_time, r.perform_time, r.total_time, r.prep_seconds, r.perform_seconds, r.total_seconds, r.servings, r.yield_quantity, r.yield_text, r.source_url, r.nutrition, r.extras, r.is_public, r.show_nutrition, r.show_assets, r.landscape_view, r.disable_comments, r.locked, r.created_at, r.updated_at, r.image_version FROM recipes r
+JOIN households h ON h.id = r.household_id
+WHERE r.slug = $1 AND r.group_id = $2 AND r.is_public AND NOT h.private
+`
+
+type GetPublicRecipeBySlugParams struct {
+	Slug    string
+	GroupID uuid.UUID
+}
+
+func (q *Queries) GetPublicRecipeBySlug(ctx context.Context, arg GetPublicRecipeBySlugParams) (Recipe, error) {
+	row := q.db.QueryRow(ctx, getPublicRecipeBySlug, arg.Slug, arg.GroupID)
+	var i Recipe
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.HouseholdID,
+		&i.UserID,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.PrepTime,
+		&i.PerformTime,
+		&i.TotalTime,
+		&i.PrepSeconds,
+		&i.PerformSeconds,
+		&i.TotalSeconds,
+		&i.Servings,
+		&i.YieldQuantity,
+		&i.YieldText,
+		&i.SourceUrl,
+		&i.Nutrition,
+		&i.Extras,
+		&i.IsPublic,
+		&i.ShowNutrition,
+		&i.ShowAssets,
+		&i.LandscapeView,
+		&i.DisableComments,
+		&i.Locked,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ImageVersion,
+	)
+	return i, err
+}
+
 const getRecipe = `-- name: GetRecipe :one
 SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version FROM recipes WHERE id = $1 AND group_id = $2
 `
@@ -464,6 +555,66 @@ func (q *Queries) ListHouseholdToolIDs(ctx context.Context, arg ListHouseholdToo
 			return nil, err
 		}
 		items = append(items, tool_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPublicRecipesByIDs = `-- name: ListPublicRecipesByIDs :many
+SELECT r.id, r.group_id, r.household_id, r.user_id, r.name, r.slug, r.description, r.prep_time, r.perform_time, r.total_time, r.prep_seconds, r.perform_seconds, r.total_seconds, r.servings, r.yield_quantity, r.yield_text, r.source_url, r.nutrition, r.extras, r.is_public, r.show_nutrition, r.show_assets, r.landscape_view, r.disable_comments, r.locked, r.created_at, r.updated_at, r.image_version FROM recipes r
+JOIN households h ON h.id = r.household_id
+WHERE r.group_id = $1 AND r.id = ANY($2::uuid[]) AND r.is_public AND NOT h.private
+`
+
+type ListPublicRecipesByIDsParams struct {
+	GroupID uuid.UUID
+	Ids     []uuid.UUID
+}
+
+func (q *Queries) ListPublicRecipesByIDs(ctx context.Context, arg ListPublicRecipesByIDsParams) ([]Recipe, error) {
+	rows, err := q.db.Query(ctx, listPublicRecipesByIDs, arg.GroupID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Recipe
+	for rows.Next() {
+		var i Recipe
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.HouseholdID,
+			&i.UserID,
+			&i.Name,
+			&i.Slug,
+			&i.Description,
+			&i.PrepTime,
+			&i.PerformTime,
+			&i.TotalTime,
+			&i.PrepSeconds,
+			&i.PerformSeconds,
+			&i.TotalSeconds,
+			&i.Servings,
+			&i.YieldQuantity,
+			&i.YieldText,
+			&i.SourceUrl,
+			&i.Nutrition,
+			&i.Extras,
+			&i.IsPublic,
+			&i.ShowNutrition,
+			&i.ShowAssets,
+			&i.LandscapeView,
+			&i.DisableComments,
+			&i.Locked,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ImageVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

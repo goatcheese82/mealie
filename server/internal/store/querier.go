@@ -19,6 +19,7 @@ type Querier interface {
 	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountRecipeComments(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountRecipeEvents(ctx context.Context, arg CountRecipeEventsParams) (int64, error)
+	CountRecipeShareLinks(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountShoppingLists(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountTagRecipes(ctx context.Context, tagID uuid.UUID) (int64, error)
 	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
@@ -48,6 +49,7 @@ type Querier interface {
 	CreateRecipeAsset(ctx context.Context, arg CreateRecipeAssetParams) (RecipeAsset, error)
 	CreateRecipeComment(ctx context.Context, arg CreateRecipeCommentParams) (uuid.UUID, error)
 	CreateRecipeEvent(ctx context.Context, arg CreateRecipeEventParams) (uuid.UUID, error)
+	CreateRecipeShareLink(ctx context.Context, arg CreateRecipeShareLinkParams) (RecipeShareLink, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateShoppingList(ctx context.Context, arg CreateShoppingListParams) (ShoppingList, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -57,6 +59,7 @@ type Querier interface {
 	DeleteAPIToken(ctx context.Context, arg DeleteAPITokenParams) (int64, error)
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
 	DeleteCookbook(ctx context.Context, arg DeleteCookbookParams) (int64, error)
+	DeleteExpiredRecipeShareLinks(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteFood(ctx context.Context, arg DeleteFoodParams) (int64, error)
 	DeleteFoodSubstitutions(ctx context.Context, arg DeleteFoodSubstitutionsParams) error
@@ -75,6 +78,7 @@ type Querier interface {
 	DeleteRecipeIngredients(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeInstructions(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeNotes(ctx context.Context, recipeID uuid.UUID) error
+	DeleteRecipeShareLink(ctx context.Context, arg DeleteRecipeShareLinkParams) (int64, error)
 	DeleteRecipeTags(ctx context.Context, recipeID uuid.UUID) error
 	DeleteRecipeTools(ctx context.Context, recipeID uuid.UUID) error
 	// After a merge, a line can name its own food as a substitute. Those rows go.
@@ -104,11 +108,18 @@ type Querier interface {
 	GetMealPlanFeed(ctx context.Context, householdID uuid.UUID) (MealPlanFeed, error)
 	GetMealPlanFeedByToken(ctx context.Context, token string) (GetMealPlanFeedByTokenRow, error)
 	GetMealPlanRule(ctx context.Context, arg GetMealPlanRuleParams) (MealPlanRule, error)
+	// A group has public pages when one of its households is not private.
+	GetPublicGroup(ctx context.Context, slug string) (Group, error)
+	// A recipe that people who are not signed in can read: it is public, and
+	// its household is not private.
+	GetPublicRecipe(ctx context.Context, id uuid.UUID) (Recipe, error)
+	GetPublicRecipeBySlug(ctx context.Context, arg GetPublicRecipeBySlugParams) (Recipe, error)
 	GetRecipe(ctx context.Context, arg GetRecipeParams) (Recipe, error)
 	GetRecipeAsset(ctx context.Context, arg GetRecipeAssetParams) (RecipeAsset, error)
 	GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams) (Recipe, error)
 	GetRecipeComment(ctx context.Context, arg GetRecipeCommentParams) (GetRecipeCommentRow, error)
 	GetRecipeEvent(ctx context.Context, arg GetRecipeEventParams) (GetRecipeEventRow, error)
+	GetRecipeShareLinkByToken(ctx context.Context, token string) (RecipeShareLink, error)
 	// Returns the user behind a live session.
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
 	GetShoppingList(ctx context.Context, arg GetShoppingListParams) (ShoppingList, error)
@@ -213,6 +224,14 @@ type Querier interface {
 	// not look at yet. An entry for a whole week has no day, so it is not here.
 	// Two servers that ask at the same time get different rows.
 	ListPlannedMealsToLog(ctx context.Context, arg ListPlannedMealsToLogParams) ([]ListPlannedMealsToLogRow, error)
+	ListPublicCategories(ctx context.Context, groupID uuid.UUID) ([]ListPublicCategoriesRow, error)
+	// The public cookbooks of the households that are not private.
+	ListPublicCookbooks(ctx context.Context, groupID uuid.UUID) ([]ListPublicCookbooksRow, error)
+	ListPublicHouseholds(ctx context.Context, groupID uuid.UUID) ([]ListPublicHouseholdsRow, error)
+	ListPublicRecipesByIDs(ctx context.Context, arg ListPublicRecipesByIDsParams) ([]Recipe, error)
+	// The tags that a public recipe has.
+	ListPublicTags(ctx context.Context, groupID uuid.UUID) ([]ListPublicTagsRow, error)
+	ListPublicTools(ctx context.Context, groupID uuid.UUID) ([]ListPublicToolsRow, error)
 	ListRecipeAssets(ctx context.Context, recipeID uuid.UUID) ([]RecipeAsset, error)
 	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
 	ListRecipeComments(ctx context.Context, arg ListRecipeCommentsParams) ([]ListRecipeCommentsRow, error)
@@ -228,6 +247,8 @@ type Querier interface {
 	// person. A recipe that the group does not have is not in the answer.
 	ListRecipeMarks(ctx context.Context, arg ListRecipeMarksParams) ([]ListRecipeMarksRow, error)
 	ListRecipeNotes(ctx context.Context, recipeID uuid.UUID) ([]RecipeNote, error)
+	// The links of a recipe that have not ended, the oldest first.
+	ListRecipeShareLinks(ctx context.Context, arg ListRecipeShareLinksParams) ([]ListRecipeShareLinksRow, error)
 	// The slugs in the group that are @slug or @slug with a number suffix.
 	ListRecipeSlugs(ctx context.Context, arg ListRecipeSlugsParams) ([]string, error)
 	ListRecipeTags(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeTagsRow, error)

@@ -100,9 +100,9 @@ func open(filePath, version string) (File, error) {
 // Image opens one size of the image of a recipe in the actor's group.
 // The caller closes the file.
 func (s *Service) Image(ctx context.Context, a Actor, id uuid.UUID, size media.Size) (File, error) {
-	r, err := s.q.GetRecipe(ctx, store.GetRecipeParams{ID: id, GroupID: a.GroupID})
+	r, err := s.find(ctx, a, id)
 	if err != nil {
-		return File{}, mapErr(err)
+		return File{}, err
 	}
 	if r.ImageVersion == nil {
 		return File{}, ErrNotFound
@@ -168,9 +168,9 @@ func (s *Service) DeleteAsset(ctx context.Context, a Actor, id, assetID uuid.UUI
 // Asset opens the file of an asset of a recipe in the actor's group.
 // The caller closes the file.
 func (s *Service) Asset(ctx context.Context, a Actor, id, assetID uuid.UUID) (store.RecipeAsset, File, error) {
-	r, err := s.q.GetRecipe(ctx, store.GetRecipeParams{ID: id, GroupID: a.GroupID})
+	r, err := s.find(ctx, a, id)
 	if err != nil {
-		return store.RecipeAsset{}, File{}, mapErr(err)
+		return store.RecipeAsset{}, File{}, err
 	}
 	asset, err := s.q.GetRecipeAsset(ctx, store.GetRecipeAssetParams{ID: assetID, RecipeID: r.ID})
 	if err != nil {

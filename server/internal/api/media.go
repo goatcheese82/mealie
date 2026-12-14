@@ -2,7 +2,7 @@ package api
 
 import (
 	"context"
-	"mime"
+	"errors"
 	"net/http"
 	"time"
 
@@ -70,6 +70,26 @@ type AssetUploadForm struct {
 	Name string        `form:"name" required:"false" maxLength:"128" doc:"What people see. Leave out to use the file name."`
 }
 
+// mediaRead opens a picture or a file of a recipe for the person who
+// asks. A person of the group of the recipe reads it. Every other person,
+// signed in or not, reads it when the recipe is public. A person who is
+// not signed in and asks for a recipe that is not public gets 401, and
+// not 404, so that the web app can send the person to the sign-in page.
+func mediaRead(ctx context.Context, open func(who recipes.Actor) (recipes.File, error)) (recipes.File, error) {
+	who, signInErr := actor(ctx)
+	if signInErr == nil {
+		f, err := open(who)
+		if !errors.Is(err, recipes.ErrNotFound) {
+			return f, err
+		}
+	}
+	f, err := open(recipes.Actor{Visitor: true})
+	if errors.Is(err, recipes.ErrNotFound) && signInErr != nil {
+		return recipes.File{}, signInErr
+	}
+	return f, err
+}
+
 // binary describes a response that is a file.
 func binary(description string, contentTypes ...string) map[string]*huma.Response {
 	content := map[string]*huma.MediaType{}
@@ -121,15 +141,13 @@ func (h *handlers) registerRecipeMedia(a huma.API) {
 
 	huma.Register(a, huma.Operation{
 		OperationID: "get-recipe-image", Method: http.MethodGet, Path: "/api/v1/recipes/{id}/images/{file}",
-		Summary: "Get a recipe's image", Description: "The addresses are in the recipe's image field.",
+		Summary: "Get a recipe's image", Description: "The addresses are in the recipe's image field. The image of a public recipe needs no sign-in.",
 		Tags: tags, Security: signedIn, Errors: readErrors, Responses: binary("The image", "image/webp"),
 	}, func(ctx context.Context, in *imageInput) (*huma.StreamResponse, error) {
-		who, err := actor(ctx)
-		if err != nil {
-			return nil, err
-		}
 		size, _ := media.ParseSize(in.File[:len(in.File)-len(".webp")])
-		f, err := h.Recipes.Image(ctx, who, in.ID, size)
+		f, err := mediaRead(ctx, func(who recipes.Actor) (recipes.File, error) {
+			return h.Recipes.Image(ctx, who, in.ID, size)
+		})
 		if err != nil {
 			return nil, h.fail(ctx, "get recipe image", err)
 		}
@@ -202,26 +220,23 @@ func (h *handlers) registerRecipeMedia(a huma.API) {
 	huma.Register(a, huma.Operation{
 		OperationID: "get-recipe-asset", Method: http.MethodGet, Path: "/api/v1/recipes/{id}/assets/{assetId}",
 		Summary:     "Download a file of a recipe",
-		Description: "Bitmap images are sent to show in a page. Every other file is sent as a download.",
+		Description: "Bitmap images are sent to show in a page. Every other file is sent as a download. A file of a public recipe needs no sign-in.",
 		Tags:        tags, Security: signedIn, Errors: readErrors, Responses: binary("The file", "application/octet-stream"),
 	}, func(ctx context.Context, in *assetPath) (*huma.StreamResponse, error) {
-		who, err := actor(ctx)
-		if err != nil {
-			return nil, err
-		}
-		asset, f, err := h.Recipes.Asset(ctx, who, in.ID, in.AssetID)
+		var asset store.RecipeAsset
+		f, err := mediaRead(ctx, func(who recipes.Actor) (recipes.File, error) {
+			var (
+				f   recipes.File
+				err error
+			)
+			asset, f, err = h.Recipes.Asset(ctx, who, in.ID, in.AssetID)
+			return f, err
+		})
 		if err != nil {
 			return nil, h.fail(ctx, "get recipe asset", err)
 		}
 		return sendFile(f, asset.FileName, func(hd http.Header) {
-			disposition := "attachment"
-			if media.ShowsInline(asset.FileName) {
-				disposition = "inline"
-			}
-			hd.Set("Content-Type", media.ContentType(asset.FileName))
-			hd.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": asset.FileName}))
-			// An uploaded file must never run as a page of this site.
-			hd.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+			assetHeaders(hd, asset)
 			// The file of an asset never changes.
 			hd.Set("Cache-Control", "private, max-age=31536000, immutable")
 		}), nil
