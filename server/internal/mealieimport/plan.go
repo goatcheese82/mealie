@@ -41,6 +41,16 @@ type Plan struct {
 	RecipeTags              []store.ImportRecipeTagParams
 	RecipeCategories        []store.ImportRecipeCategoryParams
 	RecipeTools             []store.ImportRecipeToolParams
+	Marks                   []store.ImportRecipeMarkParams
+	Comments                []store.ImportRecipeCommentParams
+	Events                  []store.ImportRecipeEventParams
+	Cookbooks               []store.ImportCookbookParams
+	MealPlanEntries         []store.ImportMealPlanEntryParams
+	MealPlanRules           []store.ImportMealPlanRuleParams
+	ShoppingLists           []store.ImportShoppingListParams
+	ShoppingListItems       []store.ImportShoppingListItemParams
+	ShoppingListItemRecipes []store.ImportShoppingListItemRecipeParams
+	ShoppingListLabels      []store.ImportShoppingListLabelParams
 
 	// Images lists the recipes that have an image file in the backup.
 	Images []ImageJob
@@ -81,16 +91,7 @@ type fileIndex interface {
 // later names the Mealie tables that this version does not import yet,
 // in the order of the report.
 var later = []struct{ table, name string }{
-	{"users_to_recipes", "ratings and favorites"},
-	{"households_to_recipes", "last-made dates"},
-	{"recipe_comments", "recipe comments"},
-	{"recipe_timeline_events", "recipe timeline events"},
 	{"recipe_share_tokens", "recipe share links"},
-	{"cookbooks", "cookbooks"},
-	{"group_meal_plans", "meal plan entries"},
-	{"group_meal_plan_rules", "meal plan rules"},
-	{"shopping_lists", "shopping lists"},
-	{"shopping_list_items", "shopping list items"},
 	{"recipe_actions", "recipe actions"},
 	{"webhook_urls", "webhooks"},
 	{"group_events_notifiers", "notifiers"},
@@ -195,16 +196,21 @@ type builder struct {
 	tools          map[uuid.UUID]uuid.UUID
 	units          map[uuid.UUID]uuid.UUID
 	foods          map[uuid.UUID]uuid.UUID
+	foodLabels     map[uuid.UUID]uuid.UUID // food to its label
 	recipes        map[uuid.UUID]recipeInfo
 	assets         map[assetKey]uuid.UUID
-	ingredientRefs map[refKey]uuid.UUID // a line's Mealie reference id to its new id
+	ingredientRefs map[refKey]uuid.UUID      // a line's Mealie reference id to its new id
+	uses           map[uuid.UUID][]uuid.UUID // recipe to the recipes that are its ingredients
 }
 
-type userInfo struct{ group, household uuid.UUID }
+type userInfo struct {
+	group, household uuid.UUID
+	fullName         string
+}
 
 type recipeInfo struct {
-	group uuid.UUID
-	name  string
+	group, household uuid.UUID
+	name             string
 }
 
 type assetKey struct {
@@ -220,7 +226,8 @@ func build(d *dump, files fileIndex, now time.Time) *Plan {
 		users: map[uuid.UUID]userInfo{}, labels: map[uuid.UUID]uuid.UUID{}, tags: map[uuid.UUID]uuid.UUID{},
 		categories: map[uuid.UUID]uuid.UUID{}, tools: map[uuid.UUID]uuid.UUID{}, units: map[uuid.UUID]uuid.UUID{},
 		foods: map[uuid.UUID]uuid.UUID{}, recipes: map[uuid.UUID]recipeInfo{}, assets: map[assetKey]uuid.UUID{},
-		ingredientRefs: map[refKey]uuid.UUID{},
+		ingredientRefs: map[refKey]uuid.UUID{}, foodLabels: map[uuid.UUID]uuid.UUID{},
+		uses: map[uuid.UUID][]uuid.UUID{},
 	}
 	b.addGroups()
 	b.addHouseholds()
@@ -230,6 +237,13 @@ func build(d *dump, files fileIndex, now time.Time) *Plan {
 	b.addUnits()
 	b.addFoods()
 	b.addRecipes()
+	b.addMarks()
+	b.addComments()
+	b.addEvents()
+	b.addCookbooks()
+	b.addMealPlans()
+	b.addMealPlanRules()
+	b.addShoppingLists()
 	for _, key := range b.tallyOrder {
 		b.p.Warnings = append(b.p.Warnings, fmt.Sprintf(key, b.tallies[key]))
 	}
@@ -430,7 +444,7 @@ func (b *builder) addUsers() {
 			CanInvite: u.CanInvite.Value, CanOrganize: u.CanOrganize.Value,
 			CreatedAt: created, UpdatedAt: first(created, u.UpdatedAt),
 		})
-		b.users[u.ID.UUID] = userInfo{group: group, household: household}
+		b.users[u.ID.UUID] = userInfo{group: group, household: household, fullName: trim(u.FullName)}
 	}
 	if admins == 0 && len(b.p.Users) > 0 {
 		b.warn("No user of the backup is an admin.")
@@ -597,6 +611,9 @@ func (b *builder) addFoods() {
 			CreatedAt: created, UpdatedAt: first(created, f.UpdatedAt),
 		})
 		b.foods[f.ID.UUID] = group
+		if label != nil {
+			b.foodLabels[f.ID.UUID] = *label
+		}
 	}
 
 	seen := map[[2]uuid.UUID]bool{}
@@ -720,7 +737,7 @@ func (b *builder) addRecipes() {
 			b.warn("Recipe %q has no owner in its group. The recipe is now in the first household of the group.", name)
 		}
 		rows = append(rows, accepted{row: r, household: household, user: user, name: name})
-		b.recipes[r.ID.UUID] = recipeInfo{group: group, name: name}
+		b.recipes[r.ID.UUID] = recipeInfo{group: group, household: household, name: name}
 	}
 
 	b.addAssets()
@@ -826,7 +843,6 @@ func (b *builder) addIngredients() {
 		food      *uuid.UUID
 	}
 	byOld := map[int64]line{}
-	references := map[uuid.UUID][]uuid.UUID{} // recipe to the recipes it uses
 	for _, r := range rows {
 		recipe, ok := b.recipes[r.RecipeID.UUID]
 		if !ok {
@@ -852,11 +868,11 @@ func (b *builder) addIngredients() {
 			switch target, known := b.recipes[to.UUID]; {
 			case !known || target.group != recipe.group:
 				b.tally("%d ingredient lines used a recipe that is not in the backup. The lines are there without the recipe.")
-			case to.UUID == r.RecipeID.UUID || reaches(references, to.UUID, r.RecipeID.UUID):
+			case to.UUID == r.RecipeID.UUID || reaches(b.uses, to.UUID, r.RecipeID.UUID):
 				b.warn("Recipe %q used itself as an ingredient, directly or through %q. That line is there without the recipe.", recipe.name, target.name)
 			default:
 				referenced = to.Ptr()
-				references[r.RecipeID.UUID] = append(references[r.RecipeID.UUID], to.UUID)
+				b.uses[r.RecipeID.UUID] = append(b.uses[r.RecipeID.UUID], to.UUID)
 			}
 		}
 		// Mealie writes 0 for "no quantity".

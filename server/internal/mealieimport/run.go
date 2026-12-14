@@ -228,6 +228,47 @@ func writeRows(ctx context.Context, tx pgx.Tx, p *Plan) error {
 			return insert(p.RecipeTools, func(r []store.ImportRecipeToolParams) batch { return q.ImportRecipeTool(ctx, r) },
 				"tool of recipe", func(r store.ImportRecipeToolParams) string { return id(r.RecipeID) })
 		},
+		func() error {
+			return insert(p.Marks, func(r []store.ImportRecipeMarkParams) batch { return q.ImportRecipeMark(ctx, r) },
+				"rating or favorite of recipe", func(r store.ImportRecipeMarkParams) string { return id(r.RecipeID) })
+		},
+		func() error {
+			return insert(p.Comments, func(r []store.ImportRecipeCommentParams) batch { return q.ImportRecipeComment(ctx, r) },
+				"comment on recipe", func(r store.ImportRecipeCommentParams) string { return id(r.RecipeID) })
+		},
+		func() error {
+			return insert(p.Events, func(r []store.ImportRecipeEventParams) batch { return q.ImportRecipeEvent(ctx, r) },
+				"timeline entry of recipe", func(r store.ImportRecipeEventParams) string { return id(r.RecipeID) })
+		},
+		func() error {
+			return insert(p.Cookbooks, func(r []store.ImportCookbookParams) batch { return q.ImportCookbook(ctx, r) },
+				"cookbook", func(r store.ImportCookbookParams) string { return r.Name })
+		},
+		func() error {
+			return insert(p.MealPlanEntries, func(r []store.ImportMealPlanEntryParams) batch { return q.ImportMealPlanEntry(ctx, r) },
+				"meal plan entry of", func(r store.ImportMealPlanEntryParams) string { return r.Day.Format(time.DateOnly) })
+		},
+		func() error {
+			return insert(p.MealPlanRules, func(r []store.ImportMealPlanRuleParams) batch { return q.ImportMealPlanRule(ctx, r) },
+				"meal plan rule", func(r store.ImportMealPlanRuleParams) string { return r.Filter })
+		},
+		func() error {
+			return insert(p.ShoppingLists, func(r []store.ImportShoppingListParams) batch { return q.ImportShoppingList(ctx, r) },
+				"shopping list", func(r store.ImportShoppingListParams) string { return r.Name })
+		},
+		func() error {
+			return insert(p.ShoppingListItems, func(r []store.ImportShoppingListItemParams) batch { return q.ImportShoppingListItem(ctx, r) },
+				"item of shopping list", func(r store.ImportShoppingListItemParams) string { return id(r.ListID) })
+		},
+		func() error {
+			return insert(p.ShoppingListItemRecipes, func(r []store.ImportShoppingListItemRecipeParams) batch {
+				return q.ImportShoppingListItemRecipe(ctx, r)
+			}, "recipe of shopping list item", func(r store.ImportShoppingListItemRecipeParams) string { return id(r.ItemID) })
+		},
+		func() error {
+			return insert(p.ShoppingListLabels, func(r []store.ImportShoppingListLabelParams) batch { return q.ImportShoppingListLabel(ctx, r) },
+				"label of shopping list", func(r store.ImportShoppingListLabelParams) string { return id(r.ListID) })
+		},
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {
@@ -245,6 +286,9 @@ func counts(p *Plan, images, assets int) []Count {
 		{"food substitutions", len(p.FoodSubstitutions) + len(p.IngredientSubstitutions)},
 		{"recipes", len(p.Recipes)}, {"ingredient lines", len(p.Ingredients)}, {"steps", len(p.Instructions)},
 		{"notes", len(p.Notes)}, {"recipe images", images}, {"attached files", assets},
+		{"ratings and favorites", len(p.Marks)}, {"comments", len(p.Comments)}, {"timeline entries", len(p.Events)},
+		{"cookbooks", len(p.Cookbooks)}, {"meal plan entries", len(p.MealPlanEntries)}, {"meal plan rules", len(p.MealPlanRules)},
+		{"shopping lists", len(p.ShoppingLists)}, {"shopping list items", len(p.ShoppingListItems)},
 	}
 }
 

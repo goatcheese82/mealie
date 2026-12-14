@@ -121,6 +121,7 @@ type Querier interface {
 	GetUserByLogin(ctx context.Context, login string) (User, error)
 	HouseholdLocksRecipeEdits(ctx context.Context, arg HouseholdLocksRecipeEditsParams) (bool, error)
 	ImportCategory(ctx context.Context, arg []ImportCategoryParams) *ImportCategoryBatchResults
+	ImportCookbook(ctx context.Context, arg []ImportCookbookParams) *ImportCookbookBatchResults
 	ImportFood(ctx context.Context, arg []ImportFoodParams) *ImportFoodBatchResults
 	ImportFoodSubstitution(ctx context.Context, arg []ImportFoodSubstitutionParams) *ImportFoodSubstitutionBatchResults
 	ImportGroup(ctx context.Context, arg []ImportGroupParams) *ImportGroupBatchResults
@@ -128,17 +129,26 @@ type Querier interface {
 	ImportHouseholdFood(ctx context.Context, arg []ImportHouseholdFoodParams) *ImportHouseholdFoodBatchResults
 	ImportHouseholdTool(ctx context.Context, arg []ImportHouseholdToolParams) *ImportHouseholdToolBatchResults
 	ImportLabel(ctx context.Context, arg []ImportLabelParams) *ImportLabelBatchResults
+	ImportMealPlanEntry(ctx context.Context, arg []ImportMealPlanEntryParams) *ImportMealPlanEntryBatchResults
+	ImportMealPlanRule(ctx context.Context, arg []ImportMealPlanRuleParams) *ImportMealPlanRuleBatchResults
 	ImportRecipe(ctx context.Context, arg []ImportRecipeParams) *ImportRecipeBatchResults
 	ImportRecipeCategory(ctx context.Context, arg []ImportRecipeCategoryParams) *ImportRecipeCategoryBatchResults
+	ImportRecipeComment(ctx context.Context, arg []ImportRecipeCommentParams) *ImportRecipeCommentBatchResults
+	ImportRecipeEvent(ctx context.Context, arg []ImportRecipeEventParams) *ImportRecipeEventBatchResults
 	// Unlike the API's query, this keeps the time of the last change.
 	ImportRecipeImageVersion(ctx context.Context, arg ImportRecipeImageVersionParams) error
 	ImportRecipeIngredient(ctx context.Context, arg []ImportRecipeIngredientParams) *ImportRecipeIngredientBatchResults
 	ImportRecipeIngredientSubstitution(ctx context.Context, arg []ImportRecipeIngredientSubstitutionParams) *ImportRecipeIngredientSubstitutionBatchResults
 	ImportRecipeInstruction(ctx context.Context, arg []ImportRecipeInstructionParams) *ImportRecipeInstructionBatchResults
 	ImportRecipeInstructionIngredient(ctx context.Context, arg []ImportRecipeInstructionIngredientParams) *ImportRecipeInstructionIngredientBatchResults
+	ImportRecipeMark(ctx context.Context, arg []ImportRecipeMarkParams) *ImportRecipeMarkBatchResults
 	ImportRecipeNote(ctx context.Context, arg []ImportRecipeNoteParams) *ImportRecipeNoteBatchResults
 	ImportRecipeTag(ctx context.Context, arg []ImportRecipeTagParams) *ImportRecipeTagBatchResults
 	ImportRecipeTool(ctx context.Context, arg []ImportRecipeToolParams) *ImportRecipeToolBatchResults
+	ImportShoppingList(ctx context.Context, arg []ImportShoppingListParams) *ImportShoppingListBatchResults
+	ImportShoppingListItem(ctx context.Context, arg []ImportShoppingListItemParams) *ImportShoppingListItemBatchResults
+	ImportShoppingListItemRecipe(ctx context.Context, arg []ImportShoppingListItemRecipeParams) *ImportShoppingListItemRecipeBatchResults
+	ImportShoppingListLabel(ctx context.Context, arg []ImportShoppingListLabelParams) *ImportShoppingListLabelBatchResults
 	ImportTag(ctx context.Context, arg []ImportTagParams) *ImportTagBatchResults
 	// Queries of mealie-import. They write rows with the ids and the times of
 	// the Mealie backup, so the API's own create queries do not fit.

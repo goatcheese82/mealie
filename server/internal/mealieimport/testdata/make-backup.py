@@ -237,7 +237,7 @@ def fill():
     )
     call("PUT", address, soup)
 
-    make_recipe(
+    bread = make_recipe(
         "Soda Bread",
         description="No yeast and no waiting.",
         totalTime="50 minutes",
@@ -247,9 +247,10 @@ def fill():
         recipeInstructions=[step("Mix, shape and bake.")],
     )
 
-    # Data that the import does not read yet. The tests look for its counts.
     call("POST", "/api/comments", {"recipeId": soup["id"], "text": "Lovely."})
     call("POST", f"/api/users/{me['id']}/ratings/{soup['slug']}", {"rating": 4.5, "isFavorite": True})
+    call("POST", f"/api/users/{me['id']}/ratings/{bread['slug']}", {"rating": 3, "isFavorite": False})
+    fill_household(me, soup, bread, tags, categories, butter, tomato, cup)
 
     # A second household with a user whose username has a space.
     household = call("POST", "/api/admin/households", {"name": "Neighbours", "groupId": me["groupId"]})
@@ -272,6 +273,118 @@ def fill():
     )
     sign_in(SECOND)
     make_recipe("Äpple Pie", description="From the neighbours.", recipeIngredient=[line(quantity=3, note="apples")])
+    # The same name as a cookbook of the first household, and no filter.
+    call("POST", "/api/households/cookbooks", {"name": "Quick dinners", "position": 1})
+    call("POST", "/api/households/mealplans", {"date": "2026-03-02", "entryType": "lunch", "title": "Soup next door"})
+    call("POST", "/api/households/shopping/lists", {"name": "Market"})
+
+
+def fill_household(me, soup, bread, tags, categories, butter, tomato, cup):
+    """Adds what one household does with its recipes: the timeline, cookbooks, a meal plan and a shopping list."""
+    # "I made this" writes an event with the name of the person in its
+    # subject, and the last-made date of the recipe.
+    made = "2026-03-01T18:30:00Z"
+    call(
+        "POST",
+        "/api/recipes/timeline/events",
+        {
+            "recipeId": soup["id"],
+            "subject": f"{me['fullName']} made this",
+            "eventType": "comment",
+            "eventMessage": "With extra basil.",
+            "timestamp": made,
+        },
+    )
+    call("PATCH", f"/api/recipes/{soup['slug']}/last-made", {"timestamp": made})
+    # Mealie writes this event each day for the recipes of the meal plan.
+    call(
+        "POST",
+        "/api/recipes/timeline/events",
+        {
+            "recipeId": soup["id"],
+            "subject": f"recipe.made-this-for-dinner|{me['fullName']}",
+            "eventType": "info",
+            "timestamp": "2026-02-20T12:00:00Z",
+        },
+    )
+    # An event with a subject of its own, which only the API can make.
+    call(
+        "POST",
+        "/api/recipes/timeline/events",
+        {
+            "recipeId": soup["id"],
+            "subject": "A new pot",
+            "eventType": "info",
+            "eventMessage": "It holds twice as much.",
+            "timestamp": "2026-02-10T12:00:00Z",
+        },
+    )
+    # A last-made date without an event.
+    call("PATCH", f"/api/recipes/{bread['slug']}/last-made", {"timestamp": "2026-02-14T09:00:00Z"})
+
+    quick, dinner = tags["Quick"]["id"], categories["Dinner"]["id"]
+    for position, (name, query) in enumerate(
+        (
+            ("Quick dinners", f'tags.id IN ["{quick}"] AND recipe_category.id CONTAINS ALL ["{dinner}"]'),
+            ("Not made lately", 'last_made <= "$NOW-30d"'),
+            # The import has no field for the group of a recipe.
+            ("Our group", f'group_id = "{me["groupId"]}"'),
+        ),
+        start=1,
+    ):
+        call(
+            "POST",
+            "/api/households/cookbooks",
+            {"name": name, "description": f"{name}, from the test data.", "position": position, "queryFilterString": query},
+        )
+
+    plans = "/api/households/mealplans"
+    call("POST", plans, {"date": "2026-03-02", "entryType": "dinner", "recipeId": soup["id"], "recipeScale": 2})
+    call("POST", plans, {"date": "2026-03-02", "entryType": "dinner", "title": "Leftovers", "text": "From Sunday."})
+    call("POST", plans, {"date": "2026-03-03", "entryType": "breakfast", "recipeId": bread["id"]})
+    call("POST", plans, {"date": "2026-03-02", "endDate": "2026-03-08", "entryType": "snack", "title": "Fruit"})
+    rules = plans + "/rules"
+    call("POST", rules, {"day": "monday", "entryType": "dinner", "queryFilterString": f'tags.id IN ["{quick}"]'})
+    call("POST", rules, {"day": "unset", "entryType": "unset", "queryFilterString": 'last_made <= "$NOW-14d"'})
+    # A rule without a filter does nothing.
+    call("POST", rules, {"day": "friday", "entryType": "lunch"})
+
+    shop = call("POST", "/api/households/shopping/lists", {"name": "Weekly shop"})
+    lists = "/api/households/shopping/lists/" + shop["id"]
+    call("POST", lists + "/recipe", [{"recipeId": soup["id"], "recipeIncrementQuantity": 2}])
+    items = "/api/households/shopping/items"
+    call("POST", items, {"shoppingListId": shop["id"], "note": "paper towels", "quantity": 0, "position": 20})
+    call(
+        "POST",
+        items,
+        {
+            "shoppingListId": shop["id"],
+            "foodId": butter["id"],
+            "unitId": cup["id"],
+            "quantity": 2,
+            "note": "unsalted",
+            "checked": True,
+            "position": 21,
+        },
+    )
+    # An item with a label that is not the label of its food.
+    other = next(label for label in call("GET", "/api/groups/labels?perPage=100")["items"] if label["name"] == "Beverages")
+    call(
+        "POST",
+        items,
+        {"shoppingListId": shop["id"], "foodId": tomato["id"], "labelId": other["id"], "quantity": 4, "position": 22},
+    )
+    # Mealie gives a list a place for each label. Put the last one first.
+    settings = call("GET", lists)["labelSettings"]
+    order = [settings[-1], *settings[:-1]]
+    call(
+        "PUT",
+        lists + "/label-settings",
+        [
+            {"id": row["id"], "shoppingListId": shop["id"], "labelId": row["labelId"], "position": position}
+            for position, row in enumerate(order)
+        ],
+    )
 
 
 def backup():

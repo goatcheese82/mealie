@@ -99,3 +99,47 @@ VALUES ($1, $2, $3);
 -- name: ImportRecipeImageVersion :exec
 -- Unlike the API's query, this keeps the time of the last change.
 UPDATE recipes SET image_version = $1 WHERE id = $2;
+
+-- name: ImportRecipeMark :batchexec
+INSERT INTO recipe_marks (user_id, recipe_id, group_id, rating, favorite, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: ImportRecipeComment :batchexec
+INSERT INTO recipe_comments (id, group_id, recipe_id, user_id, body, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: ImportRecipeEvent :batchexec
+INSERT INTO recipe_events (id, group_id, recipe_id, household_id, user_id, kind, meal, message,
+                           happened_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
+
+-- name: ImportCookbook :batchexec
+INSERT INTO cookbooks (id, group_id, household_id, name, slug, description, position, is_public, filter,
+                       created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
+
+-- name: ImportMealPlanEntry :batchexec
+INSERT INTO meal_plan_entries (id, group_id, household_id, user_id, day, end_day, entry_type, position,
+                               title, note, recipe_id, recipe_scale, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
+
+-- name: ImportMealPlanRule :batchexec
+INSERT INTO meal_plan_rules (id, group_id, household_id, weekday, entry_type, filter, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+
+-- name: ImportShoppingList :batchexec
+INSERT INTO shopping_lists (id, group_id, household_id, user_id, name, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: ImportShoppingListItem :batchexec
+INSERT INTO shopping_list_items (id, list_id, group_id, position, checked, quantity, unit_id, food_id,
+                                 label_id, note, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
+
+-- name: ImportShoppingListItemRecipe :batchexec
+INSERT INTO shopping_list_item_recipes (item_id, recipe_id, group_id, quantity, scale, note)
+VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: ImportShoppingListLabel :batchexec
+INSERT INTO shopping_list_labels (list_id, label_id, group_id, position)
+VALUES ($1, $2, $3, $4);
