@@ -29,6 +29,7 @@
 	import RecipeCard from '#lib/recipes/RecipeCard.svelte';
 
 	type Household = components['schemas']['HouseholdOut'];
+	type Cookbook = components['schemas']['CookbookOut'];
 
 	const sortLabels: Record<SortChoice, () => string> = {
 		'': m.recipes_sort_default,
@@ -59,6 +60,10 @@
 	let maxMinutes = $state('0');
 	let householdId = $state('');
 	let households = $state<Household[]>([]);
+	// With a cookbook in the address, the list has only the recipes of the cookbook.
+	const bookSlug = $derived(page.url.searchParams.get('cookbook') ?? '');
+	let book = $state<Cookbook | undefined>();
+	let bookMissing = $state(false);
 	// One seed for a visit keeps a random order steady while more pages load.
 	const seed = crypto.randomUUID();
 
@@ -68,6 +73,7 @@
 			params: {
 				query: {
 					q: q || undefined,
+					cookbook: bookSlug || undefined,
 					cursor,
 					limit: 24,
 					...sortParams(choice),
@@ -100,6 +106,22 @@
 	});
 
 	$effect(() => {
+		const slug = bookSlug;
+		book = undefined;
+		bookMissing = false;
+		if (!slug) return;
+		void api
+			.GET('/api/v1/cookbooks/slug/{slug}', { params: { path: { slug } } })
+			.catch(() => undefined)
+			.then((r) => {
+				// The person went to another list while this one loaded.
+				if (slug !== page.url.searchParams.get('cookbook')) return;
+				if (r?.data) book = r.data;
+				else bookMissing = true;
+			});
+	});
+
+	$effect(() => {
 		if (ready) return;
 		void Promise.all([
 			organizersByID('tags', startIds.tags),
@@ -113,7 +135,7 @@
 
 	// Reloads at the start and whenever a filter or the sort changes.
 	$effect(() => {
-		void [sort, tags, categories, tools, maxMinutes, householdId];
+		void [sort, tags, categories, tools, maxMinutes, householdId, bookSlug];
 		if (ready) void list.reload();
 	});
 
@@ -143,10 +165,24 @@
 	});
 </script>
 
-<svelte:head><title>{m.nav_recipes()} · {m.app_name()}</title></svelte:head>
+<svelte:head><title>{book?.name ?? m.nav_recipes()} · {m.app_name()}</title></svelte:head>
 
 <div class="flex flex-wrap items-center gap-3">
-	<h1 class="mr-auto text-3xl font-semibold tracking-tight">{m.nav_recipes()}</h1>
+	<div class="mr-auto">
+		{#if bookSlug}
+			<p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+				{m.cookbooks_one()}
+			</p>
+		{/if}
+		<h1 class="text-3xl font-semibold tracking-tight break-words">
+			{bookSlug ? (book?.name ?? '') : m.nav_recipes()}
+		</h1>
+	</div>
+	{#if !bookSlug}
+		<a href={resolve('/(app)/cookbooks')} class={buttonVariants({ variant: 'outline' })}>
+			{m.nav_cookbooks()}
+		</a>
+	{/if}
 	<a href={resolve('/(app)/recipes/finder')} class={buttonVariants({ variant: 'outline' })}>
 		{m.finder_title()}
 	</a>
@@ -155,6 +191,20 @@
 	</a>
 	<a href={resolve('/(app)/recipes/new')} class={buttonVariants()}>{m.recipes_new()}</a>
 </div>
+
+{#if bookSlug}
+	<div class="grid gap-2">
+		{#if bookMissing}
+			<Alert tone="error">{m.cookbooks_not_found()}</Alert>
+		{:else if book?.description}
+			<p class="break-words whitespace-pre-line text-muted-foreground">{book.description}</p>
+		{/if}
+		<p class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+			<a class="underline" href={resolve('/(app)/cookbooks')}>{m.cookbooks_back()}</a>
+			<a class="underline" href={resolve('/(app)/recipes')}>{m.cookbooks_all_link()}</a>
+		</p>
+	</div>
+{/if}
 
 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
 	<div class="grid gap-1.5 sm:col-span-2 lg:col-span-1">
@@ -192,12 +242,16 @@
 	{/if}
 </div>
 
-{#if list.failed}
+{#if bookMissing}
+	<!-- The message above says that the cookbook is gone. -->
+{:else if list.failed}
 	<Alert tone="error">{m.error_generic()}</Alert>
 {:else if !ready}
 	<!-- The names of the picked tags, categories and tools are loading. -->
 {:else if list.items.length === 0 && !list.loading}
-	<p class="text-muted-foreground">{filtered ? m.data_no_matches() : m.recipes_empty()}</p>
+	<p class="text-muted-foreground">
+		{filtered ? m.data_no_matches() : bookSlug ? m.cookbooks_no_recipes() : m.recipes_empty()}
+	</p>
 {:else}
 	<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy={list.loading}>
 		{#each list.items as recipe (recipe.id)}

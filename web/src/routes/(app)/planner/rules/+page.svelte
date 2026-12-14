@@ -7,29 +7,18 @@
 	import { buttonVariants } from '#lib/components/ui/button-variants.js';
 	import Button from '#lib/components/ui/button.svelte';
 	import Card from '#lib/components/ui/card.svelte';
-	import MultiPicker from '#lib/components/ui/multi-picker.svelte';
 	import Select from '#lib/components/ui/select.svelte';
-	import Textarea from '#lib/components/ui/textarea.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { ENTRY_TYPES, type EntryType, type PlanRule } from '#lib/planner/entries.js';
 	import { typeLabel, weekdayLabel } from '#lib/planner/labels.js';
-	import { buildFilter, isEmpty, parseFilter, type RuleParts } from '#lib/planner/rule-filter.js';
+	import { buildFilter, type RuleParts } from '#lib/planner/rule-filter.js';
 	import { WEEKDAYS, type Weekday } from '#lib/planner/week.js';
 	import type { Option } from '#lib/recipes/draft.js';
-	import {
-		organizersByID,
-		searchCategories,
-		searchTags,
-		searchTools
-	} from '#lib/recipes/lookups.js';
+	import { readFilter, type ReadFilter } from '#lib/recipes/filter-names.js';
+	import FilterFields from '#lib/recipes/FilterFields.svelte';
 
 	/** A rule with the names of what its filter has, when the form can read the filter. */
-	type Row = {
-		rule: PlanRule;
-		parts?: { tags: Option[]; categories: Option[]; tools: Option[] };
-		/** True when the filter has an id that the group no longer has. */
-		missing: boolean;
-	};
+	type Row = ReadFilter & { rule: PlanRule };
 
 	// Weeks start on Monday in this list, as in most calendars.
 	const dayChoices: Weekday[] = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
@@ -58,21 +47,10 @@
 		toolIds: ids(tools)
 	});
 
-	async function row(rule: PlanRule): Promise<Row> {
-		const parts = parseFilter(rule.filter);
-		if (!parts) return { rule, missing: false };
-		const [t, c, o] = await Promise.all([
-			organizersByID('tags', parts.tagIds),
-			organizersByID('categories', parts.categoryIds),
-			organizersByID('tools', parts.toolIds)
-		]);
-		const wanted = parts.tagIds.length + parts.categoryIds.length + parts.toolIds.length;
-		return {
-			rule,
-			parts: { tags: t, categories: c, tools: o },
-			missing: t.length + c.length + o.length < wanted
-		};
-	}
+	const row = async (rule: PlanRule): Promise<Row> => ({
+		rule,
+		...(await readFilter(rule.filter))
+	});
 
 	async function load() {
 		const result = await api.GET('/api/v1/meal-plan/rules').catch(() => undefined);
@@ -106,11 +84,6 @@
 		asText = !!r && !r.parts;
 		filterText = r?.rule.filter ?? '';
 		formError = '';
-	}
-
-	// The text starts with what the pickers have, so a person can add to it.
-	function toggleText(on: boolean) {
-		if (on && !isEmpty(partsOfForm())) filterText = buildFilter(partsOfForm());
 	}
 
 	async function save(e: SubmitEvent) {
@@ -173,34 +146,7 @@
 				{/each}
 			</Select>
 		</div>
-		{#if asText}
-			<Textarea
-				label={m.planner_rule_filter()}
-				hint={m.planner_rule_filter_hint()}
-				bind:value={filterText}
-				rows={3}
-				maxlength={2000}
-				spellcheck="false"
-				class="[&_textarea]:font-mono"
-			/>
-		{:else}
-			<MultiPicker label={m.planner_rule_tags()} bind:values={tags} search={searchTags} />
-			<MultiPicker
-				label={m.planner_rule_categories()}
-				bind:values={categories}
-				search={searchCategories}
-			/>
-			<MultiPicker label={m.planner_rule_tools()} bind:values={tools} search={searchTools} />
-		{/if}
-		<label class="flex items-center gap-2 text-sm">
-			<input
-				type="checkbox"
-				class="size-4 accent-primary"
-				bind:checked={asText}
-				onchange={(e) => toggleText(e.currentTarget.checked)}
-			/>
-			{m.planner_rule_as_text()}
-		</label>
+		<FilterFields bind:tags bind:categories bind:tools bind:asText bind:text={filterText} />
 		{#if formError}<Alert tone="error">{formError}</Alert>{/if}
 		<div class="flex flex-wrap gap-2">
 			<Button type="submit" disabled={busy}>{m.data_save()}</Button>
