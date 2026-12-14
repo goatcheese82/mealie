@@ -1327,6 +1327,64 @@ func (b *ImportRecipeNoteBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const importRecipeShareLink = `-- name: ImportRecipeShareLink :batchexec
+INSERT INTO recipe_share_links (id, group_id, recipe_id, token, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type ImportRecipeShareLinkBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportRecipeShareLinkParams struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	RecipeID  uuid.UUID
+	Token     string
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
+func (q *Queries) ImportRecipeShareLink(ctx context.Context, arg []ImportRecipeShareLinkParams) *ImportRecipeShareLinkBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.RecipeID,
+			a.Token,
+			a.CreatedAt,
+			a.ExpiresAt,
+		}
+		batch.Queue(importRecipeShareLink, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportRecipeShareLinkBatchResults{br, len(arg), false}
+}
+
+func (b *ImportRecipeShareLinkBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportRecipeShareLinkBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const importRecipeTag = `-- name: ImportRecipeTag :batchexec
 INSERT INTO recipe_tags (recipe_id, tag_id, group_id)
 VALUES ($1, $2, $3)

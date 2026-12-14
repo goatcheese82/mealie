@@ -143,3 +143,7 @@ VALUES ($1, $2, $3, $4, $5, $6);
 -- name: ImportShoppingListLabel :batchexec
 INSERT INTO shopping_list_labels (list_id, label_id, group_id, position)
 VALUES ($1, $2, $3, $4);
+
+-- name: ImportRecipeShareLink :batchexec
+INSERT INTO recipe_share_links (id, group_id, recipe_id, token, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6);

@@ -126,6 +126,9 @@ func (s *Service) Suggest(ctx context.Context, a Actor, sq SuggestQuery) ([]Sugg
 		return "$" + strconv.Itoa(len(args))
 	}
 	where := "r.group_id = $1"
+	if a.Visitor {
+		where += " AND " + publicRecipe
+	}
 	// The filter is checked also when nothing can match, so that a
 	// mistake in it always gives an error.
 	if strings.TrimSpace(sq.Filter) != "" {

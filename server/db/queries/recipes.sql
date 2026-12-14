@@ -182,3 +182,20 @@ SELECT food_id FROM household_foods WHERE household_id = $1 AND group_id = $2;
 -- name: ListHouseholdToolIDs :many
 -- The tools that the household has.
 SELECT tool_id FROM household_tools WHERE household_id = $1 AND group_id = $2;
+
+-- name: GetPublicRecipe :one
+-- A recipe that people who are not signed in can read: it is public, and
+-- its household is not private.
+SELECT r.* FROM recipes r
+JOIN households h ON h.id = r.household_id
+WHERE r.id = @id AND r.is_public AND NOT h.private;
+
+-- name: GetPublicRecipeBySlug :one
+SELECT r.* FROM recipes r
+JOIN households h ON h.id = r.household_id
+WHERE r.slug = @slug AND r.group_id = @group_id AND r.is_public AND NOT h.private;
+
+-- name: ListPublicRecipesByIDs :many
+SELECT r.* FROM recipes r
+JOIN households h ON h.id = r.household_id
+WHERE r.group_id = @group_id AND r.id = ANY(@ids::uuid[]) AND r.is_public AND NOT h.private;

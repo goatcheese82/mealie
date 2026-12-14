@@ -35,6 +35,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/safehttp"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
+	"github.com/goatcheese82/mealie/server/internal/sharing"
 	"github.com/goatcheese82/mealie/server/internal/shopping"
 	"github.com/goatcheese82/mealie/server/internal/social"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -211,6 +212,7 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 		Shopping:    shopping.New(pool, recipeSvc),
 		Cookbooks:   cookbooks.New(pool),
 		Social:      social.New(pool),
+		Sharing:     sharing.New(pool, recipeSvc),
 		BaseURL:     testBaseURL,
 	}, ui))
 	t.Cleanup(srv.Close)

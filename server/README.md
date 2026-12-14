@@ -379,7 +379,7 @@ A cookbook belongs to a household. All members of the group read it, and each me
 - **The slug** comes from the name and is unique in the group. A second "Desserts" gets `desserts-1`. A new name gives a new slug, so an old address of the cookbook stops.
 - **The order** is for each household. The list has the cookbooks of your household first, in their order, and then the cookbooks of the other households by name. `PUT …/order` gets ids: the named cookbooks come first, and the others keep their order after them.
 - **A deleted tag, category or tool** stays in the filter as text, and no recipe has it any more. The cookbook then has fewer recipes, or none. The web app says so next to the cookbook.
-- **`public`** is stored and comes back, but nothing uses it yet. The pages for people who are not signed in come with the sharing work.
+- **`public`** puts the cookbook on the public pages of the group, when its household is not private. It is off for a new cookbook. See "Share links and public pages".
 
 The code is in `internal/cookbooks`.
 
@@ -411,6 +411,43 @@ Every person of a group can use these for all recipes of the group. Each recipe 
 - **A deleted account** takes its ratings and favorites with it. Its comments and timeline entries stay, without a name. A deleted recipe takes all of these with it.
 
 The code is in `internal/social`.
+
+## Share links and public pages
+
+A person who is not signed in can read recipes in two ways: with a share link for one recipe, and on the public pages of a group.
+
+| Endpoint                                           | What it does                                     |
+| -------------------------------------------------- | ------------------------------------------------ |
+| `GET /api/v1/share-links?recipeId=`                | The share links of a recipe that have not ended  |
+| `POST /api/v1/share-links`                         | Makes a link for a recipe, for 1 to 365 days     |
+| `DELETE /api/v1/share-links/{id}`                  | Deletes a link. Its address stops at once        |
+| `GET /api/v1/shared/{token}`                       | The recipe of a link. No sign-in                 |
+| `GET /api/v1/shared/{token}/images/{file}`         | The image of that recipe                         |
+| `GET /api/v1/shared/{token}/assets/{assetId}`      | A file of that recipe                            |
+| `GET /api/v1/shared/{token}/export/{file}`         | That recipe as a recipe file                     |
+| `GET /api/v1/public/groups/{group}`                | The public households, cookbooks, tags and so on |
+| `GET /api/v1/public/groups/{group}/recipes`        | The public recipes, with the options of the list |
+| `GET /api/v1/public/groups/{group}/recipes/{slug}` | One public recipe                                |
+
+**Share links**
+
+- A link is for one recipe and works also when the recipe is not public. Its address is `BASE_URL/shared/{token}`. The token is the secret: each person who has the address can read the recipe, its picture and its files, and can download it as a recipe file.
+- Every person of the group can make, read and delete the links of the recipes of the group. A link works for 30 days when the request names no number of days. A recipe can have 20 links at a time.
+- The token is stored as it is, so the web app can show the address again. A person who can read the database can read the recipes of the links.
+- A link that has ended answers 404, the same as a token that no link has. The server deletes ended links each hour.
+- The answers of a link have `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex`, so the address stays out of caches, out of the logs of other sites and out of search engines.
+- The page of a link shows no marks, comments or timeline. A line that uses another recipe as its ingredient shows the name of that recipe without a link to it.
+
+**Public pages**
+
+- A recipe is public when its setting `public` is on (it is on for a new recipe) and its household is not private. A household is private until a person who can manage it turns that off on the household page. So no recipe is public on a new server.
+- A group has public pages when one of its households is not private. The address is `BASE_URL/g/{group slug}`, and the household page shows it. For a group without public pages every address answers 404, the same as for a group that does not exist.
+- The list has the search, the sort orders and the filter language of the recipe list, without the order by last made. The fields of one reader (`favorite`, `myRating`, `lastMade`, `timesMade`, `favoritedBy.id`) and the fields `ownerId`, `public` and `locked` are not in the filter, and a filter that names one gives a 422.
+- A cookbook with `public` on, of a household that is not private, is on the public list as a link. It shows the public recipes that match its filter. A cookbook is not public until a person turns that on.
+- The image and the files of a public recipe need no sign-in at their usual addresses. For a recipe that is not public these addresses answer 401 without a sign-in.
+- The public pages show no marks, comments or timeline, no meal plan and no shopping lists.
+
+The code is in `internal/sharing`. The rule for what a person without a sign-in can read is in `internal/recipes` (`Visitor`).
 
 ## Ingredient parser
 
@@ -477,8 +514,10 @@ What it changes:
 - An item of a shopping list that has the label of its food has no label of its own here, so it follows the food when the label of the food changes.
 - When a recipe on a shopping list has another recipe as an ingredient, Mealie says that the items of the inner recipe come from the inner recipe. Here they come from the recipe that the person put on the list, so that recipe is the only one that the list shows. The quantities are the same.
 - The address of the calendar feed is new. Make a new one on the planner page.
+- Share links that have not ended are copied, and they end when Mealie said. The token of a link is the id that Mealie had in its address, and the web app sends the old address `/g/{group}/shared/r/{id}` on to the new one. So a link that a person gave away works on.
+- Mealie had a private switch for the group and one for each household. Here only the household has one. A household is private here when it was private in Mealie, or when its group was. So the import makes nothing public that Mealie kept hidden.
 
-Not copied in this version: share links, recipe actions, webhooks, notifiers, invites, API tokens, AI providers and profile pictures. The report at the end counts the rows of each. The plan is to add each kind with its feature, and to run the import one more time on an empty database at the cutover.
+Not copied in this version: recipe actions, webhooks, notifiers, invites, API tokens, AI providers and profile pictures. The report at the end counts the rows of each. The plan is to add each kind with its feature, and to run the import one more time on an empty database at the cutover.
 
 ## Layout
 
@@ -503,6 +542,7 @@ Not copied in this version: share links, recipe actions, webhooks, notifiers, in
 | `internal/safehttp`     | Gets pages for imports and refuses addresses that are not public       |
 | `internal/cookbooks`    | Cookbooks: named filters on the recipes of the group                   |
 | `internal/social`       | Favorites, ratings, comments and the timeline of the recipes           |
+| `internal/sharing`      | Share links and the public data of a group                             |
 | `internal/planner`      | The meal plan of a household and its rules for random recipes          |
 | `internal/shopping`     | Shopping lists: items that merge, unit conversion, recipes on a list   |
 | `internal/imports`      | Imports addresses and uploaded files in the background (River workers) |

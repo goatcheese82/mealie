@@ -322,6 +322,16 @@ type RecipeNote struct {
 	Text     string
 }
 
+type RecipeShareLink struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	RecipeID  uuid.UUID
+	Token     string
+	UserID    *uuid.UUID
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
 type RecipeTag struct {
 	RecipeID uuid.UUID
 	TagID    uuid.UUID

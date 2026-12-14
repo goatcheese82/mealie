@@ -244,6 +244,10 @@ func writeRows(ctx context.Context, tx pgx.Tx, p *Plan) error {
 				"comment on recipe", func(r store.ImportRecipeCommentParams) string { return id(r.RecipeID) })
 		},
 		func() error {
+			return insert(p.ShareLinks, func(r []store.ImportRecipeShareLinkParams) batch { return q.ImportRecipeShareLink(ctx, r) },
+				"share link of recipe", func(r store.ImportRecipeShareLinkParams) string { return id(r.RecipeID) })
+		},
+		func() error {
 			return insert(p.Events, func(r []store.ImportRecipeEventParams) batch { return q.ImportRecipeEvent(ctx, r) },
 				"timeline entry of recipe", func(r store.ImportRecipeEventParams) string { return id(r.RecipeID) })
 		},
@@ -293,7 +297,7 @@ func counts(p *Plan, images, assets int) []Count {
 		{"food substitutions", len(p.FoodSubstitutions) + len(p.IngredientSubstitutions)},
 		{"recipes", len(p.Recipes)}, {"ingredient lines", len(p.Ingredients)}, {"steps", len(p.Instructions)},
 		{"notes", len(p.Notes)}, {"recipe images", images}, {"attached files", assets},
-		{"ratings and favorites", len(p.Marks)}, {"comments", len(p.Comments)}, {"timeline entries", len(p.Events)},
+		{"ratings and favorites", len(p.Marks)}, {"comments", len(p.Comments)}, {"share links", len(p.ShareLinks)}, {"timeline entries", len(p.Events)},
 		{"cookbooks", len(p.Cookbooks)}, {"meal plan entries", len(p.MealPlanEntries)}, {"meal plan rules", len(p.MealPlanRules)},
 		{"shopping lists", len(p.ShoppingLists)}, {"shopping list items", len(p.ShoppingListItems)},
 	}

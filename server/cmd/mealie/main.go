@@ -34,6 +34,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/safehttp"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/server"
+	"github.com/goatcheese82/mealie/server/internal/sharing"
 	"github.com/goatcheese82/mealie/server/internal/shopping"
 	"github.com/goatcheese82/mealie/server/internal/social"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -128,6 +129,8 @@ func run() error {
 		return err
 	}
 	go logPlannedMeals(ctx, socialSvc, zone, log)
+	sharingSvc := sharing.New(pool, recipeSvc)
+	go purgeShareLinks(ctx, sharingSvc, log)
 	deps := api.Deps{
 		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes:       recipeSvc,
@@ -141,6 +144,7 @@ func run() error {
 		Shopping:    shopping.New(pool, recipeSvc),
 		Cookbooks:   cookbooks.New(pool),
 		Social:      socialSvc,
+		Sharing:     sharingSvc,
 		BaseURL:     cfg.BaseURL,
 	}
 	srv := &http.Server{
@@ -186,6 +190,25 @@ func cleanupSessions(ctx context.Context, q *store.Queries, log *slog.Logger) {
 			log.Error("delete expired sessions", "error", err)
 		} else if n > 0 {
 			log.Info("deleted expired sessions", "count", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// purgeShareLinks deletes the share links that have ended, each hour. A
+// link that has ended does not work also before it is deleted.
+func purgeShareLinks(ctx context.Context, svc *sharing.Service, log *slog.Logger) {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		if n, err := svc.PurgeExpired(ctx); err != nil && ctx.Err() == nil {
+			log.Error("delete the share links that have ended", "error", err)
+		} else if n > 0 {
+			log.Info("deleted share links that have ended", "count", n)
 		}
 		select {
 		case <-ctx.Done():

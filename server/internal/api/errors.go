@@ -18,6 +18,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
+	"github.com/goatcheese82/mealie/server/internal/sharing"
 	"github.com/goatcheese82/mealie/server/internal/shopping"
 	"github.com/goatcheese82/mealie/server/internal/social"
 )
@@ -64,6 +65,12 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error409Conflict("Your household has the most rules it can have. Remove one first.")
 	case errors.Is(err, shopping.ErrNotFound), errors.Is(err, cookbooks.ErrNotFound), errors.Is(err, social.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, sharing.ErrNotFound):
+		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, sharing.ErrTooMany):
+		return huma.Error409Conflict("This recipe has the most share links it can have. Delete one first.")
+	case errors.Is(err, sharing.ErrBadDays):
+		return huma.Error422UnprocessableEntity("A share link works for 1 to 365 days.")
 	case errors.Is(err, social.ErrForbidden):
 		return errForbidden
 	case errors.Is(err, social.ErrBadRating):

@@ -967,6 +967,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/groups/{group}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public data of a group
+         * @description No sign-in is necessary. The public pages of a group show the recipes that are public (the setting `public` of a recipe) and that are of a household that is not private (the setting `private` of a household). A group has public pages when one of its households is not private. If not, the answer is 404, the same as for a group that does not exist.
+         */
+        get: operations["get-public-group"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/groups/{group}/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the public recipes of a group
+         * @description No sign-in is necessary. The public pages of a group show the recipes that are public (the setting `public` of a recipe) and that are of a household that is not private (the setting `private` of a household). A group has public pages when one of its households is not private. If not, the answer is 404, the same as for a group that does not exist.
+         *
+         *     The list works as GET /api/v1/recipes does. The recipes have no marks.
+         */
+        get: operations["list-public-recipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/groups/{group}/recipes/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A public recipe of a group
+         * @description No sign-in is necessary. The public pages of a group show the recipes that are public (the setting `public` of a recipe) and that are of a household that is not private (the setting `private` of a household). A group has public pages when one of its households is not private. If not, the answer is 404, the same as for a group that does not exist.
+         *
+         *     The recipe has no marks, comments or timeline. A line that uses another recipe as its ingredient has the slug of that recipe only when that recipe is public too. If not, the slug is empty.
+         *
+         *     The addresses of the image and the files of a public recipe need no sign-in.
+         */
+        get: operations["get-public-recipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes": {
         parameters: {
             query?: never;
@@ -1290,7 +1356,7 @@ export interface paths {
         };
         /**
          * Download a file of a recipe
-         * @description Bitmap images are sent to show in a page. Every other file is sent as a download.
+         * @description Bitmap images are sent to show in a page. Every other file is sent as a download. A file of a public recipe needs no sign-in.
          */
         get: operations["get-recipe-asset"];
         put?: never;
@@ -1399,7 +1465,7 @@ export interface paths {
         };
         /**
          * Get a recipe's image
-         * @description The addresses are in the recipe's image field.
+         * @description The addresses are in the recipe's image field. The image of a public recipe needs no sign-in.
          */
         get: operations["get-recipe-image"];
         put?: never;
@@ -1502,6 +1568,138 @@ export interface paths {
          * @description Needs the organize permission. You can run it again or in another language: it only adds names the group does not have.
          */
         post: operations["seed-units"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/share-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The share links of a recipe
+         * @description A share link lets a person who is not signed in read one recipe, also when the recipe is not public. The address of the link has a secret token, and each person who has the address can read the recipe, its picture and its files until the link ends.
+         *
+         *     Every person of your group can make, read and delete the links of the recipes of the group. A recipe can have 20 links at a time.
+         *
+         *     The answer has the links that have not ended, the oldest first.
+         */
+        get: operations["list-share-links"];
+        put?: never;
+        /**
+         * Make a share link for a recipe
+         * @description A share link lets a person who is not signed in read one recipe, also when the recipe is not public. The address of the link has a secret token, and each person who has the address can read the recipe, its picture and its files until the link ends.
+         *
+         *     Every person of your group can make, read and delete the links of the recipes of the group. A recipe can have 20 links at a time.
+         */
+        post: operations["create-share-link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/share-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a share link
+         * @description The address of the link stops working at once.
+         */
+        delete: operations["delete-share-link"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The recipe of a share link
+         * @description No sign-in is necessary: the token in the address is the secret. The answer is 404 when no link has the token, and when the link has ended.
+         *
+         *     The recipe has no marks, comments or timeline. A line that uses another recipe as its ingredient has the name of that recipe and an empty slug, because the link is for one recipe.
+         */
+        get: operations["get-shared-recipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/{token}/assets/{assetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A file of the recipe of a share link
+         * @description Bitmap images are sent to show in a page. Every other file is sent as a download.
+         */
+        get: operations["get-shared-recipe-asset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/{token}/export/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The recipe of a share link as a file
+         * @description The same file as GET /api/v1/recipes/{id}/export/{file}. A person with an account on a Mealie server can import it there.
+         */
+        get: operations["export-shared-recipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/{token}/images/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The image of the recipe of a share link
+         * @description The addresses are in the image field of the recipe of the link.
+         */
+        get: operations["get-shared-recipe-image"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2088,7 +2286,7 @@ export interface components {
              * @description The place among the cookbooks of its household
              */
             position: number;
-            /** @description For the pages that need no sign-in. No page uses it yet. */
+            /** @description Puts the cookbook on the public pages of the group, when its household is not private */
             public: boolean;
             /** @description Follows the name. Unique in your group. */
             slug: string;
@@ -2888,6 +3086,39 @@ export interface components {
             fullName?: string;
             username: string;
         };
+        PublicCookbookOut: {
+            description: string;
+            /** @description The name of the household of the cookbook */
+            household: string;
+            id: string;
+            name: string;
+            slug: string;
+        };
+        PublicGroupOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PublicGroupOut.json
+             */
+            readonly $schema?: string;
+            /** @description The categories that a public recipe has */
+            categories: components["schemas"]["PublicRefOut"][];
+            /** @description The public cookbooks of those households */
+            cookbooks: components["schemas"]["PublicCookbookOut"][];
+            /** @description The households that are not private */
+            households: components["schemas"]["PublicRefOut"][];
+            name: string;
+            slug: string;
+            /** @description The tags that a public recipe has */
+            tags: components["schemas"]["PublicRefOut"][];
+            /** @description The tools that a public recipe has */
+            tools: components["schemas"]["PublicRefOut"][];
+        };
+        PublicRefOut: {
+            id: string;
+            name: string;
+            slug: string;
+        };
         RecipeAssetOut: {
             /**
              * Format: uri
@@ -3517,6 +3748,72 @@ export interface components {
             emailEnabled: boolean;
             /** @description True until the first admin exists */
             setupNeeded: boolean;
+        };
+        ShareLinkBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ShareLinkBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description How many days the link works
+             * @default 30
+             */
+            days: number;
+            recipeId: string;
+        };
+        ShareLinkOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ShareLinkOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Absent when the account is deleted */
+            createdBy?: components["schemas"]["ShareLinkUserOut"];
+            /**
+             * Format: date-time
+             * @description When the link ends
+             */
+            expiresAt: string;
+            id: string;
+            recipeId: string;
+            /** @description The address of the page that shows the recipe. It is a secret: each person who has it can read the recipe until the link ends. */
+            url: string;
+        };
+        ShareLinkUserOut: {
+            id: string;
+            name: string;
+        };
+        ShareLinksOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ShareLinksOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["ShareLinkOut"][];
+        };
+        SharedRecipeOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/SharedRecipeOut.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When the link ends
+             */
+            expiresAt: string;
+            /** @description Where to download the recipe as a zip file */
+            exportUrl: string;
+            /** @description The recipe. The addresses of its image and its files have the token of the link in them. */
+            recipe: components["schemas"]["RecipeOut"];
         };
         ShoppingItemBody: {
             /** @description A food of your group. Necessary when there is no note. */
@@ -8028,6 +8325,175 @@ export interface operations {
             };
         };
     };
+    "get-public-group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slug of the group */
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGroupOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-public-recipes": {
+        parameters: {
+            query?: {
+                /** @description Search text. Every word must be in the name, the description or the ingredients. */
+                q?: string;
+                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.labelId, foods.name, householdId, name, performSeconds, prepSeconds, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
+                filter?: string;
+                /** @description The id or the slug of a public cookbook of the group. Only the recipes of the cookbook are in the list. */
+                cookbook?: string;
+                /** @description Default: relevance when there is search text, name otherwise. rating is the average of the group. */
+                sort?: "relevance" | "name" | "createdAt" | "updatedAt" | "rating" | "random";
+                /** @description Not used by relevance and random */
+                order?: "asc" | "desc";
+                /** @description Makes a random order repeatable. The cursor remembers it for the next pages. */
+                seed?: string;
+                /** @description Page size */
+                limit?: number;
+                /** @description nextCursor of the previous page. Send the same sort and order with it. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The slug of the group */
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageRecipeSummaryOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-public-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slug of the group */
+                group: string;
+                /** @description The slug of the recipe */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-recipes": {
         parameters: {
             query?: {
@@ -10036,6 +10502,397 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-share-links": {
+        parameters: {
+            query: {
+                /** @description The recipe */
+                recipeId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinksOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareLinkBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-shared-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token of the share link */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Referrer-Policy"?: string;
+                    "X-Robots-Tag"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedRecipeOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-shared-recipe-asset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token of the share link */
+                token: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "export-shared-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token of the share link */
+                token: string;
+                file: "recipe.zip" | "recipe.json";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                    "application/zip": string;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-shared-recipe-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token of the share link */
+                token: string;
+                file: "original.webp" | "medium.webp" | "small.webp";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

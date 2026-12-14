@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/goatcheese82/mealie/server/internal/database"
 	"github.com/goatcheese82/mealie/server/internal/media"
@@ -86,8 +87,11 @@ func TestOpen(t *testing.T) {
 			len(d.Comments), len(d.Marks), len(d.TimelineEvents), len(d.Cookbooks), len(d.MealPlans), len(d.ShoppingListItems),
 			len(d.ShoppingListLabels))
 	}
+	if len(d.GroupPreferences) != 1 || !d.GroupPreferences[0].Private.Or(false) || len(d.ShareTokens) != 0 {
+		t.Errorf("rows: group preferences %+v, %d share links", d.GroupPreferences, len(d.ShareTokens))
+	}
 	// A table that the import does not read is counted.
-	if d.Other["group_preferences"] != 1 {
+	if d.Other["ai_provider_settings"] != 1 {
 		t.Errorf("other tables: %v", d.Other)
 	}
 	var soup recipeRow
@@ -405,6 +409,95 @@ func TestRun(t *testing.T) {
 		// are 0 to 19.
 		same("labels", rows(`SELECT count(*), count(DISTINCT label_id), min(position), max(position)
 			FROM shopping_list_labels GROUP BY list_id`), "20 | 20 | 0 | 19", "20 | 20 | 0 | 19")
+	})
+
+	// The backup of the test data has a private group and no share link.
+	// This backup is written by hand, with the rows as Mealie writes them,
+	// and goes into a database of its own.
+	t.Run("share links and a group that is not private", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, "CREATE DATABASE links"); err != nil {
+			t.Fatal(err)
+		}
+		config := pool.Config().Copy()
+		config.ConnConfig.Database = "links"
+		links, err := pgxpool.NewWithConfig(ctx, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer links.Close()
+		if err := database.Migrate(ctx, links, log); err != nil {
+			t.Fatal(err)
+		}
+		const (
+			open, closed = "11111111111141118111111111111111", "22222222222242228222222222222222"
+			house, shut  = "33333333333343338333333333333333", "44444444444444448444444444444444"
+			hidden, user = "55555555555545558555555555555555", "66666666666646668666666666666666"
+			soup, link   = "77777777777747778777777777777777", "88888888888848888888888888888888"
+			ended        = "99999999999949998999999999999999"
+		)
+		end := time.Now().UTC().AddDate(0, 0, 12).Truncate(time.Second)
+		data := fmt.Sprintf(`{
+			"alembic_version": [{"version_num": %q}],
+			"groups": [{"id": %q, "name": "Open", "slug": "open"}, {"id": %q, "name": "Closed", "slug": "closed"}],
+			"group_preferences": [{"group_id": %q, "private_group": false}, {"group_id": %q, "private_group": true}],
+			"households": [
+				{"id": %q, "group_id": %q, "name": "House", "slug": "house"},
+				{"id": %q, "group_id": %q, "name": "Shut", "slug": "shut"},
+				{"id": %q, "group_id": %q, "name": "Hidden", "slug": "hidden"}],
+			"household_preferences": [
+				{"household_id": %q, "private_household": false},
+				{"household_id": %q, "private_household": true},
+				{"household_id": %q, "private_household": false}],
+			"users": [{"id": %q, "group_id": %q, "household_id": %q, "email": "ben@example.com", "username": "ben",
+				"full_name": "Ben", "password": "x", "admin": true}],
+			"recipes": [{"id": %q, "group_id": %q, "household_id": %q, "user_id": %q, "name": "Soup", "slug": "soup"}],
+			"recipe_share_tokens": [
+				{"id": %q, "group_id": %q, "recipe_id": %q, "created_at": "2026-12-01T10:00:00.123456", "expires_at": %q},
+				{"id": %q, "group_id": %q, "recipe_id": %q, "created_at": "2026-01-01T10:00:00", "expires_at": "2026-01-31T10:00:00"}]
+		}`, SupportedVersion, open, closed, open, closed, house, open, shut, open, hidden, closed, house, shut, hidden,
+			user, open, house, soup, open, house, user,
+			link, open, soup, end.Format("2006-01-02T15:04:05.000000"), ended, open, soup)
+		b, err := Open(writeZip(t, map[string]string{"database.json": data}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer b.Close()
+		report, err := Run(ctx, links, files, b, Options{NoImages: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if imported(report, "share links") != 1 || !slices.ContainsFunc(report.Warnings, func(w string) bool {
+			return strings.Contains(w, "1 share links have ended")
+		}) {
+			t.Errorf("report: %+v", report)
+		}
+		// The token is the id of Mealie's link, as its address had it.
+		var token string
+		var expires time.Time
+		if err := links.QueryRow(ctx, "SELECT token, expires_at FROM recipe_share_links").Scan(&token, &expires); err != nil {
+			t.Fatal(err)
+		}
+		if token != "88888888-8888-4888-8888-888888888888" || !expires.Equal(end) {
+			t.Errorf("link: %s until %v, want until %v", token, expires, end)
+		}
+		// Only the household that was not private, in the group that was
+		// not private, has public pages.
+		var public []string
+		rows, err := links.Query(ctx, "SELECT slug FROM households WHERE NOT private ORDER BY slug")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var slug string
+			if err := rows.Scan(&slug); err != nil {
+				t.Fatal(err)
+			}
+			public = append(public, slug)
+		}
+		if err := rows.Err(); err != nil || fmt.Sprint(public) != "[house]" {
+			t.Errorf("households with public pages: %v, %v", public, err)
+		}
 	})
 
 	t.Run("a database with data", func(t *testing.T) {

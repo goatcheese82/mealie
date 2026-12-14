@@ -43,6 +43,7 @@ type Plan struct {
 	RecipeTools             []store.ImportRecipeToolParams
 	Marks                   []store.ImportRecipeMarkParams
 	Comments                []store.ImportRecipeCommentParams
+	ShareLinks              []store.ImportRecipeShareLinkParams
 	Events                  []store.ImportRecipeEventParams
 	Cookbooks               []store.ImportCookbookParams
 	MealPlanEntries         []store.ImportMealPlanEntryParams
@@ -91,7 +92,6 @@ type fileIndex interface {
 // later names the Mealie tables that this version does not import yet,
 // in the order of the report.
 var later = []struct{ table, name string }{
-	{"recipe_share_tokens", "recipe share links"},
 	{"recipe_actions", "recipe actions"},
 	{"webhook_urls", "webhooks"},
 	{"group_events_notifiers", "notifiers"},
@@ -239,6 +239,7 @@ func build(d *dump, files fileIndex, now time.Time) *Plan {
 	b.addRecipes()
 	b.addMarks()
 	b.addComments()
+	b.addShareLinks()
 	b.addEvents()
 	b.addCookbooks()
 	b.addMealPlans()
@@ -303,6 +304,14 @@ func (b *builder) addHouseholds() {
 	for _, p := range b.d.HouseholdPreferences {
 		prefs[p.HouseholdID.UUID] = p
 	}
+	// Mealie has a switch for the public pages of a whole group, and this
+	// server has one for each household only. So a household of a group
+	// without public pages is private here. A group without the setting
+	// is private, as in Mealie.
+	openGroups := map[uuid.UUID]bool{}
+	for _, p := range b.d.GroupPreferences {
+		openGroups[p.GroupID.UUID] = !p.Private.Or(true)
+	}
 	rows := append([]householdRow(nil), b.d.Households...)
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].CreatedAt.Before(rows[j].CreatedAt.Time) })
 	taken, slugs := names{}, names{}
@@ -325,7 +334,7 @@ func (b *builder) addHouseholds() {
 		b.p.Households = append(b.p.Households, store.ImportHouseholdParams{
 			ID: h.ID.UUID, GroupID: group, Name: taken.take(group, name, false, numbered),
 			Slug:    slugFor(slugs, group, str(h.Slug), name, "household"),
-			Private: pref.Private.Or(true), FirstDayOfWeek: day, LockRecipeEdits: pref.LockRecipeEdits.Or(true),
+			Private: pref.Private.Or(true) || !openGroups[group], FirstDayOfWeek: day, LockRecipeEdits: pref.LockRecipeEdits.Or(true),
 			CreatedAt: created, UpdatedAt: first(created, h.UpdatedAt),
 		})
 		b.households[h.ID.UUID] = group

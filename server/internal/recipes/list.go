@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -189,6 +190,9 @@ func (s *Service) List(ctx context.Context, a Actor, lq ListQuery) (Page, error)
 		return "$" + strconv.Itoa(len(args))
 	}
 	where := []string{"r.group_id = $1"}
+	if a.Visitor {
+		where = append(where, publicRecipe)
+	}
 
 	// Search: every word must be somewhere in the recipe.
 	const name = "search_norm(r.name)"
@@ -327,6 +331,37 @@ func CheckFilter(text string) error {
 	return err
 }
 
+// visitorFields are the fields of Fields that a filter of a visitor
+// cannot use: they are about one person or one household, and a visitor
+// is neither.
+var visitorFields = []string{"favorite", "myRating", "lastMade", "timesMade", "favoritedBy.id", "ownerId", "public", "locked"}
+
+// PublicFields are the fields that a filter of a person who is not signed
+// in can use.
+var PublicFields = func() filter.Schema {
+	out := filter.Schema{}
+	for name, f := range Fields {
+		if !slices.Contains(visitorFields, name) {
+			out[name] = f
+		}
+	}
+	return out
+}()
+
+// CheckPublicFilter reports whether text is a filter that the public
+// recipe list accepts. The error is a *filter.Error when it is not.
+func CheckPublicFilter(text string) error {
+	if strings.TrimSpace(text) == "" {
+		return nil
+	}
+	expr, err := filter.Parse(text)
+	if err != nil {
+		return err
+	}
+	_, err = PublicFields.Compile(expr, 1, time.Now(), Actor{}.vars())
+	return err
+}
+
 // BothFilters gives the filter for the recipes that pass a and pass b. An
 // empty filter passes all recipes.
 func BothFilters(a, b string) string {
@@ -347,7 +382,15 @@ func (s *Service) Summaries(ctx context.Context, a Actor, ids []uuid.UUID) (map[
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := s.q.ListRecipesByIDs(ctx, store.ListRecipesByIDsParams{GroupID: a.GroupID, Ids: ids})
+	var (
+		rows []store.Recipe
+		err  error
+	)
+	if a.Visitor {
+		rows, err = s.q.ListPublicRecipesByIDs(ctx, store.ListPublicRecipesByIDsParams{GroupID: a.GroupID, Ids: ids})
+	} else {
+		rows, err = s.q.ListRecipesByIDs(ctx, store.ListRecipesByIDsParams{GroupID: a.GroupID, Ids: ids})
+	}
 	if err != nil {
 		return nil, err
 	}
