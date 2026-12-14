@@ -244,7 +244,7 @@ tags.slug IN ["dinner", "quick"] AND (totalSeconds <= 1800 OR NOT locked = true)
 - `LIKE` ignores case and accents. `%` matches any text and `_` one character.
 - On a field with many values, such as `tags.id`, a comparison is true when one value passes. `!=`, `NOT IN` and `NOT LIKE` are true when no value matches. `CONTAINS ALL` needs every value in the list.
 
-The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). Some fields are different for each person: `favorite` and `myRating` are of the person who asks, and `lastMade` and `timesMade` are of the household of that person. So a cookbook with the filter `favorite = true` shows each reader their own favorites, and a rule of the planner with `lastMade IS NULL OR lastMade < $NOW-30d` picks recipes that the household did not make in the last 30 days. The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
+The recipe fields are in the description of the `filter` parameter in the API docs (`/api/docs`). Some fields are different for each person: `favorite` and `myRating` are of the person who asks, and `lastMade` and `timesMade` are of the household of that person. `favoritedBy.id` has the people who marked the recipe as a favorite, so `favoritedBy.id IN [...]` gives the favorites of another person, and `foods.labelId` has the labels of the foods of the recipe. So a cookbook with the filter `favorite = true` shows each reader their own favorites, and a rule of the planner with `lastMade IS NULL OR lastMade < $NOW-30d` picks recipes that the household did not make in the last 30 days. The language is in `internal/filter`; a list gives it a table of fields and gets a SQL condition with arguments back, so text from a filter never becomes SQL.
 
 ## Meal plan
 
@@ -439,8 +439,13 @@ What it copies:
 - recipes: ingredients, steps with the ingredients they name, notes, nutrition, extras, settings, tags, categories and tools
 - the image of each recipe, converted to this server's three sizes, and the attached files
 - an image in a step. Mealie stores it as an HTML tag that points at an attached file. It becomes a Markdown image that points at the copied file
+- the ratings and the favorites of each person, and the comments
+- the timeline: the entries of "I made this" and the entries that Mealie wrote from the meal plan
+- cookbooks, with their filters
+- the meal plan and its rules
+- shopping lists: the items, the recipes of the items, and the order of the labels on each list
 
-The ids of Mealie stay, except for ingredient lines, notes and attached files, which have numbers in Mealie.
+The ids of Mealie stay, except for ingredient lines, notes, attached files and meal plan entries, which have numbers in Mealie.
 
 Rules:
 
@@ -456,8 +461,17 @@ What it changes:
 - A recipe is in the household of its owner, as in Mealie. A recipe without an owner goes to the oldest household of its group.
 - A quantity of 0 becomes "no quantity", which is what 0 means in Mealie.
 - Users of LDAP and OIDC are copied without a password. They cannot sign in until this server has those sign-in methods.
+- A rating is a number of whole or half stars from a half to 5. Another rating becomes the nearest one that is.
+- All timeline entries are "made" entries. An entry from the meal plan gets its meal. The subject of an entry is left out when it is "Ann made this" in some language, and stays in front of the message when it says something else. Mealie's entry for a new recipe is not copied, because the timeline here shows a new recipe by itself. The picture of an entry is not copied.
+- The last-made date of a recipe is here the date of the newest "made" entry of the household. When the date in Mealie is newer than the entries, the recipe gets one more entry on that date.
+- The filter of a cookbook or of a meal plan rule is written again in the filter language of this server: the fields have other names, and in `$NOW-6m` the `m` is a month in Mealie and a minute here. In Mealie a recipe that nobody made is "not made in the last 30 days". Here such a recipe has no last-made date, so `last_made <= $NOW-30d` becomes `lastMade <= $NOW-30d OR lastMade IS NULL`. In Mealie `rating` is the rating of the reader, or the average when the reader gave none. Here it is always the average, and `myRating` is the rating of the reader.
+- A cookbook with a filter that the import cannot read is copied without a filter, so it has all recipes. A rule with such a filter, and a rule without a filter, is left out. The report shows the filter of Mealie for each.
+- A meal plan entry and a shopping list are in the household of the person who made them, as in Mealie.
+- An item of a shopping list that has the label of its food has no label of its own here, so it follows the food when the label of the food changes.
+- When a recipe on a shopping list has another recipe as an ingredient, Mealie says that the items of the inner recipe come from the inner recipe. Here they come from the recipe that the person put on the list, so that recipe is the only one that the list shows. The quantities are the same.
+- The address of the calendar feed is new. Make a new one on the planner page.
 
-Not copied in this version: ratings and favorites, last-made dates, comments, timeline events, share links, cookbooks, meal plans, shopping lists, recipe actions, webhooks, notifiers, invites, API tokens, AI providers and profile pictures. The report at the end counts the rows of each. The plan is to add each kind with its feature, and to run the import one more time on an empty database at the cutover.
+Not copied in this version: share links, recipe actions, webhooks, notifiers, invites, API tokens, AI providers and profile pictures. The report at the end counts the rows of each. The plan is to add each kind with its feature, and to run the import one more time on an empty database at the cutover.
 
 ## Layout
 

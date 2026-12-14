@@ -318,9 +318,10 @@ func TestRun(t *testing.T) {
 		same("marks", rows(`SELECT r.slug, m.rating, m.favorite, u.email FROM recipe_marks m
 			JOIN recipes r ON r.id = m.recipe_id JOIN users u ON u.id = m.user_id ORDER BY r.slug`),
 			"soda-bread | 3 | false | changeme@example.com", "tomato-soup | 4.5 | true | changeme@example.com")
-		same("comments", rows(`SELECT r.slug, c.body, u.email FROM recipe_comments c
+		// Nobody changed the comment, so its two times are the same.
+		same("comments", rows(`SELECT r.slug, c.body, u.email, c.updated_at = c.created_at FROM recipe_comments c
 			JOIN recipes r ON r.id = c.recipe_id JOIN users u ON u.id = c.user_id`),
-			"tomato-soup | Lovely. | changeme@example.com")
+			"tomato-soup | Lovely. | changeme@example.com | true")
 		// The event of "I made this" loses its subject, which is the name
 		// of the person. The event of the meal plan gets its meal. A
 		// subject that says something else stays, in front of the message.
@@ -328,7 +329,7 @@ func TestRun(t *testing.T) {
 		same("timeline", rows(`SELECT r.slug, e.kind, e.meal, e.message, e.happened_at, u.email, h.slug FROM recipe_events e
 			JOIN recipes r ON r.id = e.recipe_id JOIN households h ON h.id = e.household_id
 			LEFT JOIN users u ON u.id = e.user_id ORDER BY e.happened_at`),
-			"tomato-soup | made | - | A new pot\n\nIt holds twice as much. | 2026-02-10 12:00 | changeme@example.com | family",
+			"tomato-soup | made | - | A new pot\nIt holds twice as much. | 2026-02-10 12:00 | changeme@example.com | family",
 			"soda-bread | made | - |  | 2026-02-14 09:00 | - | family",
 			"tomato-soup | made | dinner |  | 2026-02-20 12:00 | changeme@example.com | family",
 			"tomato-soup | made | - | With extra basil. | 2026-03-01 18:30 | changeme@example.com | family")

@@ -203,7 +203,9 @@
 									{/if}
 								</ul>
 							{:else}
-								<p class="font-mono text-xs break-all text-muted-foreground">{rule.filter}</p>
+								<p class="font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">
+									{rule.filter}
+								</p>
 							{/if}
 							{#if r.missing}
 								<p class="text-sm text-destructive">{m.planner_rule_missing()}</p>

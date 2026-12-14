@@ -93,9 +93,15 @@ func (b *builder) addComments() {
 		}
 		seen[id] = true
 		created := first(b.now, c.CreatedAt)
+		// Mealie writes the two times of a new row a moment apart. Here
+		// a comment with two times shows as changed.
+		updated := first(created, c.UpdatedAt)
+		if updated.Sub(created) < time.Second {
+			updated = created
+		}
 		b.p.Comments = append(b.p.Comments, store.ImportRecipeCommentParams{
 			ID: id, GroupID: recipe.group, RecipeID: c.RecipeID.UUID, UserID: user, Body: body,
-			CreatedAt: created, UpdatedAt: first(created, c.UpdatedAt),
+			CreatedAt: created, UpdatedAt: updated,
 		})
 	}
 }
@@ -135,7 +141,7 @@ func (b *builder) addEvents() {
 		case subject == "" || (known && info.fullName != "" && strings.Contains(subject, info.fullName)):
 			// "Ann made this", in the language of the person.
 		default:
-			message = strings.TrimSpace(subject + "\n\n" + message)
+			message = strings.TrimSpace(subject + "\n" + message)
 		}
 		if strings.EqualFold(trim(e.Image), "has image") {
 			b.tally("%d timeline entries had a picture. The pictures were not copied.")
