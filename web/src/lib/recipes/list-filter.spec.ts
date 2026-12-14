@@ -22,12 +22,24 @@ describe('filterExpression', () => {
 	});
 });
 
+describe('filterExpression with favorites', () => {
+	it('adds the favorites of the person', () => {
+		expect(filterExpression({ ...none, favorite: true })).toBe('favorite = true');
+		expect(filterExpression({ ...none, favorite: false })).toBeUndefined();
+		expect(filterExpression({ ...none, maxMinutes: 30, favorite: true })).toBe(
+			'totalSeconds <= 1800 AND favorite = true'
+		);
+	});
+});
+
 describe('sortParams', () => {
 	it('splits the sort and the order', () => {
 		expect(sortParams('')).toEqual({});
 		expect(sortParams('name:desc')).toEqual({ sort: 'name', order: 'desc' });
 		expect(sortParams('createdAt')).toEqual({ sort: 'createdAt', order: undefined });
 		expect(sortParams('random')).toEqual({ sort: 'random', order: undefined });
+		expect(sortParams('rating:desc')).toEqual({ sort: 'rating', order: 'desc' });
+		expect(sortParams('lastMade')).toEqual({ sort: 'lastMade', order: undefined });
 	});
 });
 

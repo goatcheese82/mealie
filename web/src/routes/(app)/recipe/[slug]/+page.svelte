@@ -20,6 +20,10 @@
 	import { formatQuantity } from '#lib/recipes/quantity.js';
 	import { stepScale } from '#lib/recipes/scale.js';
 	import AddRecipes from '#lib/shopping/AddRecipes.svelte';
+	import Comments from '#lib/social/Comments.svelte';
+	import type { Marks } from '#lib/social/marks.js';
+	import RecipeMarks from '#lib/social/RecipeMarks.svelte';
+	import Timeline from '#lib/social/Timeline.svelte';
 	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
@@ -33,6 +37,20 @@
 	// The form that puts the ingredients on a shopping list.
 	let toList = $state(false);
 	let error = $state('');
+	// The marks of the page start with the marks of the recipe. A new rating,
+	// a favorite or "I made this" changes them, and another recipe resets them.
+	const NO_MARKS: Marks = { ratingCount: 0, favorite: false, timesMade: 0 };
+	let marks = $derived(recipe.marks ?? NO_MARKS);
+	// A new number makes the timeline of the page load again.
+	let timelineVersion = $state(0);
+
+	/** Reads the marks again: after a change of the timeline, "last made" can be another day. */
+	async function refreshMarks() {
+		const result = await api
+			.GET('/api/v1/recipes/{id}', { params: { path: { id: recipe.id } } })
+			.catch(() => undefined);
+		if (result?.data?.marks) marks = result.data.marks;
+	}
 
 	const times = $derived(
 		[
@@ -186,6 +204,15 @@
 			</p>
 		{/if}
 	</header>
+
+	<RecipeMarks
+		recipeId={recipe.id}
+		bind:marks
+		onmade={async () => {
+			await refreshMarks();
+			timelineVersion++;
+		}}
+	/>
 
 	<div class="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 		<section aria-labelledby="ingredients-title" class="self-start rounded-xl border bg-card p-5">
@@ -368,4 +395,25 @@
 			</dl>
 		</section>
 	{/if}
+
+	<section aria-labelledby="timeline-title" class="grid max-w-3xl gap-3">
+		<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+			<h2 id="timeline-title" class="text-lg font-semibold">{m.timeline_title()}</h2>
+			<a
+				href={resolve('/(app)/timeline')}
+				class="text-sm text-primary underline-offset-4 hover:underline"
+			>
+				{m.timeline_all_recipes()}
+			</a>
+		</div>
+		<Timeline
+			recipeId={recipe.id}
+			limit={10}
+			version={timelineVersion}
+			empty={m.timeline_empty()}
+			onchanged={refreshMarks}
+		/>
+	</section>
+
+	<Comments recipeId={recipe.id} off={recipe.settings.disableComments} />
 </article>

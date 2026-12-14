@@ -459,6 +459,18 @@ func TestSocial(t *testing.T) {
 		check(t, "latest first", names(ben, sorted("lastMade", "desc")), "Tomato soup, Bean stew, Joe's pie")
 		check(t, "latest first, the other household", names(joe, sorted("lastMade", "desc"))[:11], "Tomato soup")
 
+		// A rule of the planner can use it: only recipes that the household never made.
+		var rule struct{ ID string }
+		ben.want(201, "POST", "/api/v1/meal-plan/rules", obj{"filter": "lastMade IS NULL"}, &rule)
+		for range 5 {
+			var out struct{ Recipe *struct{ Name string } }
+			ben.want(201, "POST", "/api/v1/meal-plan/entries/random", obj{"day": "2026-12-23", "entryType": "dinner"}, &out)
+			if out.Recipe == nil || out.Recipe.Name != "Joe's pie" {
+				t.Fatalf("random dinner: %+v", out.Recipe)
+			}
+		}
+		ben.want(204, "DELETE", "/api/v1/meal-plan/rules/"+rule.ID, nil, nil)
+
 		// A change: the people of the household and the admin.
 		changed := event(ann, 200, "PUT", "/api/v1/timeline/"+old.ID, obj{"meal": "lunch", "message": "With rice."})
 		if changed.Meal != "lunch" || changed.Message != "With rice." || !changed.HappenedAt.Equal(old.HappenedAt) || changed.Kind != "made" {

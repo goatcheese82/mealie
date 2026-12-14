@@ -10,6 +10,8 @@ export type ListFilter = {
 	maxMinutes: number;
 	/** Only recipes of this household. Empty is all. */
 	householdId: string;
+	/** Only the favorites of the person. */
+	favorite?: boolean;
 };
 
 /** The sort choices of the recipe list, as "sort" or "sort:order". */
@@ -19,18 +21,21 @@ export const SORTS = [
 	'createdAt:desc',
 	'createdAt',
 	'updatedAt:desc',
+	'rating:desc',
+	'lastMade:desc',
+	'lastMade',
 	'random'
 ] as const;
 export type SortChoice = (typeof SORTS)[number];
 
 /** Splits a sort choice into the API's sort and order parameters. */
 export function sortParams(choice: SortChoice): {
-	sort?: 'name' | 'createdAt' | 'updatedAt' | 'random';
+	sort?: 'name' | 'createdAt' | 'updatedAt' | 'rating' | 'lastMade' | 'random';
 	order?: 'asc' | 'desc';
 } {
 	if (choice === '') return {};
 	const [sort, order] = choice.split(':') as [
-		'name' | 'createdAt' | 'updatedAt' | 'random',
+		'name' | 'createdAt' | 'updatedAt' | 'rating' | 'lastMade' | 'random',
 		'desc'?
 	];
 	return { sort, order };
@@ -44,6 +49,7 @@ export function filterExpression(f: ListFilter): string | undefined {
 	if (f.toolIds.length > 0) parts.push(`tools.id CONTAINS ALL [${f.toolIds.join(', ')}]`);
 	if (f.maxMinutes > 0) parts.push(`totalSeconds <= ${f.maxMinutes * 60}`);
 	if (f.householdId) parts.push(`householdId = ${f.householdId}`);
+	if (f.favorite) parts.push('favorite = true');
 	return parts.length > 0 ? parts.join(' AND ') : undefined;
 }
 
