@@ -26,35 +26,35 @@ npm run dev
 
 ## Configuration
 
-| Variable                                | Default                                                            | Use                                                                                                       |
-| --------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `PORT`                                  | `9000`                                                             | Port the HTTP server listens on                                                                           |
-| `BASE_URL`                              | `http://localhost:9000`                                            | Public URL of the instance                                                                                |
-| `DATABASE_URL`                          | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string                                                                              |
-| `DATA_DIR`                              | `./data` (`/mnt/data` in the image)                                | Folder for images, assets and backups                                                                     |
-| `LOG_LEVEL`                             | `info`                                                             | `debug`, `info`, `warn` or `error`                                                                        |
-| `LOG_FORMAT`                            | `text`                                                             | `text` or `json`                                                                                          |
-| `TZ`                                    | `UTC`                                                              | Time zone of the people, such as `America/New_York`. A day of the meal plan ends at midnight in this zone |
-| `ALLOW_SIGNUP`                          | `false`                                                            | Let people sign up without an invite. Each one gets a new group                                           |
-| `SESSION_DAYS`                          | `30`                                                               | Days a browser session lasts after its last use                                                           |
-| `MAX_LOGIN_ATTEMPTS`                    | `5`                                                                | Failed logins that lock an account                                                                        |
-| `LOCKOUT_HOURS`                         | `24`                                                               | Hours an account stays locked                                                                             |
-| `SMTP_HOST`                             | empty                                                              | SMTP server. Empty turns email off                                                                        |
-| `SMTP_PORT`                             | `587`                                                              | SMTP port                                                                                                 |
-| `SMTP_USER`, `SMTP_PASSWORD`            | empty                                                              | SMTP login                                                                                                |
-| `SMTP_FROM`                             | `mealie@localhost`                                                 | Sender address                                                                                            |
-| `SMTP_SECURITY`                         | `starttls`                                                         | `starttls`, `tls` or `none`                                                                               |
-| `HTTP_ALLOW_HOSTS`                      | empty                                                              | Private hosts that a recipe import can read. See below                                                    |
-| `HTTP_DENY_HOSTS`                       | empty                                                              | Hosts that a recipe import must never read                                                                |
-| `AI_MODEL`                              | empty                                                              | Model that makes a recipe from text. Empty turns the AI imports off. See “Import with an AI model”        |
-| `AI_BASE_URL`                           | `https://api.openai.com/v1`                                        | Address of an API that works as the OpenAI chat completions API does                                      |
-| `AI_API_KEY`                            | empty                                                              | Key for that API. A secret                                                                                |
-| `AI_IMAGE_MODEL`                        | empty                                                              | Model that reads photos. Empty turns the import of photos off                                             |
-| `AI_AUDIO_MODEL`                        | empty                                                              | Model that writes down speech, for a video without subtitles                                              |
-| `AI_IMAGE_BASE_URL`, `AI_IMAGE_API_KEY` | as the text model                                                  | Use them when the image model is at another provider                                                      |
-| `AI_AUDIO_BASE_URL`, `AI_AUDIO_API_KEY` | as the text model                                                  | Use them when the audio model is at another provider                                                      |
-| `AI_TIMEOUT_SECONDS`                    | `300`                                                              | Longest time for one request to a model                                                                   |
-| `YTDLP_COOKIES_FILE`                    | empty                                                              | Cookie file for `yt-dlp`, for video sites that want a sign-in                                             |
+| Variable                                | Default                                                            | Use                                                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                  | `9000`                                                             | Port the HTTP server listens on                                                                                                                           |
+| `BASE_URL`                              | `http://localhost:9000`                                            | Public URL of the instance                                                                                                                                |
+| `DATABASE_URL`                          | `postgresql://mealie:mealie@localhost:5432/mealie?sslmode=disable` | PostgreSQL connection string                                                                                                                              |
+| `DATA_DIR`                              | `./data` (`/mnt/data` in the image)                                | Folder for images, assets and backups                                                                                                                     |
+| `LOG_LEVEL`                             | `info`                                                             | `debug`, `info`, `warn` or `error`                                                                                                                        |
+| `LOG_FORMAT`                            | `text`                                                             | `text` or `json`                                                                                                                                          |
+| `TZ`                                    | `UTC`                                                              | Time zone of the people, such as `America/New_York`. A day of the meal plan ends at midnight in this zone, and the times of day of the webhooks are in it |
+| `ALLOW_SIGNUP`                          | `false`                                                            | Let people sign up without an invite. Each one gets a new group                                                                                           |
+| `SESSION_DAYS`                          | `30`                                                               | Days a browser session lasts after its last use                                                                                                           |
+| `MAX_LOGIN_ATTEMPTS`                    | `5`                                                                | Failed logins that lock an account                                                                                                                        |
+| `LOCKOUT_HOURS`                         | `24`                                                               | Hours an account stays locked                                                                                                                             |
+| `SMTP_HOST`                             | empty                                                              | SMTP server. Empty turns email off                                                                                                                        |
+| `SMTP_PORT`                             | `587`                                                              | SMTP port                                                                                                                                                 |
+| `SMTP_USER`, `SMTP_PASSWORD`            | empty                                                              | SMTP login                                                                                                                                                |
+| `SMTP_FROM`                             | `mealie@localhost`                                                 | Sender address                                                                                                                                            |
+| `SMTP_SECURITY`                         | `starttls`                                                         | `starttls`, `tls` or `none`                                                                                                                               |
+| `HTTP_ALLOW_HOSTS`                      | empty                                                              | Private hosts that a recipe import can read, and that a webhook or a recipe action can send to. See below                                                 |
+| `HTTP_DENY_HOSTS`                       | empty                                                              | Hosts that the server must never read or send to                                                                                                          |
+| `AI_MODEL`                              | empty                                                              | Model that makes a recipe from text. Empty turns the AI imports off. See “Import with an AI model”                                                        |
+| `AI_BASE_URL`                           | `https://api.openai.com/v1`                                        | Address of an API that works as the OpenAI chat completions API does                                                                                      |
+| `AI_API_KEY`                            | empty                                                              | Key for that API. A secret                                                                                                                                |
+| `AI_IMAGE_MODEL`                        | empty                                                              | Model that reads photos. Empty turns the import of photos off                                                                                             |
+| `AI_AUDIO_MODEL`                        | empty                                                              | Model that writes down speech, for a video without subtitles                                                                                              |
+| `AI_IMAGE_BASE_URL`, `AI_IMAGE_API_KEY` | as the text model                                                  | Use them when the image model is at another provider                                                                                                      |
+| `AI_AUDIO_BASE_URL`, `AI_AUDIO_API_KEY` | as the text model                                                  | Use them when the audio model is at another provider                                                                                                      |
+| `AI_TIMEOUT_SECONDS`                    | `300`                                                              | Longest time for one request to a model                                                                                                                   |
+| `YTDLP_COOKIES_FILE`                    | empty                                                              | Cookie file for `yt-dlp`, for video sites that want a sign-in                                                                                             |
 
 ## Auth
 
@@ -449,6 +449,42 @@ A person who is not signed in can read recipes in two ways: with a share link fo
 
 The code is in `internal/sharing`. The rule for what a person without a sign-in can read is in `internal/recipes` (`Visitor`).
 
+## Recipe actions and webhooks
+
+Two ways to send data of a household to another program, such as a home automation.
+
+| Endpoint                                    | What it does                                      |
+| ------------------------------------------- | ------------------------------------------------- |
+| `GET /api/v1/recipe-actions`                | The recipe actions of your household              |
+| `POST /api/v1/recipe-actions`               | Makes an action                                   |
+| `PUT`, `DELETE /api/v1/recipe-actions/{id}` | Changes or deletes an action                      |
+| `POST /api/v1/recipe-actions/{id}/run`      | Sends a recipe to the address of a "post" action  |
+| `GET /api/v1/webhooks`                      | The webhooks of your household, and the time zone |
+| `POST /api/v1/webhooks`                     | Makes a webhook                                   |
+| `PUT`, `DELETE /api/v1/webhooks/{id}`       | Changes or deletes a webhook                      |
+| `POST /api/v1/webhooks/{id}/test`           | Sends the meal plan of today to a webhook now     |
+
+**Recipe actions**
+
+- A recipe action is a button on the recipe page that a household makes for itself. Every person of the household can use the actions. A person who can organize makes, changes and deletes them. A household can have 50.
+- A **link** action opens its address in a new tab. The web app puts parts of the recipe in the address: `${url}` (the address of the recipe page), `${id}`, `${slug}`, `${servings}`, `${yieldQuantity}` and `${yieldText}`. The numbers follow the scale that the recipe page shows. Each value is encoded for an address. `${share-link-expires-seconds-N}` becomes the address of a new share link. A share link works for whole days, so N seconds go up to the next day.
+- A **post** action lets the server send the recipe to its address, as a POST with JSON: `event` (`recipe.action`), `sentAt`, `action` (id and title), `scale`, `recipeUrl` and `recipe`, which is the recipe as `GET /api/v1/recipes/{id}` gives it. The server waits up to 15 seconds, and the answer of `…/run` says how it ended: `ok`, or a `problem` (`blocked`, `status` with the HTTP status, or `unreachable`).
+- The address of an action must start with `http://` or `https://`.
+
+**Webhooks**
+
+- A webhook gets the meal plan of the day of its household, each day at its time of day. The server sends a POST with JSON: `event` (`mealPlan.today`), `test`, `sentAt`, `day`, `webhook` and `household` (id and name), and `entries`. An entry has `id`, `entryType`, `title`, `note`, `recipeScale` and `recipe` (id, name, slug, description and the address of its page, or null for an entry with only a title). An entry for a whole week is not in it.
+- On a day without an entry on the plan the server sends nothing.
+- The time of day is in the time zone of `TZ`. The server looks two times a minute. It looks at a webhook one time a day: a meal that goes on the plan after the time of day is not sent that day.
+- A webhook whose time passed while the server was off is sent at the start, when that is on the same day. A new webhook whose time of day has passed, and a changed one, waits for tomorrow. A webhook whose new time has not come is sent today at that time.
+- The server tries a send 4 times, after 1, 16 and 81 seconds, when no answer comes or the other program answers with a 5xx, 408 or 429 status. Another status, and an address that the server must not call, gets no second try. The webhook page shows how the last send ended.
+- "Send a test" sends the plan of today at once, with `test` true, also when the plan is empty or the webhook is off.
+- Only a person who can manage the household can read and change the webhooks, because an address can have a secret in it. A household can have 20.
+
+**The address guard** of the recipe imports (`internal/safehttp`) is also on every send: the server sends only to public addresses, and an address on the home network must be in `HTTP_ALLOW_HOSTS`. The server follows no redirect with a POST. The answer with the redirect counts as a status that is not good.
+
+The code is in `internal/integrations`. The sends to the webhooks are River jobs in the queue `integrations`.
+
 ## Ingredient parser
 
 `POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
@@ -543,6 +579,7 @@ Not copied in this version: recipe actions, webhooks, notifiers, invites, API to
 | `internal/cookbooks`    | Cookbooks: named filters on the recipes of the group                   |
 | `internal/social`       | Favorites, ratings, comments and the timeline of the recipes           |
 | `internal/sharing`      | Share links and the public data of a group                             |
+| `internal/integrations` | Recipe actions, and webhooks that get the meal plan of the day         |
 | `internal/planner`      | The meal plan of a household and its rules for random recipes          |
 | `internal/shopping`     | Shopping lists: items that merge, unit conversion, recipes on a list   |
 | `internal/imports`      | Imports addresses and uploaded files in the background (River workers) |
