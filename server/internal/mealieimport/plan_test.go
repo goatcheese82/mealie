@@ -74,7 +74,11 @@ func testDump(t *testing.T) *dump {
 		},
 		"household_preferences": {
 			{"household_id": h2, "private_household": false, "first_day_of_week": 9, "lock_recipe_edits_from_other_households": false},
-			{"household_id": h3, "private_household": true, "first_day_of_week": 1, "lock_recipe_edits_from_other_households": true},
+			{"household_id": h3, "private_household": false, "first_day_of_week": 1, "lock_recipe_edits_from_other_households": true},
+		},
+		"group_preferences": {
+			{"group_id": g1, "private_group": false},
+			{"group_id": g2, "private_group": true},
 		},
 		"users": {
 			{"id": u1, "group_id": g1, "household_id": h1, "email": "ben@example.com", "username": "ben", "full_name": "Ben",
@@ -303,10 +307,20 @@ func testDump(t *testing.T) *dump {
 			{"shopping_list_id": uid(kList, 1), "label_id": uid(kLabel, 3), "position": 2},
 			{"shopping_list_id": uid(kList, 9), "label_id": uid(kLabel, 1), "position": 0},
 		},
-		"recipe_share_tokens": {{"id": uid(0xc0, 1)}, {"id": uid(0xc0, 2)}},
-		"webhook_urls":        {{"id": uid(0xc1, 1)}},
-		"server_tasks":        {{"id": 1}, {"id": 2}, {"id": 3}},
-		"invite_tokens":       {},
+		"recipe_share_tokens": {
+			{"id": uid(0xc0, 1), "group_id": g1, "recipe_id": r1, "created_at": "2025-12-20T10:00:00", "expires_at": "2026-02-01T10:00:00"},
+			// The same row twice, a link that has ended, one without an end
+			// and one for a recipe that is not in the backup.
+			{"id": uid(0xc0, 1), "group_id": g1, "recipe_id": r1, "created_at": "2025-12-20T10:00:00", "expires_at": "2026-02-01T10:00:00"},
+			{"id": uid(0xc0, 2), "group_id": g1, "recipe_id": r1, "created_at": "2025-11-01T10:00:00", "expires_at": "2026-01-02T03:04:05"},
+			{"id": uid(0xc0, 3), "group_id": g1, "recipe_id": r1, "created_at": "2025-11-01T10:00:00"},
+			{"id": uid(0xc0, 4), "group_id": g1, "recipe_id": uid(kRecipe, 99), "expires_at": "2027-01-01T10:00:00"},
+			// The time of a link from a clock that ran ahead.
+			{"id": uid(0xc0, 5), "group_id": g1, "recipe_id": r2, "created_at": "2026-06-01T10:00:00", "expires_at": "2027-01-01T10:00:00"},
+		},
+		"webhook_urls":  {{"id": uid(0xc1, 1)}},
+		"server_tasks":  {{"id": 1}, {"id": 2}, {"id": 3}},
+		"invite_tokens": {},
 	}
 	raw, err := json.Marshal(tables)
 	if err != nil {
@@ -362,7 +376,10 @@ func TestBuild(t *testing.T) {
 		if second.ID != h2 || second.Name != "Family (2)" || second.Slug != "family-2" || second.Private || second.LockRecipeEdits || second.FirstDayOfWeek != 0 {
 			t.Errorf("second household: %+v", second)
 		}
-		if p.Households[2].FirstDayOfWeek != 1 {
+		// Mealie showed no public page for a private group. So the
+		// household of that group is private here, whatever its own switch
+		// said.
+		if p.Households[2].ID != h3 || p.Households[2].FirstDayOfWeek != 1 || !p.Households[2].Private {
 			t.Errorf("third household: %+v", p.Households[2])
 		}
 		if !hasWarning(p, "1 households were not in a group") {
@@ -816,8 +833,21 @@ func TestBuild(t *testing.T) {
 		same(t, "labels", got, "b0.1 | "+label+".1 | 0", "b0.1 | "+label+".2 | 1")
 	})
 
+	t.Run("share links", func(t *testing.T) {
+		var got []string
+		for _, l := range p.ShareLinks {
+			got = append(got, line(l.ID, l.RecipeID, l.Token, l.CreatedAt.Format(time.DateTime), l.ExpiresAt.Format(time.DateTime)))
+		}
+		same(t, "share links", got,
+			"c0.1 | "+recipe+".1 | "+uid(0xc0, 1)+" | 2025-12-20 10:00:00 | 2026-02-01 10:00:00",
+			"c0.5 | "+recipe+".2 | "+uid(0xc0, 5)+" | 2026-01-02 03:04:05 | 2027-01-01 10:00:00")
+		if !hasWarning(p, "2 share links have ended") {
+			t.Errorf("warnings: %q", p.Warnings)
+		}
+	})
+
 	t.Run("not imported", func(t *testing.T) {
-		if fmt.Sprint(p.NotImported) != "[{recipe share links 2} {webhooks 1}]" {
+		if fmt.Sprint(p.NotImported) != "[{webhooks 1}]" {
 			t.Errorf("not imported: %v", p.NotImported)
 		}
 	})

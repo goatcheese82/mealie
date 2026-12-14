@@ -154,6 +154,7 @@ type Querier interface {
 	ImportRecipeInstructionIngredient(ctx context.Context, arg []ImportRecipeInstructionIngredientParams) *ImportRecipeInstructionIngredientBatchResults
 	ImportRecipeMark(ctx context.Context, arg []ImportRecipeMarkParams) *ImportRecipeMarkBatchResults
 	ImportRecipeNote(ctx context.Context, arg []ImportRecipeNoteParams) *ImportRecipeNoteBatchResults
+	ImportRecipeShareLink(ctx context.Context, arg []ImportRecipeShareLinkParams) *ImportRecipeShareLinkBatchResults
 	ImportRecipeTag(ctx context.Context, arg []ImportRecipeTagParams) *ImportRecipeTagBatchResults
 	ImportRecipeTool(ctx context.Context, arg []ImportRecipeToolParams) *ImportRecipeToolBatchResults
 	ImportShoppingList(ctx context.Context, arg []ImportShoppingListParams) *ImportShoppingListBatchResults

@@ -106,6 +106,33 @@ func (b *builder) addComments() {
 	}
 }
 
+// addShareLinks plans the share links of the recipes. The id of a link
+// of Mealie is the secret in its address, and it is the token here, so
+// an address that a person gave away works on, with the new path. A link
+// that has ended is left out.
+func (b *builder) addShareLinks() {
+	seen := map[uuid.UUID]bool{}
+	for _, l := range b.d.ShareTokens {
+		recipe, ok := b.recipes[l.RecipeID.UUID]
+		if !ok || !l.ID.Valid || seen[l.ID.UUID] {
+			continue
+		}
+		seen[l.ID.UUID] = true
+		if l.ExpiresAt.IsZero() || !l.ExpiresAt.After(b.now) {
+			b.tally("%d share links have ended. They were left out.")
+			continue
+		}
+		created := first(b.now, l.CreatedAt)
+		if created.After(b.now) {
+			created = b.now
+		}
+		b.p.ShareLinks = append(b.p.ShareLinks, store.ImportRecipeShareLinkParams{
+			ID: newID(l.ID), GroupID: recipe.group, RecipeID: l.RecipeID.UUID, Token: l.ID.UUID.String(),
+			CreatedAt: created, ExpiresAt: l.ExpiresAt.Time,
+		})
+	}
+}
+
 // madeSubject reads the subject of a timeline event that Mealie made from
 // the meal plan, such as "recipe.made-this-for-dinner|Ann". It captures
 // the meal.

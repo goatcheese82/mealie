@@ -20,6 +20,21 @@ type householdRow struct {
 	UpdatedAt Time `json:"update_at"`
 }
 
+type groupPreferencesRow struct {
+	GroupID ID   `json:"group_id"`
+	Private Bool `json:"private_group"`
+}
+
+// shareTokenRow is a share link of a recipe. The id is the secret in the
+// address of the link.
+type shareTokenRow struct {
+	ID        ID   `json:"id"`
+	GroupID   ID   `json:"group_id"`
+	RecipeID  ID   `json:"recipe_id"`
+	ExpiresAt Time `json:"expires_at"`
+	CreatedAt Time `json:"created_at"`
+}
+
 type householdPreferencesRow struct {
 	HouseholdID     ID     `json:"household_id"`
 	Private         Bool   `json:"private_household"`
@@ -387,6 +402,8 @@ type dump struct {
 	Groups               []groupRow                  `table:"groups"`
 	Households           []householdRow              `table:"households"`
 	HouseholdPreferences []householdPreferencesRow   `table:"household_preferences"`
+	GroupPreferences     []groupPreferencesRow       `table:"group_preferences"`
+	ShareTokens          []shareTokenRow             `table:"recipe_share_tokens"`
 	Users                []userRow                   `table:"users"`
 	Labels               []labelRow                  `table:"multi_purpose_labels"`
 	Tags                 []organizerRow              `table:"tags"`
