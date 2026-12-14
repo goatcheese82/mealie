@@ -30,10 +30,7 @@
 	<div class="grid gap-4">
 		<Timeline limit={5} more={false} empty={m.timeline_empty_group()} />
 		<p>
-			<a
-				href={resolve('/(app)/timeline')}
-				class="text-sm text-primary underline-offset-4 hover:underline"
-			>
+			<a href={resolve('/(app)/timeline')} class="text-sm underline underline-offset-4">
 				{m.home_timeline_link()}
 			</a>
 		</p>

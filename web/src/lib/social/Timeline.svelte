@@ -128,7 +128,7 @@
 							{#if !recipeId}
 								<a
 									href={resolve('/(app)/recipe/[slug]', { slug: e.recipe.slug })}
-									class="font-medium break-words text-primary underline-offset-4 hover:underline"
+									class="font-medium break-words underline underline-offset-4"
 								>
 									{e.recipe.name}
 								</a>
