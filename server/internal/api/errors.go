@@ -19,6 +19,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/shopping"
+	"github.com/goatcheese82/mealie/server/internal/social"
 )
 
 // StatusClientClosed is the status of a request that the client stopped
@@ -61,8 +62,26 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("A rule needs a filter.")
 	case errors.Is(err, planner.ErrTooManyRules):
 		return huma.Error409Conflict("Your household has the most rules it can have. Remove one first.")
-	case errors.Is(err, shopping.ErrNotFound), errors.Is(err, cookbooks.ErrNotFound):
+	case errors.Is(err, shopping.ErrNotFound), errors.Is(err, cookbooks.ErrNotFound), errors.Is(err, social.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, social.ErrForbidden):
+		return errForbidden
+	case errors.Is(err, social.ErrBadRating):
+		return huma.Error422UnprocessableEntity("A rating is from 0.5 to 5 in steps of a half.")
+	case errors.Is(err, social.ErrNoText):
+		return huma.Error422UnprocessableEntity("Write some text.")
+	case errors.Is(err, social.ErrTooLong):
+		return huma.Error422UnprocessableEntity("The text is too long.")
+	case errors.Is(err, social.ErrBadKind):
+		return huma.Error422UnprocessableEntity("A timeline entry is \"made\" or \"note\".")
+	case errors.Is(err, social.ErrBadMeal):
+		return huma.Error422UnprocessableEntity("Only a made entry can have a meal, and it must be a meal of the planner.")
+	case errors.Is(err, social.ErrBadTime):
+		return huma.Error422UnprocessableEntity("The time must not be more than a day in the future.")
+	case errors.Is(err, social.ErrCommentsOff):
+		return huma.Error409Conflict("Comments are off for this recipe.")
+	case errors.Is(err, social.ErrTooMany):
+		return huma.Error409Conflict("This recipe has the most comments or timeline entries it can have. Remove some first.")
 	case errors.Is(err, cookbooks.ErrNoName):
 		return huma.Error422UnprocessableEntity("A cookbook needs a name.")
 	case errors.Is(err, cookbooks.ErrBadOrder):
@@ -175,7 +194,7 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("A referenced item does not exist.")
 	case errors.Is(err, catalog.ErrSameItem):
 		return huma.Error422UnprocessableEntity("The two items are the same.")
-	case errors.Is(err, catalog.ErrBadCursor), errors.Is(err, recipes.ErrBadCursor):
+	case errors.Is(err, catalog.ErrBadCursor), errors.Is(err, recipes.ErrBadCursor), errors.Is(err, social.ErrBadCursor):
 		return huma.Error422UnprocessableEntity("The cursor is not valid.")
 	case errors.Is(err, catalog.ErrBadLocale):
 		return huma.Error422UnprocessableEntity("There is no starter data for that language.")

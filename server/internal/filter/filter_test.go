@@ -28,7 +28,7 @@ func compile(t *testing.T, s string) Compiled {
 	if err != nil {
 		t.Fatalf("parse %q: %v", s, err)
 	}
-	c, err := testSchema.Compile(e, 3, testNow)
+	c, err := testSchema.Compile(e, 3, testNow, nil)
 	if err != nil {
 		t.Fatalf("compile %q: %v", s, err)
 	}
@@ -136,7 +136,7 @@ func TestErrors(t *testing.T) {
 	for _, tt := range tests {
 		e, err := Parse(tt.in)
 		if err == nil {
-			_, err = testSchema.Compile(e, 1, testNow)
+			_, err = testSchema.Compile(e, 1, testNow, nil)
 		}
 		var fe *Error
 		if !errors.As(err, &fe) {
@@ -167,5 +167,58 @@ func TestNowOffsets(t *testing.T) {
 	}
 	if _, err := convert(Time, Value{Text: "$NOW", Quoted: true}, testNow); err == nil {
 		t.Error(`a quoted "$NOW" must not be a date`)
+	}
+}
+
+func TestCompileVars(t *testing.T) {
+	user := uuid.MustParse("0198f2f0-0000-7000-8000-000000000001")
+	house := uuid.MustParse("0198f2f0-0000-7000-8000-000000000002")
+	schema := Schema{
+		"name":     {Kind: Text, Column: "r.name"},
+		"favorite": {Kind: Bool, Column: "EXISTS (SELECT 1 FROM marks m WHERE m.r = r.id AND m.u = {user}::uuid)"},
+		"mine":     {Kind: Number, Column: "(SELECT m.rating FROM marks m WHERE m.r = r.id AND m.u = {user}::uuid)"},
+		"made.at":  {Kind: Time, Column: "e.at", Exists: "EXISTS (SELECT 1 FROM events e WHERE e.r = r.id AND e.h = {household}::uuid AND {cond})"},
+	}
+	vars := Vars{"user": user, "household": house}
+	tests := []struct {
+		in   string
+		sql  string
+		args []any
+	}{
+		// A field without a marker uses no value.
+		{`name = "Soup"`, "(r.name = $2::text)", []any{"Soup"}},
+		// The value comes before the argument of the comparison.
+		{`favorite = true`, "(EXISTS (SELECT 1 FROM marks m WHERE m.r = r.id AND m.u = $2::uuid) = $3::boolean)", []any{user, true}},
+		// One value has one placeholder, also for two fields.
+		{
+			`favorite = true AND mine >= 4`,
+			"((EXISTS (SELECT 1 FROM marks m WHERE m.r = r.id AND m.u = $2::uuid) = $3::boolean) AND " +
+				"((SELECT m.rating FROM marks m WHERE m.r = r.id AND m.u = $2::uuid) >= $4::double precision))",
+			[]any{user, true, 4.0},
+		},
+		{`mine IS NULL`, "((SELECT m.rating FROM marks m WHERE m.r = r.id AND m.u = $2::uuid) IS NULL)", []any{user}},
+		// A marker in Exists, next to {cond}.
+		{
+			`made.at IS NOT NULL AND favorite = false`,
+			"((EXISTS (SELECT 1 FROM events e WHERE e.r = r.id AND e.h = $2::uuid AND TRUE)) AND " +
+				"(EXISTS (SELECT 1 FROM marks m WHERE m.r = r.id AND m.u = $3::uuid) = $4::boolean))",
+			[]any{house, user, false},
+		},
+	}
+	for _, tt := range tests {
+		e, err := Parse(tt.in)
+		if err != nil {
+			t.Fatalf("parse %q: %v", tt.in, err)
+		}
+		c, err := schema.Compile(e, 2, testNow, vars)
+		if err != nil {
+			t.Fatalf("compile %q: %v", tt.in, err)
+		}
+		if c.SQL != tt.sql {
+			t.Errorf("%q\n got  %s\n want %s", tt.in, c.SQL, tt.sql)
+		}
+		if !reflect.DeepEqual(c.Args, tt.args) {
+			t.Errorf("%q args\n got  %#v\n want %#v", tt.in, c.Args, tt.args)
+		}
 	}
 }

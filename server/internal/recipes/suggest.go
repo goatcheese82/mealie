@@ -133,7 +133,7 @@ func (s *Service) Suggest(ctx context.Context, a Actor, sq SuggestQuery) ([]Sugg
 		if err != nil {
 			return nil, err
 		}
-		compiled, err := Fields.Compile(expr, len(args)+1, time.Now())
+		compiled, err := Fields.Compile(expr, len(args)+1, time.Now(), a.vars())
 		if err != nil {
 			return nil, err
 		}

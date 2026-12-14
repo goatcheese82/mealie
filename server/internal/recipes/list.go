@@ -28,6 +28,12 @@ const (
 	SortName      Sort = "name"
 	SortCreated   Sort = "createdAt"
 	SortUpdated   Sort = "updatedAt"
+	// SortRating is by the average rating of the group. A recipe without
+	// a rating counts as 0.
+	SortRating Sort = "rating"
+	// SortLastMade is by the last time the household of the actor made the
+	// recipe. A recipe that it never made comes before all others.
+	SortLastMade Sort = "lastMade"
 	// SortRandom shuffles the list. The same seed gives the same order.
 	SortRandom Sort = "random"
 )
@@ -68,8 +74,27 @@ const categoryExists = "EXISTS (SELECT 1 FROM recipe_categories x JOIN categorie
 const toolExists = "EXISTS (SELECT 1 FROM recipe_tools x JOIN tools t ON t.id = x.tool_id WHERE x.recipe_id = r.id AND {cond})"
 const foodExists = "EXISTS (SELECT 1 FROM recipe_ingredients x JOIN foods t ON t.id = x.food_id WHERE x.recipe_id = r.id AND {cond})"
 
+// The marks of a recipe. {user} and {household} are the actor, see vars.
+const (
+	averageRating = "(SELECT avg(m.rating) FROM recipe_marks m WHERE m.recipe_id = r.id)"
+	ownMark       = "FROM recipe_marks m WHERE m.recipe_id = r.id AND m.user_id = {user}::uuid"
+	madeEvents    = "FROM recipe_events e WHERE e.recipe_id = r.id AND e.household_id = {household}::uuid AND e.kind = 'made'"
+)
+
+// vars are the values for the fields that are different for each person:
+// the favourites and the rating of the actor, and what the household of
+// the actor made.
+func (a Actor) vars() filter.Vars {
+	return filter.Vars{"user": a.UserID, "household": a.HouseholdID}
+}
+
 // Fields are the fields a recipe filter can use.
 var Fields = filter.Schema{
+	"favorite":        {Kind: filter.Bool, Column: "EXISTS (SELECT 1 " + ownMark + " AND m.favorite)"},
+	"rating":          {Kind: filter.Number, Column: averageRating},
+	"myRating":        {Kind: filter.Number, Column: "(SELECT m.rating " + ownMark + ")"},
+	"lastMade":        {Kind: filter.Time, Column: "(SELECT max(e.happened_at) " + madeEvents + ")"},
+	"timesMade":       {Kind: filter.Number, Column: "(SELECT count(*) " + madeEvents + ")"},
 	"name":            {Kind: filter.Text, Column: "r.name"},
 	"slug":            {Kind: filter.Text, Column: "r.slug"},
 	"description":     {Kind: filter.Text, Column: "r.description"},
@@ -198,7 +223,7 @@ func (s *Service) List(ctx context.Context, a Actor, lq ListQuery) (Page, error)
 		if err != nil {
 			return Page{}, err
 		}
-		compiled, err := Fields.Compile(expr, len(args)+1, time.Now())
+		compiled, err := Fields.Compile(expr, len(args)+1, time.Now(), a.vars())
 		if err != nil {
 			return Page{}, err
 		}
@@ -218,6 +243,12 @@ func (s *Service) List(ctx context.Context, a Actor, lq ListQuery) (Page, error)
 		keyTime = "r.created_at"
 	case SortUpdated:
 		keyTime = "r.updated_at"
+	case SortRating:
+		// The average in hundredths as text of 3 digits: "000" to "500".
+		keyText = "lpad(round(coalesce(" + averageRating + ", 0) * 100)::int::text, 3, '0')"
+	case SortLastMade:
+		keyTime = "coalesce((SELECT max(e.happened_at) " +
+			strings.ReplaceAll(madeEvents, "{household}", arg(a.HouseholdID)) + "), 'epoch'::timestamptz)"
 	case SortRandom:
 		keyText = "md5(r.id::text || " + arg(seed) + "::text)"
 	default:
@@ -288,7 +319,7 @@ func CheckFilter(text string) error {
 	if err != nil {
 		return err
 	}
-	_, err = Fields.Compile(expr, 1, time.Now())
+	_, err = Fields.Compile(expr, 1, time.Now(), Actor{}.vars())
 	return err
 }
 

@@ -42,8 +42,16 @@ type Field struct {
 	//
 	// A comparison is true when one of the values passes it. The negative
 	// operators (!=, NOT IN, NOT LIKE) are true when no value matches.
+	//
+	// Column and Exists can have the marker {name} for a value of Vars,
+	// for example {user}::uuid for the person who asks.
 	Exists string
 }
+
+// Vars are values that are not in the filter text but in the SQL of a
+// field, such as the person who asks. The marker {name} in the SQL of a
+// field becomes a placeholder for Vars[name].
+type Vars map[string]any
 
 // Schema is the set of fields a filter can use.
 type Schema map[string]Field
@@ -56,8 +64,9 @@ type Compiled struct {
 
 // Compile turns an expression into a SQL condition. Placeholders start at
 // $firstArg. now is the value of $NOW. A nil expression compiles to TRUE.
-func (s Schema) Compile(e Expr, firstArg int, now time.Time) (Compiled, error) {
-	c := &compiler{schema: s, next: firstArg, now: now}
+// vars has the values for the markers in the SQL of the fields.
+func (s Schema) Compile(e Expr, firstArg int, now time.Time, vars Vars) (Compiled, error) {
+	c := &compiler{schema: s, next: firstArg, now: now, vars: vars, bound: map[string]string{}}
 	if e == nil {
 		return Compiled{SQL: "TRUE"}, nil
 	}
@@ -83,6 +92,33 @@ type compiler struct {
 	args   []any
 	next   int
 	now    time.Time
+	vars   Vars
+	// bound has the placeholder of each value of vars that is in use.
+	bound map[string]string
+}
+
+// bind puts placeholders in the place of the markers of vars in sql. A
+// value has one placeholder, also when many fields use it.
+func (c *compiler) bind(sql string) string {
+	if !strings.Contains(sql, "{") {
+		return sql
+	}
+	names := make([]string, 0, len(c.vars))
+	for name := range c.vars {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		marker := "{" + name + "}"
+		if !strings.Contains(sql, marker) {
+			continue
+		}
+		if _, ok := c.bound[name]; !ok {
+			c.bound[name] = c.arg(c.vars[name])
+		}
+		sql = strings.ReplaceAll(sql, marker, c.bound[name])
+	}
+	return sql
 }
 
 func (c *compiler) arg(v any) string {
@@ -140,6 +176,7 @@ func (c *compiler) cond(e *Cond) (string, error) {
 			return "", errAt(e.Pos, "CONTAINS ALL needs a field with many values, and %q has one", e.Field)
 		}
 	}
+	f.Column, f.Exists = c.bind(f.Column), c.bind(f.Exists)
 	if f.Exists != "" {
 		return c.relation(e, f)
 	}
