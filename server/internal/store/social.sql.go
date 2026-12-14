@@ -210,6 +210,65 @@ func (q *Queries) GetRecipeEvent(ctx context.Context, arg GetRecipeEventParams) 
 	return i, err
 }
 
+const listPlannedMealsToLog = `-- name: ListPlannedMealsToLog :many
+SELECT e.id, e.group_id, e.household_id, e.user_id, e.recipe_id, e.day, e.entry_type
+FROM meal_plan_entries e
+WHERE e.made_logged_at IS NULL
+  AND e.end_day IS NULL
+  AND e.day >= $1::date
+  AND e.day < $2::date
+ORDER BY e.day, e.household_id, e.position, e.id
+LIMIT $3
+FOR UPDATE SKIP LOCKED
+`
+
+type ListPlannedMealsToLogParams struct {
+	Since   time.Time
+	Today   time.Time
+	MaxRows int32
+}
+
+type ListPlannedMealsToLogRow struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	UserID      *uuid.UUID
+	RecipeID    *uuid.UUID
+	Day         time.Time
+	EntryType   string
+}
+
+// The entries of the meal plan whose day is over and that the server did
+// not look at yet. An entry for a whole week has no day, so it is not here.
+// Two servers that ask at the same time get different rows.
+func (q *Queries) ListPlannedMealsToLog(ctx context.Context, arg ListPlannedMealsToLogParams) ([]ListPlannedMealsToLogRow, error) {
+	rows, err := q.db.Query(ctx, listPlannedMealsToLog, arg.Since, arg.Today, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPlannedMealsToLogRow
+	for rows.Next() {
+		var i ListPlannedMealsToLogRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.HouseholdID,
+			&i.UserID,
+			&i.RecipeID,
+			&i.Day,
+			&i.EntryType,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecipeComments = `-- name: ListRecipeComments :many
 SELECT c.id, c.group_id, c.recipe_id, c.user_id, c.body, c.created_at, c.updated_at, coalesce(nullif(u.full_name, ''), u.username, '')::text AS user_name
 FROM recipe_comments c
@@ -426,6 +485,43 @@ func (q *Queries) ListTimeline(ctx context.Context, arg ListTimelineParams) ([]L
 		return nil, err
 	}
 	return items, nil
+}
+
+const markPlannedMealsLogged = `-- name: MarkPlannedMealsLogged :exec
+UPDATE meal_plan_entries SET made_logged_at = now() WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) MarkPlannedMealsLogged(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markPlannedMealsLogged, ids)
+	return err
+}
+
+const recipeMadeBetween = `-- name: RecipeMadeBetween :one
+SELECT EXISTS (
+    SELECT 1 FROM recipe_events
+    WHERE recipe_id = $1 AND household_id = $2 AND kind = 'made'
+      AND happened_at >= $3 AND happened_at < $4
+)
+`
+
+type RecipeMadeBetweenParams struct {
+	RecipeID    uuid.UUID
+	HouseholdID uuid.UUID
+	StartTime   time.Time
+	EndTime     time.Time
+}
+
+// Whether the household has a "made" entry for the recipe in the time span.
+func (q *Queries) RecipeMadeBetween(ctx context.Context, arg RecipeMadeBetweenParams) (bool, error) {
+	row := q.db.QueryRow(ctx, recipeMadeBetween,
+		arg.RecipeID,
+		arg.HouseholdID,
+		arg.StartTime,
+		arg.EndTime,
+	)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const setRecipeFavorite = `-- name: SetRecipeFavorite :exec

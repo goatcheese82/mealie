@@ -716,6 +716,32 @@ func TestBuild(t *testing.T) {
 		var got []string
 		for _, e := range p.MealPlanEntries {
 			got = append(got, line(e.HouseholdID, e.UserID, e.Day, e.EndDay, e.EntryType, e.Position, e.Title, e.Note, e.RecipeID, e.RecipeScale))
+			// Mealie wrote the timeline for a day that is over. An entry
+			// for a week has no day.
+			if (e.MadeLoggedAt != nil) != (e.EndDay == nil) {
+				t.Errorf("entry %q of %s: looked at for the timeline: %v", e.Title, e.Day.Format(time.DateOnly), e.MadeLoggedAt)
+			}
+		}
+		// Today and the days after it are for this server.
+		soon := *d
+		soon.MealPlans = []mealPlanRow{
+			{GroupID: d.MealPlans[0].GroupID, UserID: d.MealPlans[0].UserID, Title: "Yesterday", Date: Time{now.AddDate(0, 0, -1)}},
+			{GroupID: d.MealPlans[0].GroupID, UserID: d.MealPlans[0].UserID, Title: "Today", Date: Time{now}},
+			{GroupID: d.MealPlans[0].GroupID, UserID: d.MealPlans[0].UserID, Title: "Tomorrow", Date: Time{now.AddDate(0, 0, 1)}},
+		}
+		// In New York it is still the day before.
+		york, err := time.LoadLocation("America/New_York")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for zone, want := range map[*time.Location]string{time.UTC: "Yesterday true, Today false, Tomorrow false", york: "Yesterday false, Today false, Tomorrow false"} {
+			var marks []string
+			for _, e := range build(&soon, files, now.In(zone)).MealPlanEntries {
+				marks = append(marks, fmt.Sprint(e.Title, " ", e.MadeLoggedAt != nil))
+			}
+			if got := strings.Join(marks, ", "); got != want {
+				t.Errorf("in %s: %s, want %s", zone, got, want)
+			}
 		}
 		same(t, "entries", got,
 			household+".1 | "+user+".1 | 2024-06-03T00 | - | dinner | 0 | Leftovers | From Sunday. | - | 1",

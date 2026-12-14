@@ -359,6 +359,10 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("the meal plan", func(t *testing.T) {
+		// The days of the backup are over, so the server does not write
+		// timeline entries for them again.
+		same("looked at for the timeline", rows(`SELECT end_day IS NULL, made_logged_at IS NOT NULL, count(*)
+			FROM meal_plan_entries GROUP BY 1, 2 ORDER BY 1`), "false | false | 1", "true | true | 4")
 		same("entries", rows(`SELECT h.slug, e.day::text, e.end_day::text, e.entry_type, e.position, e.title, e.note,
 				r.slug, e.recipe_scale, u.email FROM meal_plan_entries e
 			JOIN households h ON h.id = e.household_id JOIN users u ON u.id = e.user_id

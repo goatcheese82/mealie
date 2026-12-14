@@ -231,6 +231,11 @@ func (b *builder) addMealPlans() {
 		week      bool
 	}
 	position := map[slot]int32{}
+	// The server writes a timeline entry for a recipe of the plan when the
+	// day is over. Mealie did that for the days before today, so the
+	// server must not do it again.
+	year, month, date := b.now.Date()
+	today := time.Date(year, month, date, 0, 0, 0, 0, time.UTC)
 	for _, m := range rows {
 		// Mealie has the household of an entry only through its user.
 		info, known := b.users[m.UserID.UUID]
@@ -276,13 +281,17 @@ func (b *builder) addMealPlans() {
 		if m.RecipeScale.Set && m.RecipeScale.Value > 0 {
 			scale = m.RecipeScale.Value
 		}
+		var logged *time.Time
+		if end == nil && day.Before(today) {
+			logged = &b.now
+		}
 		at := slot{household: info.household, day: day, week: end != nil}
 		created := first(b.now, m.CreatedAt)
 		b.p.MealPlanEntries = append(b.p.MealPlanEntries, store.ImportMealPlanEntryParams{
 			ID: uuid.Must(uuid.NewV7()), GroupID: info.group, HouseholdID: info.household, UserID: user,
 			Day: day, EndDay: end, EntryType: kind, Position: position[at],
 			Title: title, Note: trim(m.Text), RecipeID: recipe, RecipeScale: scale,
-			CreatedAt: created, UpdatedAt: first(created, m.UpdatedAt),
+			CreatedAt: created, UpdatedAt: first(created, m.UpdatedAt), MadeLoggedAt: logged,
 		})
 		position[at]++
 	}

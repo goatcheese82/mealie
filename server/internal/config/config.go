@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
+	// The names of the time zones, for an image that has no zone files.
+	_ "time/tzdata"
 
 	"github.com/caarlos0/env/v11"
 )
@@ -23,6 +26,11 @@ type Config struct {
 	LogLevel string `env:"LOG_LEVEL" envDefault:"info"`
 	// LogFormat is text or json.
 	LogFormat string `env:"LOG_FORMAT" envDefault:"text"`
+
+	// TimeZone is the IANA name of the time zone of the people who use the
+	// server, for example America/New_York. The day of a meal plan ends at
+	// midnight in this zone.
+	TimeZone string `env:"TZ" envDefault:"UTC"`
 
 	// AllowSignup lets people create an account and a new group without an invite.
 	AllowSignup bool `env:"ALLOW_SIGNUP" envDefault:"false"`
@@ -103,6 +111,9 @@ func Load() (Config, error) {
 	if cfg.AITimeoutSeconds < 1 || cfg.AITimeoutSeconds > 3600 {
 		return Config{}, fmt.Errorf("AI_TIMEOUT_SECONDS must be between 1 and 3600, got %d", cfg.AITimeoutSeconds)
 	}
+	if _, err := cfg.Location(); err != nil {
+		return Config{}, err
+	}
 	if cfg.LogFormat != "text" && cfg.LogFormat != "json" {
 		return Config{}, fmt.Errorf("LOG_FORMAT must be text or json, got %q", cfg.LogFormat)
 	}
@@ -133,6 +144,20 @@ func (c Config) AI() (text, image, audio struct{ BaseURL, APIKey, Model string }
 		audio.APIKey = or(c.AIAudioAPIKey, c.AIAPIKey)
 	}
 	return text, image, audio
+}
+
+// Location returns the time zone of TimeZone.
+func (c Config) Location() (*time.Location, error) {
+	name := strings.TrimSpace(c.TimeZone)
+	// "Local" is the zone of the machine, which is TZ again.
+	if name == "" || name == "Local" {
+		return time.UTC, nil
+	}
+	zone, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, fmt.Errorf("TZ must be the name of a time zone such as America/New_York, got %q", c.TimeZone)
+	}
+	return zone, nil
 }
 
 // Address returns the listen address for the HTTP server.

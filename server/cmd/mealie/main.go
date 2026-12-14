@@ -122,6 +122,12 @@ func run() error {
 		return fmt.Errorf("start the import workers: %w", err)
 	}
 	ingredientSvc := ingredient.NewService(pool)
+	socialSvc := social.New(pool)
+	zone, err := cfg.Location()
+	if err != nil {
+		return err
+	}
+	go logPlannedMeals(ctx, socialSvc, zone, log)
 	deps := api.Deps{
 		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes:       recipeSvc,
@@ -134,7 +140,7 @@ func run() error {
 		Planner:     planner.New(pool, recipeSvc),
 		Shopping:    shopping.New(pool, recipeSvc),
 		Cookbooks:   cookbooks.New(pool),
-		Social:      social.New(pool),
+		Social:      socialSvc,
 		BaseURL:     cfg.BaseURL,
 	}
 	srv := &http.Server{
@@ -180,6 +186,27 @@ func cleanupSessions(ctx context.Context, q *store.Queries, log *slog.Logger) {
 			log.Error("delete expired sessions", "error", err)
 		} else if n > 0 {
 			log.Info("deleted expired sessions", "count", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// logPlannedMeals writes the timeline entries for the recipes of the meal
+// plans whose day is over. It looks now and then, and not only at
+// midnight, so that a server that was off writes the days it missed.
+func logPlannedMeals(ctx context.Context, svc *social.Service, zone *time.Location, log *slog.Logger) {
+	log.Info("the days of the meal plans end at midnight in the zone of TZ", "zone", zone.String())
+	t := time.NewTicker(15 * time.Minute)
+	defer t.Stop()
+	for {
+		if n, err := svc.LogPlannedMeals(ctx, time.Now(), zone); err != nil && ctx.Err() == nil {
+			log.Error("write the timeline entries of the meal plans", "error", err)
+		} else if n > 0 {
+			log.Info("wrote timeline entries for the recipes of the meal plans", "count", n)
 		}
 		select {
 		case <-ctx.Done():
