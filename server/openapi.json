@@ -3827,6 +3827,87 @@
         ],
         "type": "object"
       },
+      "ShoppingRecipeLineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "food": {
+            "$ref": "#/components/schemas/ShoppingItemFoodOut"
+          },
+          "id": {
+            "description": "The id of the line, for ingredientIds",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "onHand": {
+            "description": "True when your household has the food of this line",
+            "type": "boolean"
+          },
+          "quantity": {
+            "description": "For one batch. 0 for a line without an amount.",
+            "format": "double",
+            "type": "number"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/RecipeRefOut",
+            "description": "Another recipe used as this line. The line brings the lines of that recipe to the list."
+          },
+          "unit": {
+            "$ref": "#/components/schemas/IngredientUnitOut"
+          }
+        },
+        "required": [
+          "id",
+          "quantity",
+          "note",
+          "onHand"
+        ],
+        "type": "object"
+      },
+      "ShoppingRecipeLinesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingRecipeLineOut"
+            },
+            "type": "array"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/RecipeSummaryOut"
+          }
+        },
+        "required": [
+          "recipe",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "ShoppingRecipesLinesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/ShoppingRecipesLinesOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingRecipeLinesOut"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "SubstituteFoodOut": {
         "additionalProperties": false,
         "properties": {
@@ -11298,6 +11379,87 @@
           }
         ],
         "summary": "Make a shopping list",
+        "tags": [
+          "Shopping lists"
+        ]
+      }
+    },
+    "/api/v1/shopping-lists/recipe-lines": {
+      "get": {
+        "description": "Gives the lines of recipes before they go on a list, so that a person can choose the lines. Send the ids of the chosen lines as ingredientIds when you put the recipe on a list.\n\nThe answer has the recipes in the order of recipeIds. A recipe that is not in your group is not in the answer. A line that is another recipe is one line here. A line without a food, a note and an original text is not in the answer, because it cannot go on a list.\n\nonHand is true for a food that your household has. A recipe that goes on a list without ingredientIds leaves those lines out.",
+        "operationId": "list-shopping-recipe-lines",
+        "parameters": [
+          {
+            "description": "Recipes of your group. Repeat the parameter for each recipe.",
+            "explode": true,
+            "in": "query",
+            "name": "recipeIds",
+            "required": true,
+            "schema": {
+              "description": "Recipes of your group. Repeat the parameter for each recipe.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50,
+              "minItems": 1,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingRecipesLinesOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "The lines of recipes that can go on a shopping list",
         "tags": [
           "Shopping lists"
         ]

@@ -1252,6 +1252,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shopping-lists/recipe-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The lines of recipes that can go on a shopping list
+         * @description Gives the lines of recipes before they go on a list, so that a person can choose the lines. Send the ids of the chosen lines as ingredientIds when you put the recipe on a list.
+         *
+         *     The answer has the recipes in the order of recipeIds. A recipe that is not in your group is not in the answer. A line that is another recipe is one line here. A line without a food, a note and an original text is not in the answer, because it cannot go on a list.
+         *
+         *     onHand is true for a food that your household has. A recipe that goes on a list without ingredientIds leaves those lines out.
+         */
+        get: operations["list-shopping-recipe-lines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shopping-lists/{id}": {
         parameters: {
             query?: never;
@@ -3100,6 +3124,35 @@ export interface components {
              */
             readonly $schema?: string;
             items: components["schemas"]["ShoppingListSummaryOut"][];
+        };
+        ShoppingRecipeLineOut: {
+            food?: components["schemas"]["ShoppingItemFoodOut"];
+            /** @description The id of the line, for ingredientIds */
+            id: string;
+            note: string;
+            /** @description True when your household has the food of this line */
+            onHand: boolean;
+            /**
+             * Format: double
+             * @description For one batch. 0 for a line without an amount.
+             */
+            quantity: number;
+            /** @description Another recipe used as this line. The line brings the lines of that recipe to the list. */
+            recipe?: components["schemas"]["RecipeRefOut"];
+            unit?: components["schemas"]["IngredientUnitOut"];
+        };
+        ShoppingRecipeLinesOut: {
+            lines: components["schemas"]["ShoppingRecipeLineOut"][];
+            recipe: components["schemas"]["RecipeSummaryOut"];
+        };
+        ShoppingRecipesLinesOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/ShoppingRecipesLinesOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["ShoppingRecipeLinesOut"][];
         };
         SubstituteFoodOut: {
             id: string;
@@ -8283,6 +8336,56 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-shopping-recipe-lines": {
+        parameters: {
+            query: {
+                /** @description Recipes of your group. Repeat the parameter for each recipe. */
+                recipeIds: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingRecipesLinesOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

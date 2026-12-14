@@ -183,6 +183,8 @@ type Querier interface {
 	ListRecipeInstructionIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)
 	ListRecipeInstructionLinks(ctx context.Context, recipeID uuid.UUID) ([]RecipeInstructionIngredient, error)
 	ListRecipeInstructions(ctx context.Context, recipeID uuid.UUID) ([]RecipeInstruction, error)
+	// The lines of recipes as a person reads them, before they go on a list.
+	ListRecipeLinesForShopping(ctx context.Context, arg ListRecipeLinesForShoppingParams) ([]ListRecipeLinesForShoppingRow, error)
 	ListRecipeNotes(ctx context.Context, recipeID uuid.UUID) ([]RecipeNote, error)
 	// The slugs in the group that are @slug or @slug with a number suffix.
 	ListRecipeSlugs(ctx context.Context, arg ListRecipeSlugsParams) ([]string, error)

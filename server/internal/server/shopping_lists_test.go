@@ -503,6 +503,67 @@ func TestShoppingLists(t *testing.T) {
 			}
 		}
 
+		// The lines of recipes, for a person who chooses lines.
+		var lines struct {
+			Items []struct {
+				Recipe struct{ ID, Name string }
+				Lines  []struct {
+					ID       string
+					Quantity float64
+					Unit     *struct{ Name string }
+					Food     *struct{ Name string }
+					Note     string
+					Recipe   *struct{ ID, Name string }
+					OnHand   bool
+				}
+			}
+		}
+		// The order is the order of the ids. A recipe is there one time, and
+		// a recipe of another group is not there.
+		ann.want(200, "GET", lists+"/recipe-lines?recipeIds="+pie+"&recipeIds="+soup.ID+"&recipeIds="+pie+"&recipeIds="+evesRecipe, nil, &lines)
+		if len(lines.Items) != 2 || lines.Items[0].Recipe.Name != "Pie" || lines.Items[1].Recipe.ID != soup.ID {
+			t.Fatalf("recipes with lines: %+v", lines.Items)
+		}
+		var texts []string
+		for _, l := range lines.Items[1].Lines {
+			text := fmt.Sprint(l.Quantity)
+			if l.Unit != nil {
+				text += " " + l.Unit.Name
+			}
+			if l.Food != nil {
+				text += " " + l.Food.Name
+			}
+			if l.Recipe != nil {
+				text += " recipe " + l.Recipe.Name
+			}
+			if l.Note != "" {
+				text += " (" + l.Note + ")"
+			}
+			if l.OnHand {
+				text += " on hand"
+			}
+			texts = append(texts, text)
+		}
+		// The line that is only a heading cannot go on a list.
+		want = "2 tomato (ripe); 1 tomato (for the top); 1 cup milk; 0 salt on hand; 0 (a little love); 0 (pepper, if you like); 2 recipe Stock"
+		if got := strings.Join(texts, "; "); got != want {
+			t.Errorf("lines of the soup:\n got %s\nwant %s", got, want)
+		}
+		if lines.Items[1].Lines[3].ID != saltLine {
+			t.Errorf("the id of the salt line: %s, want %s", lines.Items[1].Lines[3].ID, saltLine)
+		}
+		// On hand is for the household: the other household does not have the salt.
+		joe.want(200, "GET", lists+"/recipe-lines?recipeIds="+soup.ID, nil, &lines)
+		if len(lines.Items) != 1 || len(lines.Items[0].Lines) != 7 || lines.Items[0].Lines[3].OnHand {
+			t.Errorf("lines for the other household: %+v", lines.Items)
+		}
+		eve.want(200, "GET", lists+"/recipe-lines?recipeIds="+soup.ID, nil, &lines)
+		if len(lines.Items) != 0 {
+			t.Errorf("another group has the lines: %+v", lines.Items)
+		}
+		admin.want(422, "GET", lists+"/recipe-lines", nil, nil)
+		admin.want(422, "GET", lists+"/recipe-lines?recipeIds=soup", nil, nil)
+
 		// A deleted recipe leaves its items, without their parts.
 		admin.want(204, "DELETE", "/api/v1/recipes/"+soup.ID, nil, nil)
 		got = get(admin, list.ID)
