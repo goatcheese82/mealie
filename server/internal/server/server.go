@@ -117,6 +117,9 @@ func recoverer(log *slog.Logger, next http.Handler) http.Handler {
 
 func levelFor(status int) slog.Level {
 	switch {
+	case status == api.StatusClientClosed:
+		// The browser went to another page. Nothing is wrong.
+		return slog.LevelDebug
 	case status >= 500:
 		return slog.LevelError
 	case status >= 400:

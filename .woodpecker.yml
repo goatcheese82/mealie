@@ -10,8 +10,10 @@ steps:
     environment:
       # The image tests fail, and do not skip, when the libvips tools are missing.
       MEALIE_REQUIRE_VIPS: "1"
+      # The same for the PDF test and pdftotext.
+      MEALIE_REQUIRE_PDFTOTEXT: "1"
     commands:
-      - apk add --no-cache vips-tools
+      - apk add --no-cache vips-tools poppler-utils
       - go vet ./...
       - go build ./...
       - go test -short ./...

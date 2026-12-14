@@ -13,8 +13,14 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
+	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 )
+
+// StatusClientClosed is the status of a request that the client stopped
+// before the server had an answer. It is not in the HTTP standard; nginx
+// uses the same number.
+const StatusClientClosed = 499
 
 // fail maps a service error to an HTTP error. It logs every error that becomes a 500.
 func (h *handlers) fail(ctx context.Context, op string, err error) error {
@@ -56,6 +62,12 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 			return huma.Error502BadGateway("The site did not send the page. It answered with status " + strconv.Itoa(noPage.Status) + ".")
 		}
 		return huma.Error502BadGateway("The site did not answer. Check the address and try again.")
+	case errors.Is(err, recipezip.ErrNewerVersion):
+		return huma.Error422UnprocessableEntity("A newer version of Mealie made this file. Update this server to read it.")
+	case errors.Is(err, recipezip.ErrTooLarge):
+		return huma.Error413RequestEntityTooLarge("The file, or a file inside it, is too large.")
+	case errors.Is(err, recipezip.ErrNotRecipe):
+		return huma.Error422UnprocessableEntity("This is not a recipe file from Mealie. Use the zip or JSON file that the export of a recipe gives.")
 	case errors.Is(err, media.ErrNotImage):
 		return huma.Error422UnprocessableEntity("The file is not an image that Mealie can read. Use a JPEG, PNG, WebP, GIF, TIFF, HEIC or AVIF image.")
 	case errors.Is(err, media.ErrTooManyPixels):
@@ -103,6 +115,10 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("There is no starter data for that language.")
 	case errors.Is(err, auth.ErrNotFound), errors.Is(err, catalog.ErrNotFound), errors.Is(err, recipes.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
+	}
+	if errors.Is(err, context.Canceled) && ctx.Err() != nil {
+		// The client closed the connection, so nobody reads this answer.
+		return huma.NewError(StatusClientClosed, "The client closed the request.")
 	}
 	h.Log.ErrorContext(ctx, "request failed", "op", op, "error", err)
 	return huma.Error500InternalServerError("Something went wrong.")

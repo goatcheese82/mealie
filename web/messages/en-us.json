@@ -411,5 +411,14 @@
 	"import_batch_lost": "The connection to the server stopped, so this list is possibly old.",
 	"import_batch_reload": "Load the list again",
 	"import_batch_recipes": "Go to the recipes",
-	"import_batch_more": "Import more"
+	"import_batch_more": "Import more",
+	"import_from_file": "In a Mealie file",
+	"import_file": "Recipe file",
+	"import_file_hint": "The zip or JSON file that Export gives on the page of a recipe. A recipe zip file from Mealie 3 works too. The file can be 256 MB.",
+	"import_file_too_big": "The file is larger than 256 MB.",
+	"import_file_missing": "Choose a file first.",
+	"import_warning_asset_failed": "One or more attached files of the recipe were not saved.",
+	"import_warning_ingredients_as_text": "One or more ingredient lines are saved as text, because your group does not have their unit or food. Edit the recipe to read them again.",
+	"recipe_export": "Export",
+	"recipe_export_named": "Export {name} as a file"
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
+	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/safehttp"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/server"
@@ -99,13 +100,15 @@ func run() error {
 	if err := importSvc.Start(ctx); err != nil {
 		return fmt.Errorf("start the import workers: %w", err)
 	}
+	ingredientSvc := ingredient.NewService(pool)
 	deps := api.Deps{
 		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes:       recipeSvc,
 		Scrape:        scrapeSvc,
 		Imports:       importSvc,
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
-		Ingredients: ingredient.NewService(pool),
+		Ingredients: ingredientSvc,
+		RecipeFiles: recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),

@@ -14,6 +14,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
+	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/store"
 )
@@ -38,6 +39,7 @@ type Deps struct {
 	Ingredients   *ingredient.Service
 	EmailEnabled  bool
 	Log           *slog.Logger
+	RecipeFiles   *recipezip.Service
 }
 
 // Config returns the Huma configuration for the Mealie API.
@@ -73,6 +75,7 @@ func Register(a huma.API, d Deps) {
 	h.registerRecipeSuggestions(a)
 	h.registerRecipeImports(a)
 	h.registerRecipeImportBatches(a)
+	h.registerRecipeFiles(a)
 }
 
 type handlers struct {

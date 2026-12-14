@@ -91,6 +91,17 @@
 						{m.data_edit()}
 					</a>
 				{/if}
+				<!-- The server gives this file. It is not a page of the app. -->
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
+				<a
+					href="/api/v1/recipes/{recipe.id}/export/recipe.zip"
+					download="{recipe.slug}.zip"
+					class={buttonVariants({ variant: 'outline' })}
+					aria-label={m.recipe_export_named({ name: recipe.name })}
+				>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{m.recipe_export()}
+				</a>
 				{#if recipe.canDelete}
 					<Button variant="outline" onclick={() => (confirming = true)}>{m.data_delete()}</Button>
 				{/if}

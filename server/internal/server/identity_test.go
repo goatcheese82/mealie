@@ -27,6 +27,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
+	"github.com/goatcheese82/mealie/server/internal/recipezip"
 	"github.com/goatcheese82/mealie/server/internal/safehttp"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -178,11 +179,13 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 		defer cancel()
 		_ = importSvc.Stop(ctx)
 	})
+	ingredientSvc := ingredient.NewService(pool)
 	srv := httptest.NewServer(New(log, api.Deps{
 		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes: recipeSvc, Scrape: scrapeSvc, Imports: importSvc,
 		EmailEnabled: true, Log: log,
-		Ingredients: ingredient.NewService(pool),
+		Ingredients: ingredientSvc,
+		RecipeFiles: recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
 	}, ui))
 	t.Cleanup(srv.Close)
 	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir}
