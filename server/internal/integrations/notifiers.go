@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -465,4 +466,22 @@ func (s *Service) Notify(ctx context.Context, notifierID uuid.UUID, event, title
 		s.log.WarnContext(ctx, "a notifier did not take a message", "notifier", n.ID, "service", ServiceOf(n.Url), "problem", res.Problem, "detail", res.Detail)
 	}
 	return false, nil
+}
+
+// RecipeChanged tells the notifiers of the household of the person who
+// made a change of a recipe. Give it to recipes.Service.OnChange.
+func (s *Service) RecipeChanged(ctx context.Context, c recipes.Change) {
+	types := map[recipes.ChangeKind]EventType{recipes.Created: RecipeCreated, recipes.Updated: RecipeUpdated, recipes.Deleted: RecipeDeleted}
+	t, ok := types[c.Kind]
+	if !ok || c.Actor.Visitor || c.Actor.HouseholdID == uuid.Nil {
+		return
+	}
+	e := Event{Type: t, GroupID: c.Actor.GroupID, HouseholdID: c.Actor.HouseholdID, Name: c.Recipe.Name}
+	if c.Actor.UserID != uuid.Nil {
+		e.UserID = &c.Actor.UserID
+	}
+	if c.Kind != recipes.Deleted {
+		e.Path = "/recipe/" + url.PathEscape(c.Recipe.Slug)
+	}
+	s.Emit(ctx, e)
 }

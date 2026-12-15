@@ -140,6 +140,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	recipeSvc.OnChange(integrationSvc.RecipeChanged)
 	if err := integrationSvc.Start(ctx); err != nil {
 		return fmt.Errorf("start the webhook workers: %w", err)
 	}

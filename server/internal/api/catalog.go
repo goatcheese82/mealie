@@ -12,6 +12,7 @@ import (
 
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/seed"
 	"github.com/goatcheese82/mealie/server/internal/store"
 )
@@ -234,6 +235,11 @@ func (h *handlers) registerCatalog(a huma.API) {
 
 // registerOrganizers adds the five operations of tags or categories.
 func (h *handlers) registerOrganizers(a huma.API, kind catalog.Kind, one, many, tag string) {
+	// The events of the notifiers.
+	created, updated, deleted := integrations.TagCreated, integrations.TagUpdated, integrations.TagDeleted
+	if kind == catalog.Categories {
+		created, updated, deleted = integrations.CategoryCreated, integrations.CategoryUpdated, integrations.CategoryDeleted
+	}
 	base := "/api/v1/" + many
 	tags := []string{tag}
 	type listInput struct{ ListParams }
@@ -273,6 +279,7 @@ func (h *handlers) registerOrganizers(a huma.API, kind catalog.Kind, one, many, 
 		if err != nil {
 			return nil, h.fail(ctx, "create "+one, err)
 		}
+		h.emit(ctx, created, o.Name, "")
 		return &itemOutput{Body: organizerOut(o)}, nil
 	})
 
@@ -303,6 +310,7 @@ func (h *handlers) registerOrganizers(a huma.API, kind catalog.Kind, one, many, 
 		if err != nil {
 			return nil, h.fail(ctx, "update "+one, err)
 		}
+		h.emit(ctx, updated, o.Name, "")
 		return &itemOutput{Body: organizerOut(o)}, nil
 	})
 
@@ -315,9 +323,14 @@ func (h *handlers) registerOrganizers(a huma.API, kind catalog.Kind, one, many, 
 		if err != nil {
 			return nil, err
 		}
+		old, err := h.Catalog.GetOrganizer(ctx, kind, sc, in.ID)
+		if err != nil {
+			return nil, h.fail(ctx, "delete "+one, err)
+		}
 		if err := h.Catalog.DeleteOrganizer(ctx, kind, sc, in.ID); err != nil {
 			return nil, h.fail(ctx, "delete "+one, err)
 		}
+		h.emit(ctx, deleted, old.Name, "")
 		return nil, nil
 	})
 }
@@ -471,6 +484,7 @@ func (h *handlers) registerLabels(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "create label", err)
 		}
+		h.emit(ctx, integrations.LabelCreated, l.Name, "")
 		return &itemOutput{Body: labelOut(l)}, nil
 	})
 
@@ -501,6 +515,7 @@ func (h *handlers) registerLabels(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "update label", err)
 		}
+		h.emit(ctx, integrations.LabelUpdated, l.Name, "")
 		return &itemOutput{Body: labelOut(l)}, nil
 	})
 
@@ -513,9 +528,14 @@ func (h *handlers) registerLabels(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		old, err := h.Catalog.GetLabel(ctx, sc, in.ID)
+		if err != nil {
+			return nil, h.fail(ctx, "delete label", err)
+		}
 		if err := h.Catalog.DeleteLabel(ctx, sc, in.ID); err != nil {
 			return nil, h.fail(ctx, "delete label", err)
 		}
+		h.emit(ctx, integrations.LabelDeleted, old.Name, "")
 		return nil, nil
 	})
 }
