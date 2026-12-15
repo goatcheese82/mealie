@@ -23,6 +23,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/backup"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/database"
@@ -239,6 +240,7 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 		Integrations: integrationSvc,
 		BaseURL:      testBaseURL,
 		Admin:        admin.New(pool, files, dataDir, log),
+		Backups:      backup.New(pool, dataDir, "test", log),
 		Instance:     api.InstanceInfo{DataDir: dataDir, TimeZone: "test", AllowSignup: allowSignup, HTTPAllowHosts: []string{"127.0.0.1"}},
 		Mail:         box,
 	}, ui))

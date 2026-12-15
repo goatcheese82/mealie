@@ -12,6 +12,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/admin"
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/backup"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/imports"
@@ -64,6 +65,8 @@ type Deps struct {
 	Admin *admin.Service
 	// Instance is the configuration that the admin pages show.
 	Instance InstanceInfo
+	// Backups makes and restores backups.
+	Backups *backup.Service
 	// Mail sends email. It is nil when the server only builds the OpenAPI spec.
 	Mail mail.Sender
 }
