@@ -199,3 +199,31 @@ WHERE r.slug = @slug AND r.group_id = @group_id AND r.is_public AND NOT h.privat
 SELECT r.* FROM recipes r
 JOIN households h ON h.id = r.household_id
 WHERE r.group_id = @group_id AND r.id = ANY(@ids::uuid[]) AND r.is_public AND NOT h.private;
+
+-- name: LockRecipesForUpdate :many
+-- Serializes writers of many recipes. The order by id keeps two bulk
+-- changes from waiting on each other.
+SELECT * FROM recipes WHERE group_id = @group_id AND id = ANY(@ids::uuid[]) ORDER BY id FOR UPDATE;
+
+-- name: SetRecipeSettings :one
+-- Changes the settings that are not null, and marks the recipe as changed.
+UPDATE recipes SET
+    is_public = coalesce(sqlc.narg(is_public)::boolean, is_public),
+    show_nutrition = coalesce(sqlc.narg(show_nutrition)::boolean, show_nutrition),
+    show_assets = coalesce(sqlc.narg(show_assets)::boolean, show_assets),
+    landscape_view = coalesce(sqlc.narg(landscape_view)::boolean, landscape_view),
+    disable_comments = coalesce(sqlc.narg(disable_comments)::boolean, disable_comments),
+    locked = coalesce(sqlc.narg(locked)::boolean, locked),
+    updated_at = now()
+WHERE id = @id AND group_id = @group_id
+RETURNING *;
+
+-- name: AddTagsToRecipes :exec
+INSERT INTO recipe_tags (recipe_id, tag_id, group_id)
+SELECT r, t, @group_id FROM unnest(@recipe_ids::uuid[]) AS r CROSS JOIN unnest(@tag_ids::uuid[]) AS t
+ON CONFLICT DO NOTHING;
+
+-- name: AddCategoriesToRecipes :exec
+INSERT INTO recipe_categories (recipe_id, category_id, group_id)
+SELECT r, c, @group_id FROM unnest(@recipe_ids::uuid[]) AS r CROSS JOIN unnest(@category_ids::uuid[]) AS c
+ON CONFLICT DO NOTHING;

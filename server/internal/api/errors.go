@@ -37,6 +37,7 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		noPage     *scrape.FetchError
 		noModel    *ai.ProviderError
 		badAddress *integrations.AddressError
+		blocked    *recipes.BlockedError
 		ready      huma.StatusError
 	)
 	switch {
@@ -187,6 +188,8 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error503ServiceUnavailable("This server cannot convert images. Its administrator must install the libvips tools.")
 	case errors.Is(err, recipes.ErrTooManyAssets):
 		return huma.Error422UnprocessableEntity("The recipe has the largest number of files it can have. Remove one first.")
+	case errors.As(err, &blocked):
+		return huma.Error403Forbidden("You don't have permission to change these recipes, so nothing changed: " + blocked.Text() + ".")
 	case errors.Is(err, recipes.ErrForbidden):
 		return huma.Error403Forbidden("You don't have permission to change this recipe.")
 	case errors.Is(err, auth.ErrInvalidCredentials):

@@ -170,6 +170,63 @@
 	"picker_no_matches": "No matches",
 	"picker_remove": "Remove {name}",
 	"recipes_new": "New recipe",
+	"bulk_select": "Select recipes",
+	"bulk_done": "Done",
+	"bulk_select_recipe": "Select {name}",
+	"bulk_title": "Change the selected recipes",
+	"bulk_selected": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} recipe selected",
+				"countPlural=other": "{count} recipes selected"
+			}
+		}
+	],
+	"bulk_select_shown": "Select all shown",
+	"bulk_clear": "Clear the selection",
+	"bulk_add_tags": "Add tags",
+	"bulk_add_categories": "Add categories",
+	"bulk_settings": "Change settings",
+	"bulk_export": "Export",
+	"bulk_delete": "Delete",
+	"bulk_apply": "Apply",
+	"bulk_cancel": "Cancel",
+	"bulk_tags_hint": "The recipes keep the tags that they have.",
+	"bulk_categories_hint": "The recipes keep the categories that they have.",
+	"bulk_keep": "Keep as it is",
+	"bulk_on": "On",
+	"bulk_off": "Off",
+	"bulk_settings_hint": "Only the owner of a recipe and admins can lock and unlock it.",
+	"bulk_choose_change": "Choose something to change first.",
+	"bulk_changed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Changed {count} recipe.",
+				"countPlural=other": "Changed {count} recipes."
+			}
+		}
+	],
+	"bulk_deleted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Deleted {count} recipe.",
+				"countPlural=other": "Deleted {count} recipes."
+			}
+		}
+	],
+	"bulk_delete_confirm": "Delete the selected recipes? This cannot be undone. Only the owner of a recipe and admins can delete it.",
+	"bulk_delete_yes": "Delete the recipes",
+	"bulk_export_hint": "One zip file with a recipe file for each recipe. You can import each recipe file with \"From a file\" on the import page.",
+	"bulk_export_download": "Download the zip file",
+	"bulk_export_limit": "You can export up to {max} recipes at a time. Select fewer recipes.",
+	"bulk_limit": "You can select up to {max} recipes at a time.",
+	"bulk_failed": "Nothing changed.",
 	"recipes_empty": "There are no recipes yet. Add the first one.",
 	"recipes_search_placeholder": "Name, description or ingredient",
 	"recipes_sort": "Sort",

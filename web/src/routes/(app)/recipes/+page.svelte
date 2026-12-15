@@ -27,7 +27,11 @@
 		searchTags,
 		searchTools
 	} from '#lib/recipes/lookups.js';
+	import { SvelteMap } from 'svelte/reactivity';
+	import { MAX_BULK } from '#lib/recipes/bulk.js';
+	import RecipeBulkBar from '#lib/recipes/RecipeBulkBar.svelte';
 	import RecipeCard from '#lib/recipes/RecipeCard.svelte';
+	import { cn } from '#lib/utils.js';
 
 	type Household = components['schemas']['HouseholdOut'];
 	type Cookbook = components['schemas']['CookbookOut'];
@@ -71,6 +75,15 @@
 	let bookMissing = $state(false);
 	// One seed for a visit keeps a random order steady while more pages load.
 	const seed = crypto.randomUUID();
+	// The recipes to change at once: id to name. The selection stays while
+	// the filters change.
+	let selecting = $state(false);
+	const selected = new SvelteMap<string, string>();
+
+	function toggle(recipe: RecipeSummary, on: boolean) {
+		if (on) selected.set(recipe.id, recipe.name);
+		else selected.delete(recipe.id);
+	}
 
 	const list = new PagedList<RecipeSummary>(async (q, cursor) => {
 		const choice = sort as SortChoice;
@@ -194,6 +207,16 @@
 	<a href={resolve('/(app)/recipes/finder')} class={buttonVariants({ variant: 'outline' })}>
 		{m.finder_title()}
 	</a>
+	<Button
+		variant={selecting ? 'default' : 'outline'}
+		aria-pressed={selecting}
+		onclick={() => {
+			selecting = !selecting;
+			if (!selecting) selected.clear();
+		}}
+	>
+		{m.bulk_select()}
+	</Button>
 	<a href={resolve('/(app)/recipes/import')} class={buttonVariants({ variant: 'outline' })}>
 		{m.recipes_import()}
 	</a>
@@ -266,7 +289,25 @@
 {:else}
 	<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy={list.loading}>
 		{#each list.items as recipe (recipe.id)}
-			<li><RecipeCard {recipe} /></li>
+			{@const on = selected.has(recipe.id)}
+			<li class={selecting ? cn('relative rounded-xl', on && 'ring-2 ring-primary') : undefined}>
+				<RecipeCard {recipe} />
+				{#if selecting}
+					<!-- Above the link of the card, so that a tap on the box selects. -->
+					<label
+						class="absolute top-2 left-2 z-10 flex cursor-pointer items-center rounded-md border bg-background/95 p-2 shadow-sm"
+					>
+						<input
+							type="checkbox"
+							class="size-5 accent-primary"
+							checked={on}
+							disabled={!on && selected.size >= MAX_BULK}
+							onchange={(e) => toggle(recipe, e.currentTarget.checked)}
+						/>
+						<span class="sr-only">{m.bulk_select_recipe({ name: recipe.name })}</span>
+					</label>
+				{/if}
+			</li>
 		{/each}
 	</ul>
 {/if}
@@ -280,4 +321,16 @@
 	>
 		{m.data_load_more()}
 	</Button>
+{/if}
+
+{#if selecting}
+	<RecipeBulkBar
+		{selected}
+		shown={list.items}
+		ondone={() => {
+			selecting = false;
+			selected.clear();
+		}}
+		onchanged={() => void list.reload()}
+	/>
 {/if}

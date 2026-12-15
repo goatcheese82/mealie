@@ -11,6 +11,8 @@ import (
 )
 
 type Querier interface {
+	AddCategoriesToRecipes(ctx context.Context, arg AddCategoriesToRecipesParams) error
+	AddTagsToRecipes(ctx context.Context, arg AddTagsToRecipesParams) error
 	// The webhooks whose time of day has come and that the server did not
 	// look at for this day. The server marks them, so each webhook is here one
 	// time a day.
@@ -317,6 +319,9 @@ type Querier interface {
 	LockMealPlan(ctx context.Context, householdID uuid.UUID) error
 	// Serializes writers of one recipe.
 	LockRecipeForUpdate(ctx context.Context, arg LockRecipeForUpdateParams) (Recipe, error)
+	// Serializes writers of many recipes. The order by id keeps two bulk
+	// changes from waiting on each other.
+	LockRecipesForUpdate(ctx context.Context, arg LockRecipesForUpdateParams) ([]Recipe, error)
 	// Serializes first-run setup within a transaction.
 	LockSetup(ctx context.Context) error
 	// One change at a time for a list, so two requests cannot merge into the
@@ -369,6 +374,8 @@ type Querier interface {
 	SetRecipeImageVersion(ctx context.Context, arg SetRecipeImageVersionParams) (Recipe, error)
 	// A rating of NULL takes the rating away.
 	SetRecipeRating(ctx context.Context, arg SetRecipeRatingParams) error
+	// Changes the settings that are not null, and marks the recipe as changed.
+	SetRecipeSettings(ctx context.Context, arg SetRecipeSettingsParams) (Recipe, error)
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
 	// How a send to the webhook ended.
