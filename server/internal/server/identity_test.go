@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/goatcheese82/mealie/server/internal/admin"
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
@@ -237,6 +238,9 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 		Sharing:      sharing.New(pool, recipeSvc),
 		Integrations: integrationSvc,
 		BaseURL:      testBaseURL,
+		Admin:        admin.New(pool, files, dataDir, log),
+		Instance:     api.InstanceInfo{DataDir: dataDir, TimeZone: "test", AllowSignup: allowSignup, HTTPAllowHosts: []string{"127.0.0.1"}},
+		Mail:         box,
 	}, ui))
 	t.Cleanup(srv.Close)
 	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir, integrations: integrationSvc}

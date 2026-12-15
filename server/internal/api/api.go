@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/goatcheese82/mealie/server/internal/admin"
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
@@ -16,6 +17,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/integrations"
+	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
@@ -58,6 +60,12 @@ type Deps struct {
 	Integrations *integrations.Service
 	// BaseURL is the public address of the server, without a slash at the end.
 	BaseURL string
+	// Admin does the work of the instance admin.
+	Admin *admin.Service
+	// Instance is the configuration that the admin pages show.
+	Instance InstanceInfo
+	// Mail sends email. It is nil when the server only builds the OpenAPI spec.
+	Mail mail.Sender
 }
 
 // Config returns the Huma configuration for the Mealie API.
