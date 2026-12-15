@@ -108,7 +108,10 @@ type Config struct {
 	// Zone is the time zone of the server. The times of day of the
 	// webhooks are in it.
 	Zone *time.Location
-	Log  *slog.Logger
+	// NotifierServices are the Shoutrrr services that notifiers can use.
+	// Empty allows every one of AllServices.
+	NotifierServices []string
+	Log              *slog.Logger
 }
 
 // Service keeps the recipe actions and the webhooks, and sends.
@@ -121,6 +124,8 @@ type Service struct {
 	zone    *time.Location
 	log     *slog.Logger
 	river   *river.Client[pgx.Tx]
+	// services are the Shoutrrr services that notifiers can use.
+	services []string
 }
 
 // quiet drops the records below a warning. River writes its job counts
@@ -150,6 +155,11 @@ func New(cfg Config) (*Service, error) {
 		pool: cfg.Pool, q: store.New(cfg.Pool), http: cfg.HTTP, planner: cfg.Planner,
 		baseURL: strings.TrimRight(cfg.BaseURL, "/"), zone: cfg.Zone, log: cfg.Log,
 	}
+	allowed, err := allowServices(cfg.NotifierServices)
+	if err != nil {
+		return nil, err
+	}
+	s.services = allowed
 	registry := river.NewWorkers()
 	river.AddWorker(registry, &webhookWorker{s: s})
 	river.AddWorker(registry, &notifyWorker{s: s})

@@ -401,7 +401,7 @@ type NotifiersOut struct {
 // NotifierBody is what a person writes for a notifier.
 type NotifierBody struct {
 	Name    string   `json:"name" minLength:"1" maxLength:"100"`
-	URL     string   `json:"url,omitempty" maxLength:"2000" doc:"A Shoutrrr address, such as ntfys://ntfy.sh/kitchen. Necessary for a new notifier. In a change, leave it out to keep the address."`
+	URL     string   `json:"url,omitempty" maxLength:"2000" doc:"A Shoutrrr address, such as ntfy://ntfy.sh/kitchen. Necessary for a new notifier. In a change, leave it out to keep the address."`
 	Enabled bool     `json:"enabled"`
 	Events  []string `json:"events" maxItems:"50" nullable:"false" doc:"Kinds of events from eventTypes of GET /api/v1/notifiers"`
 }
@@ -432,7 +432,7 @@ func notifierOut(n store.Notifier) NotifierOut {
 	}
 }
 
-const notifierDoc = `A notifier tells a chat or push service when something happens in your household: a new recipe, a change of the meal plan, a new shopping list and more. The address is a Shoutrrr address (https://shoutrrr.nickfedor.com), such as ntfys://ntfy.sh/kitchen or discord://token@channel. Mealie's Apprise addresses do not work here.
+const notifierDoc = `A notifier tells a chat or push service when something happens in your household: a new recipe, a change of the meal plan, a new shopping list and more. The address is a Shoutrrr address (https://shoutrrr.nickfedor.com), such as ntfy://ntfy.sh/kitchen or discord://token@channel. Mealie's Apprise addresses do not work here.
 
 The address has the secret of the service in it, so the API takes it and never gives it back. The list shows the service of the address.
 
@@ -472,7 +472,7 @@ func (h *handlers) registerNotifiers(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "list notifiers", err)
 		}
-		out := &listOutput{Body: NotifiersOut{Items: make([]NotifierOut, 0, len(list)), EventTypes: eventTypes(), Services: integrations.Services()}}
+		out := &listOutput{Body: NotifiersOut{Items: make([]NotifierOut, 0, len(list)), EventTypes: eventTypes(), Services: h.Integrations.Services()}}
 		for _, n := range list {
 			out.Body.Items = append(out.Body.Items, notifierOut(n))
 		}

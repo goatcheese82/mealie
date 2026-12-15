@@ -111,4 +111,6 @@ ORDER BY id;
 UPDATE notifiers SET last_sent_at = @sent_at, last_problem = @problem, last_detail = @detail WHERE id = @id;
 
 -- name: GetUserFullName :one
-SELECT full_name FROM users WHERE id = @id;
+-- The name of a person in messages: the full name, or the user name when
+-- the account has none.
+SELECT COALESCE(NULLIF(btrim(full_name), ''), username)::text FROM users WHERE id = @id;

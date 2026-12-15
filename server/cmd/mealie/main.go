@@ -135,7 +135,8 @@ func run() error {
 	plannerSvc := planner.New(pool, recipeSvc)
 	// The workers send the meal plan of the day to the webhooks.
 	integrationSvc, err := integrations.New(integrations.Config{
-		Pool: pool, HTTP: fetcher, Planner: plannerSvc, BaseURL: cfg.BaseURL, Zone: zone, Log: log,
+		Pool: pool, HTTP: fetcher, Planner: plannerSvc, BaseURL: cfg.BaseURL, Zone: zone,
+		NotifierServices: cfg.NotifierServices, Log: log,
 	})
 	if err != nil {
 		return err

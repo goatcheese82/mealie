@@ -358,14 +358,16 @@ func (q *Queries) GetRecipeAction(ctx context.Context, arg GetRecipeActionParams
 }
 
 const getUserFullName = `-- name: GetUserFullName :one
-SELECT full_name FROM users WHERE id = $1
+SELECT COALESCE(NULLIF(btrim(full_name), ''), username)::text FROM users WHERE id = $1
 `
 
+// The name of a person in messages: the full name, or the user name when
+// the account has none.
 func (q *Queries) GetUserFullName(ctx context.Context, id uuid.UUID) (string, error) {
 	row := q.db.QueryRow(ctx, getUserFullName, id)
-	var full_name string
-	err := row.Scan(&full_name)
-	return full_name, err
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const getWebhook = `-- name: GetWebhook :one

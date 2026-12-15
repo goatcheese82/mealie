@@ -148,6 +148,8 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	// Matches an email or a username, without regard to case.
 	GetUserByLogin(ctx context.Context, login string) (User, error)
+	// The name of a person in messages: the full name, or the user name when
+	// the account has none.
 	GetUserFullName(ctx context.Context, id uuid.UUID) (string, error)
 	GetWebhook(ctx context.Context, arg GetWebhookParams) (Webhook, error)
 	// The webhook for the worker that sends. A webhook that is off, or gone,

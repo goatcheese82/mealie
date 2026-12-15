@@ -166,13 +166,38 @@ func ServiceOf(rawURL string) string {
 	return scheme
 }
 
-// Services returns the Shoutrrr services that a notifier can use. The
-// service "logger" is not one: it writes the messages to the log of the
-// server.
-func Services() []string {
+// AllServices returns the Shoutrrr services that a notifier can use when
+// the server allows every one. The service "logger" is not one: it writes
+// the messages to the log of the server.
+func AllServices() []string {
 	all := services.SupportedSchemas()
 	return slices.DeleteFunc(slices.Clone(all), func(s string) bool { return s == "logger" })
 }
+
+// allowServices checks the services that the server allows. None means all.
+func allowServices(names []string) ([]string, error) {
+	all := AllServices()
+	out := []string{}
+	for _, name := range names {
+		name = strings.ToLower(strings.TrimSpace(name))
+		if name == "" || slices.Contains(out, name) {
+			continue
+		}
+		if !slices.Contains(all, name) {
+			return nil, fmt.Errorf("integrations: NOTIFIER_SERVICES: %q is not a Shoutrrr service that a notifier can use; these are: %s", name, strings.Join(all, ", "))
+		}
+		out = append(out, name)
+	}
+	if len(out) == 0 {
+		return all, nil
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+// Services returns the Shoutrrr services that the notifiers of this
+// server can use.
+func (s *Service) Services() []string { return slices.Clone(s.services) }
 
 var urlToken = regexp.MustCompile(`[A-Za-z0-9._~%+\-]{3,}`)
 
@@ -212,8 +237,11 @@ func (s *Service) sender(rawURL string) (interface {
 	Close() error
 }, error) {
 	service := ServiceOf(rawURL)
-	if service == "" || !slices.Contains(Services(), service) {
+	if service == "" || !slices.Contains(AllServices(), service) {
 		return nil, &AddressError{Detail: "the address must start with the name of a service, such as ntfy:// or discord://"}
+	}
+	if !slices.Contains(s.services, service) {
+		return nil, &AddressError{Detail: "this server does not send to the service " + service}
 	}
 	sender, err := shoutrrr.NewSenderWithOptions(nil, types.SenderOptions{
 		HTTPClient: s.http.HTTPClient(), DialContext: s.http.DialContext, Timeout: SendTimeout,
@@ -390,7 +418,7 @@ func (s *Service) Emit(ctx context.Context, e Event) {
 	}
 	who := ""
 	if e.UserID != nil {
-		// A person without a name in the account is "Somebody".
+		// The full name, or the user name when the account has none.
 		who, _ = s.q.GetUserFullName(ctx, *e.UserID)
 	}
 	title, body := s.text(e, strings.TrimSpace(who))
