@@ -151,8 +151,8 @@ func TestOIDC(t *testing.T) {
 	ben, benMe := e.setup(t, "ben")
 	type meOut struct {
 		Username, Email, FullName, AuthMethod string
-		Household                            struct{ Name string }
-		Permissions                          struct{ Admin bool }
+		Household                             struct{ Name string }
+		Permissions                           struct{ Admin bool }
 	}
 	person := func(email string, groups ...string) map[string]any {
 		local, _, _ := strings.Cut(email, "@")
@@ -215,7 +215,11 @@ func TestOIDC(t *testing.T) {
 	t.Run("refused", func(t *testing.T) {
 		for name, claims := range map[string]map[string]any{
 			"oidc_denied": person("carl@example.com", "other"),
-			"oidc_claims": func() map[string]any { p := person("dave@example.com", "mealie"); p["email_verified"] = false; return p }(),
+			"oidc_claims": func() map[string]any {
+				p := person("dave@example.com", "mealie")
+				p["email_verified"] = false
+				return p
+			}(),
 		} {
 			idp.next(claims)
 			to, c := oidcSignIn(t, e, "/")
@@ -247,7 +251,7 @@ func TestOIDC(t *testing.T) {
 		c := newClient(t, e.url)
 		c.http.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 		for path, want := range map[string]string{
-			"/api/v1/auth/oidc/callback?state=abc&code=def":        "/login?error=oidc_state",
+			"/api/v1/auth/oidc/callback?state=abc&code=def":         "/login?error=oidc_state",
 			"/api/v1/auth/oidc/callback?error=access_denied&state=": "/login?error=oidc_failed",
 		} {
 			res, err := c.http.Get(e.url + path)

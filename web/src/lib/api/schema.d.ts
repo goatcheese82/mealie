@@ -2767,6 +2767,10 @@ export interface components {
             httpAllowHosts: string[];
             /** @description Empty when every service is allowed */
             notifierServices: string[];
+            /** @description The name of the OpenID Connect provider. Empty when it is off. */
+            oidcProvider: string;
+            /** @description The ways in which people can sign in */
+            signInMethods: ("password" | "ldap" | "oidc" | "proxy")[];
             statistics: components["schemas"]["StatisticsOut"];
             timeZone: string;
             version: string;

@@ -5,6 +5,7 @@ import {
 	householdsOf,
 	isPublicBaseUrl,
 	isZipName,
+	signInText,
 	type Backup
 } from './format.js';
 
@@ -67,5 +68,14 @@ describe('isZipName', () => {
 	it('checks the extension', () => {
 		expect(isZipName('backup.ZIP')).toBe(true);
 		expect(isZipName('backup.zip.txt')).toBe(false);
+	});
+});
+
+describe('signInText', () => {
+	it('names the methods', () => {
+		expect(signInText(['password'], '')).toBe('Password');
+		expect(signInText(['password', 'ldap', 'oidc', 'proxy'], 'Authentik')).toBe(
+			'Password, LDAP, OpenID Connect (Authentik), Reverse proxy'
+		);
 	});
 });

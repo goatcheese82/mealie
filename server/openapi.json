@@ -148,6 +148,23 @@
             },
             "type": "array"
           },
+          "oidcProvider": {
+            "description": "The name of the OpenID Connect provider. Empty when it is off.",
+            "type": "string"
+          },
+          "signInMethods": {
+            "description": "The ways in which people can sign in",
+            "items": {
+              "enum": [
+                "password",
+                "ldap",
+                "oidc",
+                "proxy"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "statistics": {
             "$ref": "#/components/schemas/StatisticsOut"
           },
@@ -170,6 +187,8 @@
           "emailEnabled",
           "httpAllowHosts",
           "notifierServices",
+          "signInMethods",
+          "oidcProvider",
           "aiModels",
           "statistics"
         ],

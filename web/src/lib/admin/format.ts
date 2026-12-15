@@ -1,4 +1,5 @@
 import type { components } from '#lib/api/schema.js';
+import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 
 /** What the form of a person sends. A new person also has a password. */
@@ -55,4 +56,22 @@ export function backupState(
 /** True when a file name looks like a zip file. */
 export function isZipName(name: string): boolean {
 	return name.toLowerCase().endsWith('.zip');
+}
+
+/** The sign-in methods of the server in words, such as "Password, LDAP". */
+export function signInText(methods: string[], provider: string): string {
+	return methods
+		.map((method) => {
+			switch (method) {
+				case 'password':
+					return m.admin_sign_in_password();
+				case 'ldap':
+					return m.admin_sign_in_ldap();
+				case 'oidc':
+					return m.admin_sign_in_oidc({ provider });
+				default:
+					return m.admin_sign_in_proxy();
+			}
+		})
+		.join(', ');
 }
