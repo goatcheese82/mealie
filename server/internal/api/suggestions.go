@@ -48,6 +48,26 @@ const suggestionsDoc = `Finds recipes of your group that you can make with the f
 
 The order is: fewest missing tools, fewest missing foods, most foods of foodIds used, name. An ingredient line without a food is not counted.`
 
+// suggestionsOut is the answer of the finder for the suggestions.
+func suggestionsOut(found []recipes.Suggestion) RecipeSuggestionsOut {
+	out := RecipeSuggestionsOut{Items: make([]RecipeSuggestionOut, 0, len(found))}
+	for _, s := range found {
+		item := RecipeSuggestionOut{
+			Recipe:       recipeSummaryOut(s.Recipe),
+			MissingFoods: make([]FoodRefOut, 0, len(s.MissingFoods)), SubstitutedFoods: make([]SubstitutedFoodOut, 0, len(s.SubstitutedFoods)),
+			MissingTools: refsOut(s.MissingTools),
+		}
+		for _, f := range s.MissingFoods {
+			item.MissingFoods = append(item.MissingFoods, FoodRefOut(f))
+		}
+		for _, swap := range s.SubstitutedFoods {
+			item.SubstitutedFoods = append(item.SubstitutedFoods, SubstitutedFoodOut{Food: FoodRefOut(swap.Food), Substitute: FoodRefOut(swap.Substitute)})
+		}
+		out.Items = append(out.Items, item)
+	}
+	return out
+}
+
 func (h *handlers) registerRecipeSuggestions(a huma.API) {
 	type input struct {
 		FoodIDs              []uuid.UUID `query:"foodIds,explode" maxItems:"100" doc:"Foods that you have. Repeat the parameter for each food."`
@@ -80,22 +100,7 @@ func (h *handlers) registerRecipeSuggestions(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "suggest recipes", err)
 		}
-		out := &output{Body: RecipeSuggestionsOut{Items: make([]RecipeSuggestionOut, 0, len(found))}}
-		for _, s := range found {
-			item := RecipeSuggestionOut{
-				Recipe:       recipeSummaryOut(s.Recipe),
-				MissingFoods: make([]FoodRefOut, 0, len(s.MissingFoods)), SubstitutedFoods: make([]SubstitutedFoodOut, 0, len(s.SubstitutedFoods)),
-				MissingTools: refsOut(s.MissingTools),
-			}
-			for _, f := range s.MissingFoods {
-				item.MissingFoods = append(item.MissingFoods, FoodRefOut(f))
-			}
-			for _, swap := range s.SubstitutedFoods {
-				item.SubstitutedFoods = append(item.SubstitutedFoods, SubstitutedFoodOut{Food: FoodRefOut(swap.Food), Substitute: FoodRefOut(swap.Substitute)})
-			}
-			out.Body.Items = append(out.Body.Items, item)
-		}
-		return out, nil
+		return &output{Body: suggestionsOut(found)}, nil
 	})
 	// The filter's field list comes from the code, so the docs cannot go stale.
 	for _, param := range a.OpenAPI().Paths[path].Get.Parameters {

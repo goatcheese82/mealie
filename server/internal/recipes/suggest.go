@@ -97,6 +97,10 @@ func (s *Service) Suggest(ctx context.Context, a Actor, sq SuggestQuery) ([]Sugg
 	if sq.Limit <= 0 {
 		sq.Limit = DefaultSuggestions
 	}
+	if a.Visitor {
+		// A visitor has no household, so nothing on hand.
+		sq.FoodsOnHand, sq.ToolsOnHand = false, false
+	}
 	have := append([]uuid.UUID{}, sq.FoodIDs...)
 	tools := append([]uuid.UUID{}, sq.ToolIDs...)
 	scope := store.ListHouseholdFoodIDsParams{HouseholdID: a.HouseholdID, GroupID: a.GroupID}
@@ -136,7 +140,11 @@ func (s *Service) Suggest(ctx context.Context, a Actor, sq SuggestQuery) ([]Sugg
 		if err != nil {
 			return nil, err
 		}
-		compiled, err := Fields.Compile(expr, len(args)+1, time.Now(), a.vars())
+		fields := Fields
+		if a.Visitor {
+			fields = PublicFields
+		}
+		compiled, err := fields.Compile(expr, len(args)+1, time.Now(), a.vars())
 		if err != nil {
 			return nil, err
 		}

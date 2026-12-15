@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { api } from '#lib/api/client.js';
 	import Alert from '#lib/components/ui/alert.svelte';
+	import { buttonVariants } from '#lib/components/ui/button-variants.js';
 	import Button from '#lib/components/ui/button.svelte';
 	import MultiPicker from '#lib/components/ui/multi-picker.svelte';
 	import Select from '#lib/components/ui/select.svelte';
@@ -141,14 +142,24 @@
 </svelte:head>
 
 <div class="grid gap-2">
-	{#if book}
-		<p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-			{m.public_cookbook_of({ household: book.household })}
-		</p>
-	{/if}
-	<h1 class="text-3xl font-semibold tracking-tight break-words">
-		{book?.name ?? m.public_recipes_title({ group: group.name })}
-	</h1>
+	<div class="flex flex-wrap items-center gap-3">
+		<div class="mr-auto">
+			{#if book}
+				<p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+					{m.public_cookbook_of({ household: book.household })}
+				</p>
+			{/if}
+			<h1 class="text-3xl font-semibold tracking-tight break-words">
+				{book?.name ?? m.public_recipes_title({ group: group.name })}
+			</h1>
+		</div>
+		<a
+			href={resolve('/(public)/g/[group]/finder', { group: group.slug })}
+			class={buttonVariants({ variant: 'outline' })}
+		>
+			{m.public_finder()}
+		</a>
+	</div>
 	{#if bookMissing}
 		<Alert tone="error">{m.public_cookbook_missing()}</Alert>
 	{:else if book?.description}

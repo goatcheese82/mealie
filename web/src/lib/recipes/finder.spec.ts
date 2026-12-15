@@ -3,6 +3,8 @@ import {
 	defaultChoices,
 	FINDER_LIMIT,
 	finderQuery,
+	publicFinderKey,
+	publicFinderQuery,
 	parseChoices,
 	splitSuggestions,
 	type Suggestion
@@ -109,5 +111,20 @@ describe('splitSuggestions', () => {
 		const { ready, almost } = splitSuggestions(items);
 		expect(ready.map((s) => s.recipe.name)).toEqual(['a', 'c']);
 		expect(almost.map((s) => s.recipe.name)).toEqual(['b', 'd']);
+	});
+});
+
+describe('publicFinderQuery', () => {
+	it('has nothing on hand', () => {
+		const c = { ...defaultChoices(), foods: [{ id: 'f1', name: 'egg' }] };
+		const q = publicFinderQuery(c);
+		expect(q).not.toHaveProperty('includeFoodsOnHand');
+		expect(q).not.toHaveProperty('includeToolsOnHand');
+		expect(q.foodIds).toEqual(['f1']);
+		expect(q.includeSubstitutions).toBe(true);
+	});
+
+	it('keeps the choices of each group apart', () => {
+		expect(publicFinderKey('home')).not.toBe(publicFinderKey('work'));
 	});
 });

@@ -482,6 +482,84 @@ func (h *handlers) registerPublic(a huma.API) {
 		forReader(&out.Body, readable)
 		return out, nil
 	})
+	h.registerPublicFinder(a, tags)
+}
+
+// PublicFoodsOut is the list of the foods of the public recipes of a group.
+type PublicFoodsOut struct {
+	Items []FoodRefOut `json:"items" nullable:"false" doc:"By name"`
+}
+
+const publicSuggestionsDoc = `Finds public recipes of the group for the foods and the tools that a visitor has. It works as GET /api/v1/recipes/suggestions does, without the foods and the tools on hand: a visitor has no household.`
+
+// registerPublicFinder registers the recipe finder of the public pages.
+func (h *handlers) registerPublicFinder(a huma.API, tags []string) {
+	type foodsInput struct {
+		Group string `path:"group" maxLength:"128" doc:"The slug of the group"`
+	}
+	type foodsOutput struct{ Body PublicFoodsOut }
+	huma.Register(a, huma.Operation{
+		OperationID: "list-public-foods", Method: http.MethodGet, Path: "/api/v1/public/groups/{group}/foods",
+		Summary:     "The foods of the public recipes of a group",
+		Description: publicDoc + "\n\nThe foods that an ingredient line of a public recipe has, for the recipe finder.",
+		Tags:        tags, Errors: []int{http.StatusNotFound},
+	}, func(ctx context.Context, in *foodsInput) (*foodsOutput, error) {
+		g, err := h.Sharing.Group(ctx, in.Group)
+		if err != nil {
+			return nil, h.fail(ctx, "list public foods", err)
+		}
+		foods, err := h.Sharing.Foods(ctx, g.ID)
+		if err != nil {
+			return nil, h.fail(ctx, "list public foods", err)
+		}
+		out := &foodsOutput{Body: PublicFoodsOut{Items: make([]FoodRefOut, 0, len(foods))}}
+		for _, f := range foods {
+			out.Body.Items = append(out.Body.Items, FoodRefOut(f))
+		}
+		return out, nil
+	})
+
+	type suggestInput struct {
+		Group                string      `path:"group" maxLength:"128" doc:"The slug of the group"`
+		FoodIDs              []uuid.UUID `query:"foodIds,explode" maxItems:"100" doc:"Foods that you have. Repeat the parameter for each food."`
+		ToolIDs              []uuid.UUID `query:"toolIds,explode" maxItems:"100" doc:"Tools that you have. Repeat the parameter for each tool."`
+		IncludeSubstitutions bool        `query:"includeSubstitutions" default:"true"`
+		MaxMissingFoods      int         `query:"maxMissingFoods" minimum:"0" maximum:"100" default:"5"`
+		MaxMissingTools      int         `query:"maxMissingTools" minimum:"0" maximum:"100" default:"5"`
+		Filter               string      `query:"filter" maxLength:"2000"`
+		Limit                int         `query:"limit" minimum:"1" maximum:"100" default:"20"`
+	}
+	type suggestOutput struct{ Body RecipeSuggestionsOut }
+	const path = "/api/v1/public/groups/{group}/suggestions"
+	huma.Register(a, huma.Operation{
+		OperationID: "suggest-public-recipes", Method: http.MethodGet, Path: path,
+		Summary:     "Find public recipes for what you have",
+		Description: publicDoc + "\n\n" + publicSuggestionsDoc,
+		Tags:        tags, Errors: []int{http.StatusNotFound, http.StatusUnprocessableEntity},
+	}, func(ctx context.Context, in *suggestInput) (*suggestOutput, error) {
+		g, err := h.Sharing.Group(ctx, in.Group)
+		if err != nil {
+			return nil, h.fail(ctx, "suggest public recipes", err)
+		}
+		found, err := h.Recipes.Suggest(ctx, recipes.Visitor(g.ID), recipes.SuggestQuery{
+			FoodIDs: in.FoodIDs, ToolIDs: in.ToolIDs, Substitutions: in.IncludeSubstitutions,
+			MaxMissingFoods: in.MaxMissingFoods, MaxMissingTools: in.MaxMissingTools,
+			Filter: in.Filter, Limit: in.Limit,
+		})
+		if err != nil {
+			return nil, h.fail(ctx, "suggest public recipes", err)
+		}
+		out := &suggestOutput{Body: suggestionsOut(found)}
+		for i := range out.Body.Items {
+			out.Body.Items[i].Recipe.OwnerID = nil
+		}
+		return out, nil
+	})
+	for _, param := range a.OpenAPI().Paths[path].Get.Parameters {
+		if param.Name == "filter" {
+			param.Description = recipeFilterDoc + strings.Join(recipes.PublicFields.Fields(), ", ") + "."
+		}
+	}
 }
 
 // assetHeaders sets the headers for a file of a recipe.

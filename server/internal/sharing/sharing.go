@@ -243,3 +243,24 @@ func (g Group) PublicCookbook(ref string) (Cookbook, error) {
 	}
 	return Cookbook{}, ErrNotFound
 }
+
+// Food is a food that an ingredient line of a public recipe has.
+type Food struct {
+	ID         uuid.UUID
+	Name       string
+	PluralName string
+}
+
+// Foods returns the foods of the public recipes of the group, by name.
+// Call it with the ID of a Group that Group returned.
+func (s *Service) Foods(ctx context.Context, groupID uuid.UUID) ([]Food, error) {
+	rows, err := s.q.ListPublicFoods(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Food, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, Food(r))
+	}
+	return out, nil
+}
