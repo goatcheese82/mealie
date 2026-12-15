@@ -690,6 +690,70 @@ func (b *ImportMealPlanRuleBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const importNotifier = `-- name: ImportNotifier :batchexec
+INSERT INTO notifiers (id, group_id, household_id, name, url, enabled, events, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+`
+
+type ImportNotifierBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportNotifierParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Name        string
+	Url         string
+	Enabled     bool
+	Events      []string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportNotifier(ctx context.Context, arg []ImportNotifierParams) *ImportNotifierBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.HouseholdID,
+			a.Name,
+			a.Url,
+			a.Enabled,
+			a.Events,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importNotifier, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportNotifierBatchResults{br, len(arg), false}
+}
+
+func (b *ImportNotifierBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportNotifierBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const importRecipe = `-- name: ImportRecipe :batchexec
 INSERT INTO recipes (id, group_id, household_id, user_id, name, slug, description,
                      prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds,
@@ -791,6 +855,68 @@ func (b *ImportRecipeBatchResults) Exec(f func(int, error)) {
 }
 
 func (b *ImportRecipeBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importRecipeAction = `-- name: ImportRecipeAction :batchexec
+INSERT INTO recipe_actions (id, group_id, household_id, kind, title, url, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type ImportRecipeActionBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportRecipeActionParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Kind        string
+	Title       string
+	Url         string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportRecipeAction(ctx context.Context, arg []ImportRecipeActionParams) *ImportRecipeActionBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.HouseholdID,
+			a.Kind,
+			a.Title,
+			a.Url,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importRecipeAction, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportRecipeActionBatchResults{br, len(arg), false}
+}
+
+func (b *ImportRecipeActionBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportRecipeActionBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
@@ -1996,6 +2122,72 @@ func (b *ImportUserBatchResults) Exec(f func(int, error)) {
 }
 
 func (b *ImportUserBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const importWebhook = `-- name: ImportWebhook :batchexec
+INSERT INTO webhooks (id, group_id, household_id, name, url, enabled, run_minute, last_run_on, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+`
+
+type ImportWebhookBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ImportWebhookParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Name        string
+	Url         string
+	Enabled     bool
+	RunMinute   int16
+	LastRunOn   *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (q *Queries) ImportWebhook(ctx context.Context, arg []ImportWebhookParams) *ImportWebhookBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.GroupID,
+			a.HouseholdID,
+			a.Name,
+			a.Url,
+			a.Enabled,
+			a.RunMinute,
+			a.LastRunOn,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(importWebhook, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ImportWebhookBatchResults{br, len(arg), false}
+}
+
+func (b *ImportWebhookBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ImportWebhookBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }

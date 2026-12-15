@@ -588,7 +588,12 @@ What it changes:
 - Share links that have not ended are copied, and they end when Mealie said. The token of a link is the id that Mealie had in its address, and the web app sends the old address `/g/{group}/shared/r/{id}` on to the new one. So a link that a person gave away works on.
 - Mealie had a private switch for the group and one for each household. Here only the household has one. A household is private here when it was private in Mealie, or when its group was. So the import makes nothing public that Mealie kept hidden.
 
-Not copied in this version: recipe actions, webhooks, notifiers, invites, API tokens, AI providers and profile pictures. The report at the end counts the rows of each. The plan is to add each kind with its feature, and to run the import one more time on an empty database at the cutover.
+- Recipe actions keep their kind, title and address: the fields such as `${slug}` are the same here. An action with an address that is not http or https is left out.
+- A webhook keeps its time of day. Mealie kept it in UTC, and here it is in the time zone of `TZ`, so it runs at the same moment. A webhook whose time of today is over waits for tomorrow.
+- Notifiers come in switched off, with their names, their events and their Apprise addresses. Mealie sends with Apprise and this server with Shoutrrr, and the addresses differ: give each notifier a Shoutrrr address on the Notifiers page of the household, and switch it on. The events of Mealie's data pages (migrations, exports, imports) are not sent here.
+- A household gets at most 50 recipe actions, 20 webhooks and 20 notifiers, the limits of this server. The report counts the rest.
+
+Not copied in this version: invites, API tokens, AI providers and profile pictures. The report at the end counts the rows of each. The plan is to add each kind with its feature, and to run the import one more time on an empty database at the cutover.
 
 ## Layout
 

@@ -147,3 +147,15 @@ VALUES ($1, $2, $3, $4);
 -- name: ImportRecipeShareLink :batchexec
 INSERT INTO recipe_share_links (id, group_id, recipe_id, token, created_at, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: ImportRecipeAction :batchexec
+INSERT INTO recipe_actions (id, group_id, household_id, kind, title, url, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+
+-- name: ImportWebhook :batchexec
+INSERT INTO webhooks (id, group_id, household_id, name, url, enabled, run_minute, last_run_on, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
+
+-- name: ImportNotifier :batchexec
+INSERT INTO notifiers (id, group_id, household_id, name, url, enabled, events, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);

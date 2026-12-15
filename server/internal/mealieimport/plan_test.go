@@ -318,7 +318,30 @@ func testDump(t *testing.T) *dump {
 			// The time of a link from a clock that ran ahead.
 			{"id": uid(0xc0, 5), "group_id": g1, "recipe_id": r2, "created_at": "2026-06-01T10:00:00", "expires_at": "2027-01-01T10:00:00"},
 		},
-		"webhook_urls":  {{"id": uid(0xc1, 1)}},
+		"recipe_actions": {
+			{"id": uid(0xc2, 2), "group_id": g1, "household_id": h1, "action_type": "post", "title": " Send  it ", "url": "https://hooks.example/recipe", "created_at": "2025-02-01T10:00:00"},
+			{"id": uid(0xc2, 1), "group_id": g1, "household_id": h1, "action_type": "link", "title": "Search", "url": "https://search.example/?q=${slug}", "created_at": "2025-01-01T10:00:00"},
+			// A row without a household belongs to the oldest household of its group.
+			{"id": uid(0xc2, 3), "group_id": g2, "action_type": "link", "title": "Other", "url": "https://other.example/${id}"},
+			// A kind that is not known, an address that is not on the web, and no household.
+			{"id": uid(0xc2, 4), "group_id": g1, "household_id": h1, "action_type": "script", "title": "X", "url": "https://x.example"},
+			{"id": uid(0xc2, 5), "group_id": g1, "household_id": h1, "action_type": "link", "title": "Mail", "url": "mailto:a@b.example"},
+			{"id": uid(0xc2, 6), "group_id": uid(kGroup, 9), "household_id": uid(kHousehold, 9), "action_type": "link", "title": "Lost", "url": "https://x.example"},
+		},
+		"webhook_urls": {
+			// 18:30 UTC is 13:30 in New York in winter, before the time of the import.
+			{"id": uid(0xc1, 1), "group_id": g1, "household_id": h2, "enabled": true, "name": "Plan", "url": "https://hooks.example/plan", "scheduled_time": "18:30:00", "time": "00:00"},
+			// 02:15 UTC is 21:15 in New York, after the time of the import.
+			{"id": uid(0xc1, 2), "group_id": g1, "household_id": h2, "enabled": false, "name": "", "url": "http://hooks.example/old", "scheduled_time": "02:15:00.000000"},
+			{"id": uid(0xc1, 3), "group_id": g1, "household_id": h2, "enabled": true, "name": "Bad", "url": "ftp://hooks.example"},
+		},
+		"group_events_notifiers": {
+			{"id": uid(0xc3, 1), "group_id": g1, "household_id": h1, "name": "Phone", "enabled": true, "apprise_url": "NTFY://ntfy.sh/kitchen"},
+			{"id": uid(0xc3, 2), "group_id": g1, "household_id": h1, "name": "Nothing", "enabled": true, "apprise_url": ""},
+		},
+		"group_events_notifier_options": {
+			{"id": uid(0xc4, 1), "event_notifier_id": uid(0xc3, 1), "recipe_created": true, "recipe_updated": false, "mealplan_entry_created": 1, "label_deleted": "true", "data_export": true},
+		},
 		"server_tasks":  {{"id": 1}, {"id": 2}, {"id": 3}},
 		"invite_tokens": {},
 	}
@@ -846,11 +869,68 @@ func TestBuild(t *testing.T) {
 		}
 	})
 
+	t.Run("recipe actions", func(t *testing.T) {
+		var got []string
+		for _, a := range p.RecipeActions {
+			got = append(got, line(a.ID, a.HouseholdID, a.Kind, a.Title, a.Url))
+		}
+		// The oldest first. A row without a time is the oldest.
+		same(t, "actions", got,
+			"c2.3 | "+household+".3 | link | Other | https://other.example/${id}",
+			"c2.1 | "+household+".1 | link | Search | https://search.example/?q=${slug}",
+			"c2.2 | "+household+".1 | post | Send it | https://hooks.example/recipe")
+		if !hasWarning(p, "1 recipe actions had a kind other than link and post") || !hasWarning(p, `Recipe action "Mail"`) ||
+			!hasWarning(p, "1 recipe actions were not in a household") {
+			t.Errorf("warnings: %q", p.Warnings)
+		}
+	})
+
 	t.Run("not imported", func(t *testing.T) {
-		if fmt.Sprint(p.NotImported) != "[{webhooks 1}]" {
+		if len(p.NotImported) != 0 {
 			t.Errorf("not imported: %v", p.NotImported)
 		}
 	})
+}
+
+// TestBuildIntegrations plans the webhooks and the notifiers at a time of
+// the import in a zone other than UTC.
+func TestBuildIntegrations(t *testing.T) {
+	zone, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Skip("no time zone data:", err)
+	}
+	now := time.Date(2026, 1, 2, 15, 0, 0, 0, zone)
+	p := build(testDump(t), stubFiles{}, now)
+
+	if len(p.Webhooks) != 2 {
+		t.Fatalf("webhooks: %+v", p.Webhooks)
+	}
+	plan, old := p.Webhooks[0], p.Webhooks[1]
+	// Its time of today is over: it waits for tomorrow, as a new webhook does.
+	if plan.Name != "Plan" || !plan.Enabled || plan.RunMinute != 13*60+30 || plan.LastRunOn == nil ||
+		plan.LastRunOn.Format(time.DateOnly) != "2026-01-02" || plan.HouseholdID != parse(uid(kHousehold, 2)) {
+		t.Errorf("webhook Plan: %+v", plan)
+	}
+	if old.Name != "Webhook" || old.Enabled || old.RunMinute != 21*60+15 || old.LastRunOn != nil {
+		t.Errorf("webhook without a name: %+v", old)
+	}
+	if !hasWarning(p, `Webhook "Bad"`) {
+		t.Errorf("warnings: %q", p.Warnings)
+	}
+
+	if len(p.Notifiers) != 1 {
+		t.Fatalf("notifiers: %+v", p.Notifiers)
+	}
+	n := p.Notifiers[0]
+	if n.Name != "Phone" || n.Enabled || n.Url != "ntfy://ntfy.sh/kitchen" ||
+		strings.Join(n.Events, ",") != "label.deleted,mealPlan.created,recipe.created" {
+		t.Errorf("notifier: %+v", n)
+	}
+	for _, w := range []string{`Notifier "Nothing"`, "1 notifiers came in switched off", "1 notifiers had events of the data pages"} {
+		if !hasWarning(p, w) {
+			t.Errorf("no warning %q in %q", w, p.Warnings)
+		}
+	}
 }
 
 func TestCleanUsername(t *testing.T) {

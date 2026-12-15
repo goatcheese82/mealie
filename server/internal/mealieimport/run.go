@@ -280,6 +280,18 @@ func writeRows(ctx context.Context, tx pgx.Tx, p *Plan) error {
 			return insert(p.ShoppingListLabels, func(r []store.ImportShoppingListLabelParams) batch { return q.ImportShoppingListLabel(ctx, r) },
 				"label of shopping list", func(r store.ImportShoppingListLabelParams) string { return id(r.ListID) })
 		},
+		func() error {
+			return insert(p.RecipeActions, func(r []store.ImportRecipeActionParams) batch { return q.ImportRecipeAction(ctx, r) },
+				"recipe action", func(r store.ImportRecipeActionParams) string { return r.Title })
+		},
+		func() error {
+			return insert(p.Webhooks, func(r []store.ImportWebhookParams) batch { return q.ImportWebhook(ctx, r) },
+				"webhook", func(r store.ImportWebhookParams) string { return r.Name })
+		},
+		func() error {
+			return insert(p.Notifiers, func(r []store.ImportNotifierParams) batch { return q.ImportNotifier(ctx, r) },
+				"notifier", func(r store.ImportNotifierParams) string { return r.Name })
+		},
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {
@@ -300,6 +312,7 @@ func counts(p *Plan, images, assets int) []Count {
 		{"ratings and favorites", len(p.Marks)}, {"comments", len(p.Comments)}, {"share links", len(p.ShareLinks)}, {"timeline entries", len(p.Events)},
 		{"cookbooks", len(p.Cookbooks)}, {"meal plan entries", len(p.MealPlanEntries)}, {"meal plan rules", len(p.MealPlanRules)},
 		{"shopping lists", len(p.ShoppingLists)}, {"shopping list items", len(p.ShoppingListItems)},
+		{"recipe actions", len(p.RecipeActions)}, {"webhooks", len(p.Webhooks)}, {"notifiers", len(p.Notifiers)},
 	}
 }
 

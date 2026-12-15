@@ -3,6 +3,8 @@ package mealieimport
 // The rows of a Mealie 3.33 database dump that the import reads. A field
 // that is not here is not used.
 
+import "encoding/json"
+
 type groupRow struct {
 	ID        ID   `json:"id"`
 	Name      Text `json:"name"`
@@ -391,6 +393,71 @@ type shoppingListLabelRow struct {
 	Position Number `json:"position"`
 }
 
+// recipeActionRow is an action on the page of a recipe.
+type recipeActionRow struct {
+	ID          ID   `json:"id"`
+	GroupID     ID   `json:"group_id"`
+	HouseholdID ID   `json:"household_id"`
+	Kind        Text `json:"action_type"`
+	Title       Text `json:"title"`
+	URL         Text `json:"url"`
+	CreatedAt   Time `json:"created_at"`
+	UpdatedAt   Time `json:"update_at"`
+}
+
+// webhookRow gets the meal plan of the day. Its time is in UTC.
+type webhookRow struct {
+	ID            ID   `json:"id"`
+	GroupID       ID   `json:"group_id"`
+	HouseholdID   ID   `json:"household_id"`
+	Enabled       Bool `json:"enabled"`
+	Name          Text `json:"name"`
+	URL           Text `json:"url"`
+	ScheduledTime Text `json:"scheduled_time"`
+	Time          Text `json:"time"`
+	CreatedAt     Time `json:"created_at"`
+	UpdatedAt     Time `json:"update_at"`
+}
+
+// notifierRow sends events to an Apprise address.
+type notifierRow struct {
+	ID          ID   `json:"id"`
+	GroupID     ID   `json:"group_id"`
+	HouseholdID ID   `json:"household_id"`
+	Name        Text `json:"name"`
+	Enabled     Bool `json:"enabled"`
+	URL         Text `json:"apprise_url"`
+	CreatedAt   Time `json:"created_at"`
+	UpdatedAt   Time `json:"update_at"`
+}
+
+// notifierOptionsRow has the events of a notifier, one column each.
+type notifierOptionsRow struct {
+	NotifierID ID `json:"event_notifier_id"`
+	// Events are the columns that are true, by name.
+	Events map[string]bool `json:"-"`
+}
+
+func (r *notifierOptionsRow) UnmarshalJSON(b []byte) error {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	*r = notifierOptionsRow{Events: map[string]bool{}}
+	if v, ok := raw["event_notifier_id"]; ok {
+		if err := json.Unmarshal(v, &r.NotifierID); err != nil {
+			return err
+		}
+	}
+	for key, v := range raw {
+		var on Bool
+		if json.Unmarshal(v, &on) == nil && on.Value {
+			r.Events[key] = true
+		}
+	}
+	return nil
+}
+
 type versionRow struct {
 	Version Text `json:"version_num"`
 }
@@ -442,6 +509,10 @@ type dump struct {
 	ShoppingItemRecipes  []shoppingListItemRecipeRow `table:"shopping_list_item_recipe_reference"`
 	ShoppingListRecipes  []shoppingListRecipeRow     `table:"shopping_list_recipe_reference"`
 	ShoppingListLabels   []shoppingListLabelRow      `table:"shopping_lists_multi_purpose_labels"`
+	RecipeActions        []recipeActionRow           `table:"recipe_actions"`
+	Webhooks             []webhookRow                `table:"webhook_urls"`
+	Notifiers            []notifierRow               `table:"group_events_notifiers"`
+	NotifierOptions      []notifierOptionsRow        `table:"group_events_notifier_options"`
 
 	// Other counts the rows of each table that the import does not read.
 	Other map[string]int

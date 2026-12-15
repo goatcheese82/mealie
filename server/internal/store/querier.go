@@ -167,7 +167,9 @@ type Querier interface {
 	ImportLabel(ctx context.Context, arg []ImportLabelParams) *ImportLabelBatchResults
 	ImportMealPlanEntry(ctx context.Context, arg []ImportMealPlanEntryParams) *ImportMealPlanEntryBatchResults
 	ImportMealPlanRule(ctx context.Context, arg []ImportMealPlanRuleParams) *ImportMealPlanRuleBatchResults
+	ImportNotifier(ctx context.Context, arg []ImportNotifierParams) *ImportNotifierBatchResults
 	ImportRecipe(ctx context.Context, arg []ImportRecipeParams) *ImportRecipeBatchResults
+	ImportRecipeAction(ctx context.Context, arg []ImportRecipeActionParams) *ImportRecipeActionBatchResults
 	ImportRecipeCategory(ctx context.Context, arg []ImportRecipeCategoryParams) *ImportRecipeCategoryBatchResults
 	ImportRecipeComment(ctx context.Context, arg []ImportRecipeCommentParams) *ImportRecipeCommentBatchResults
 	ImportRecipeEvent(ctx context.Context, arg []ImportRecipeEventParams) *ImportRecipeEventBatchResults
@@ -193,6 +195,7 @@ type Querier interface {
 	ImportTool(ctx context.Context, arg []ImportToolParams) *ImportToolBatchResults
 	ImportUnit(ctx context.Context, arg []ImportUnitParams) *ImportUnitBatchResults
 	ImportUser(ctx context.Context, arg []ImportUserParams) *ImportUserBatchResults
+	ImportWebhook(ctx context.Context, arg []ImportWebhookParams) *ImportWebhookBatchResults
 	InsertFoodSubstitutions(ctx context.Context, arg InsertFoodSubstitutionsParams) error
 	InsertRecipeCategories(ctx context.Context, arg InsertRecipeCategoriesParams) error
 	InsertRecipeIngredientSubstitutions(ctx context.Context, arg InsertRecipeIngredientSubstitutionsParams) error
