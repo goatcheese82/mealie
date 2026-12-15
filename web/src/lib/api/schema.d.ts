@@ -1491,6 +1491,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/import/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import the recipes of another app
+         * @description Starts the import of the export file of another recipe app and returns at once with a batch that has an item for each recipe of the file. The server imports the recipes after that, two at a time. Follow the batch as for a list of web addresses. You own the new recipes.
+         *
+         *     Send the file as the body of the request, as it is. The files that each app exports:
+         *
+         *     - chowdown: a zip file of the Chowdown site, with the folders _recipes and images.
+         *     - cookn: a zip file of a Cook'n cookbook (.dsv files), or a zip file of such zip files.
+         *     - copymethat: the zip file that Copy Me That exports, with an HTML file and the folder images.
+         *     - myrecipebox: the CSV file that My Recipe Box exports.
+         *     - nextcloud: a zip file of the folders of Nextcloud Cookbook, each with recipe.json and full.jpg.
+         *     - paprika: the .paprikarecipes file that Paprika 3 exports, or a zip file of .paprikarecipe files.
+         *     - plantoeat: the CSV file that Plan to Eat exports, or a zip file with it.
+         *     - recipekeeper: the zip file that Recipe Keeper exports, with recipes.html and the folder images.
+         *     - tandoor: the zip file that Tandoor Recipes exports: a zip file of the zip file of each recipe.
+         *
+         *     The file can be 4 GB and have 10,000 recipes. A recipe that the server cannot read is an item that failed with bad_file. A picture that the file only links to is downloaded. The answer is 422 when the file is not an export of the app.
+         */
+        post: operations["create-recipe-import-from-app"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/import/batches": {
         parameters: {
             query?: never;
@@ -4127,6 +4161,11 @@ export interface components {
             /** @description The addresses in the order of the request */
             items: components["schemas"]["RecipeImportItemOut"][];
             /**
+             * @description The app of an export file, or empty for the other batches
+             * @enum {string}
+             */
+            source: "" | "chowdown" | "cookn" | "copymethat" | "myrecipebox" | "nextcloud" | "paprika" | "plantoeat" | "recipekeeper" | "tandoor";
+            /**
              * Format: int64
              * @description The number of items
              */
@@ -4153,6 +4192,11 @@ export interface components {
             importCategories: boolean;
             importTags: boolean;
             /**
+             * @description The app of an export file, or empty for the other batches
+             * @enum {string}
+             */
+            source: "" | "chowdown" | "cookn" | "copymethat" | "myrecipebox" | "nextcloud" | "paprika" | "plantoeat" | "recipekeeper" | "tandoor";
+            /**
              * Format: int64
              * @description The number of items
              */
@@ -4172,11 +4216,11 @@ export interface components {
         };
         RecipeImportItemOut: {
             /**
-             * @description Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the source has no recipe. too_large: the page or the file is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server. ai_off: the server has no model for this import. ai_failed: the provider of the model did not answer, or answered with httpStatus. ai_rate_limited: the provider refused the request because of a limit. ai_bad_answer: the model refused, or its answer was not usable. bad_file: the server cannot read the file. tool_missing: a program that the import needs is not installed on the server. video_failed: the server could not get the video. video_too_long: the video is longer than 2 hours or is a live stream. video_no_text: the video has no subtitles and no speech that the server can write down.
+             * @description Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the source has no recipe. too_large: the page or the file is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server. ai_off: the server has no model for this import. ai_failed: the provider of the model did not answer, or answered with httpStatus. ai_rate_limited: the provider refused the request because of a limit. ai_bad_answer: the model refused, or its answer was not usable. bad_file: the server cannot read the file, or the recipe in the export file. tool_missing: a program that the import needs is not installed on the server. video_failed: the server could not get the video. video_too_long: the video is longer than 2 hours or is a live stream. video_no_text: the video has no subtitles and no speech that the server can write down.
              * @enum {string}
              */
             error?: "bad_url" | "blocked" | "no_recipe" | "too_large" | "fetch_failed" | "invalid_recipe" | "user_gone" | "interrupted" | "internal" | "ai_off" | "ai_failed" | "ai_rate_limited" | "ai_bad_answer" | "bad_file" | "tool_missing" | "video_failed" | "video_too_long" | "video_no_text";
-            /** @description The names of the uploaded files, for images and document */
+            /** @description The names of the uploaded files, for images and document. For app, the files that the server keeps until the import ends. */
             files: string[];
             /**
              * Format: int64
@@ -4185,10 +4229,10 @@ export interface components {
             httpStatus?: number;
             id: string;
             /**
-             * @description url: a web page. video: a video on the web. images: the photos of one recipe. document: one document.
+             * @description url: a web page. video: a video on the web. images: the photos of one recipe. document: one document. app: one recipe of the export file of another app.
              * @enum {string}
              */
-            kind: "url" | "video" | "images" | "document";
+            kind: "url" | "video" | "images" | "document" | "app";
             /** @description The recipe that the import made. Absent when the item is not done, and when the recipe was deleted. */
             recipe?: components["schemas"]["RecipeRefOut"];
             /**
@@ -4196,7 +4240,7 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "running" | "done" | "failed";
-            /** @description The web address. For a line without a web address, the line as you sent it. Empty for images and document. */
+            /** @description The web address. For a line without a web address, the line as you sent it. Empty for images and document. For app, the name of the recipe in the file. */
             url: string;
             /** @description What to know about an item that is done. made_by_ai: a language model wrote the recipe from the source, so examine it. For the others, see the import of one address. */
             warnings: ("no_recipe_data" | "image_failed" | "made_by_ai")[];
@@ -11689,6 +11733,83 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-recipe-import-from-app": {
+        parameters: {
+            query: {
+                /** @description The app that made the file */
+                app: "chowdown" | "cookn" | "copymethat" | "myrecipebox" | "nextcloud" | "paprika" | "plantoeat" | "recipekeeper" | "tandoor";
+                /** @description Add the tags of the recipes, or what the app has in place of tags */
+                importTags?: boolean;
+                /** @description Add the categories of the recipes */
+                importCategories?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The export file */
+        requestBody?: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImportBatchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

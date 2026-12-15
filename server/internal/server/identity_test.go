@@ -215,7 +215,8 @@ func newEnvConfig(t *testing.T, ec envConfig) *env {
 	catalogSvc, recipeSvc := catalog.NewService(pool), recipes.NewService(pool, files, log)
 	scrapeSvc := scrape.NewService(fetcher, recipeSvc, catalogSvc, log)
 	aiSvc := aiimport.New(models, scrapeSvc, doctext.New(), files, videos, log)
-	importSvc, err := imports.New(pool, scrapeSvc, aiSvc, dataDir, log)
+	socialSvc := social.New(pool)
+	importSvc, err := imports.New(pool, scrapeSvc, aiSvc, socialSvc, dataDir, log)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +254,7 @@ func newEnvConfig(t *testing.T, ec envConfig) *env {
 		Planner:      plannerSvc,
 		Shopping:     shopping.New(pool, recipeSvc),
 		Cookbooks:    cookbooks.New(pool),
-		Social:       social.New(pool),
+		Social:       socialSvc,
 		Sharing:      sharing.New(pool, recipeSvc),
 		Integrations: integrationSvc,
 		BaseURL:      testBaseURL,

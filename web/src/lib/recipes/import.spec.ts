@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	MAX_TEXT_BYTES,
 	NO_AI,
+	IMPORT_APPS,
+	appName,
 	availableModes,
 	bulkLines,
 	documentAccept,
 	itemSource,
+	parseApp,
 	parseBatchEvent,
 	parseImportChoices,
 	retryText,
@@ -71,7 +74,7 @@ function item(
 
 describe('availableModes', () => {
 	it('has no AI mode on a server without a model', () => {
-		expect(availableModes(NO_AI)).toEqual(['url', 'bulk', 'text', 'file']);
+		expect(availableModes(NO_AI)).toEqual(['url', 'bulk', 'text', 'file', 'app']);
 	});
 	it('has the modes that the server can do', () => {
 		expect(availableModes({ ...NO_AI, photos: true })).toEqual([
@@ -79,11 +82,24 @@ describe('availableModes', () => {
 			'bulk',
 			'text',
 			'file',
+			'app',
 			'photo'
 		]);
 		expect(
 			availableModes({ ...NO_AI, photos: true, documents: ['pdf', 'txt'], videos: true })
-		).toEqual(['url', 'bulk', 'text', 'file', 'photo', 'document', 'video']);
+		).toEqual(['url', 'bulk', 'text', 'file', 'app', 'photo', 'document', 'video']);
+	});
+});
+
+describe('apps', () => {
+	it('names each app once', () => {
+		expect(new Set(IMPORT_APPS.map((a) => a.app)).size).toBe(IMPORT_APPS.length);
+		expect(appName('cookn')).toBe("Cook'n");
+		expect(appName('other')).toBe('other');
+	});
+	it('reads a stored app', () => {
+		expect(parseApp('tandoor')).toBe('tandoor');
+		for (const text of [null, undefined, '', 'nope']) expect(parseApp(text)).toBe('paprika');
 	});
 });
 
@@ -154,6 +170,7 @@ describe('parseBatchEvent', () => {
 			importTags: false,
 			importCategories: false,
 			useAI: false,
+			source: '',
 			items: [item('https://a.example/1', 'done')]
 		};
 		expect(parseBatchEvent(JSON.stringify(batch))).toEqual(batch);

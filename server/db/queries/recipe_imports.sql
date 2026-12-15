@@ -3,8 +3,8 @@
 -- queries below show such an item as failed with the code "interrupted".
 
 -- name: CreateImportBatch :one
-INSERT INTO recipe_import_batches (group_id, household_id, user_id, import_tags, import_categories, use_ai)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO recipe_import_batches (group_id, household_id, user_id, import_tags, import_categories, use_ai, source)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: CreateImportItems :many
@@ -20,19 +20,29 @@ RETURNING id, status;
 INSERT INTO recipe_import_items (id, batch_id, position, url, kind, files)
 VALUES ($1, $2, 0, '', $3, $4);
 
+-- name: CreateImportAppItems :exec
+-- The recipes of the export file of an app. The caller makes the ids,
+-- because the files of an item are in a folder with that name before the
+-- row exists. A recipe that the server cannot read has no files and failed.
+INSERT INTO recipe_import_items (id, batch_id, position, url, kind, files, status, error_code, finished_at)
+SELECT i.id, @batch_id, i.position, i.url, 'app', i.files, i.status, i.error_code,
+       CASE WHEN i.status = 'failed' THEN now() END
+FROM jsonb_to_recordset(@rows::jsonb) AS i(id uuid, position int, url text, files text[], status text, error_code text)
+ORDER BY i.position;
+
 -- name: ListImportFileItems :many
 -- The items of a batch that have files in the data folder.
 SELECT i.id
 FROM recipe_import_items i
 JOIN recipe_import_batches b ON b.id = i.batch_id
-WHERE b.id = $1 AND b.household_id = $2 AND b.group_id = $3 AND i.kind IN ('images', 'document');
+WHERE b.id = $1 AND b.household_id = $2 AND b.group_id = $3 AND i.kind IN ('images', 'document', 'app');
 
 -- name: ListWaitingImportFileItems :many
 -- The items with files that a worker can still take.
 SELECT i.id
 FROM recipe_import_items i
 JOIN recipe_import_batches b ON b.id = i.batch_id
-WHERE i.kind IN ('images', 'document') AND i.status IN ('pending', 'running')
+WHERE i.kind IN ('images', 'document', 'app') AND i.status IN ('pending', 'running')
   AND b.created_at >= now() - interval '6 hours';
 
 -- name: GetImportBatch :one
@@ -52,7 +62,7 @@ WHERE i.batch_id = $1
 ORDER BY i.position;
 
 -- name: ListImportBatches :many
-SELECT b.id, b.created_at, b.import_tags, b.import_categories, b.use_ai,
+SELECT b.id, b.created_at, b.import_tags, b.import_categories, b.use_ai, b.source,
        count(i.id)::int AS total,
        (count(i.id) FILTER (WHERE i.status = 'done'))::int AS done,
        (count(i.id) FILTER (WHERE i.status = 'failed'
@@ -71,10 +81,13 @@ DELETE FROM recipe_import_batches WHERE id = $1 AND household_id = $2 AND group_
 DELETE FROM recipe_import_batches WHERE household_id = $1 AND created_at < now() - interval '30 days';
 
 -- name: CountWaitingImportItems :one
+-- The recipes of the files of apps wait apart from the other items: one
+-- file can have many recipes, and it does not stop the import of a page.
 SELECT count(*)
 FROM recipe_import_items i
 JOIN recipe_import_batches b ON b.id = i.batch_id
-WHERE b.household_id = $1 AND i.status IN ('pending', 'running') AND b.created_at >= now() - interval '6 hours';
+WHERE b.household_id = $1 AND i.status IN ('pending', 'running') AND b.created_at >= now() - interval '6 hours'
+  AND (i.kind = 'app') = @apps::boolean;
 
 -- name: ClaimImportItem :one
 -- A worker takes an item. An item that another run left as "running" is taken again.

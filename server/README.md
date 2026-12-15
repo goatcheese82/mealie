@@ -200,6 +200,28 @@ Every person of the household sees the batches of the household. A household can
 
 The work is a job queue ([River](https://riverqueue.com), in the same database), so a restart of the server does not lose the addresses that wait. An address that was in work when the server stopped is imported again after the start, 3 times at most. An item that still waits 6 hours after the start of its batch shows as failed with `interrupted`.
 
+### Import from other apps
+
+`POST /api/v1/recipes/import/apps?app=<app>` takes the export file of another recipe app as the body of the request (`application/octet-stream`), with the query flags `importTags` and `importCategories`. It answers 202 with a batch that has an item of kind `app` for each recipe of the file, and the workers import them as they do the addresses of a batch. The batch has `source`, the app. `internal/appimport` reads the files; it does no network or database work.
+
+| `app` | The file | What is special |
+| --- | --- | --- |
+| `chowdown` | zip of the site: `_recipes/*.md` and `images/` | The text after the front matter is the description. |
+| `cookn` | zip of a cookbook (`.dsv` tables and pictures named by id), or a zip of those | Text in Windows-1252 is read as such. The category is "Cookbook - Chapter". |
+| `copymethat` | zip with the HTML file and `images/` | The rating is kept. |
+| `myrecipebox` | the CSV file | The picture comes from `originalPicture`. A video is the source, or a note. |
+| `nextcloud` | zip with a folder for each recipe: `recipe.json` (schema.org) and `full.jpg` | The JSON is read like the data of a web page. |
+| `paprika` | the `.paprikarecipes` file, or a zip of `.paprikarecipe` files | Paprika has categories and no tags: they become both. |
+| `plantoeat` | the CSV file, or a zip with it | An ingredient line that starts with a comma is a heading. |
+| `recipekeeper` | zip with `recipes.html` and `images/` | Courses become tags. |
+| `tandoor` | zip of the zip file of each recipe | The ingredients of each step are joined into lines. |
+
+The ingredients are lines of text, as from a web page; the ingredient parser reads them into quantities, units and foods. A rating in the file becomes the rating of the person who imports. A picture in the file is stored with the recipe; a picture that the file only links to is downloaded, with the same checks as the import of a page.
+
+The server writes the upload to `DATA_DIR/imports` as it arrives and reads it in the request. Each recipe waits there as `recipe.json` and its picture until its item is done. Limits: a file of 4 GB (413) with 10,000 recipes; in a zip file, 100,000 entries of 100 MB each and 5 GB in all, nested zip files included (422). A file that is not an export of the app, or has no recipe, gets 422. A recipe that cannot be read is an item that failed with `bad_file`, and the others go on. The recipes of apps that wait have their own limit of 10,000 in a household, so a large file does not stop the import of pages.
+
+Mealie also read the export of Mealie before version 1 ("Mealie alpha"). This server does not: see “Import from Mealie” for a Mealie 3 backup.
+
 ### Recipe files
 
 A recipe goes out of Mealie as a file and comes back in from a file. Use it to give a recipe to a person on another server, or to keep a copy.
