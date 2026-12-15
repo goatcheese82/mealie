@@ -843,7 +843,7 @@
 	"notifiers_error_url": "Write the address of the service.",
 	"notifiers_url": "Address of the service",
 	"notifiers_url_hint": "A Shoutrrr address, such as ntfy://ntfy.sh/kitchen. It has the secret of the service, so the app does not show it again after you save. The server sends only to public addresses. An address on the home network must be in the setting HTTP_ALLOW_HOSTS of the server.",
-	"notifiers_url_keep_placeholder": "Not shown: it has the secret of the service",
+	"notifiers_url_keep_placeholder": "Saved, not shown",
 	"notifiers_url_keep_hint": "Leave it empty to keep the address. Write a new address to change it.",
 	"notifiers_services_link": "How to write the address for each service.",
 	"notifiers_services_here": "This server sends to: {services}.",

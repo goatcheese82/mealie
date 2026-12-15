@@ -40,6 +40,18 @@ func TestDetail(t *testing.T) {
 	}
 }
 
+func TestRedactKeepsWords(t *testing.T) {
+	const address = "generic://hooks.example.com:8443/fail?token=abc"
+	got := redact("generic: failed to send to "+address+": 500, hooks.example.com:8443/fail?token=abc", address)
+	if got != "generic: failed to send to (address): 500, ***:***/***?***=***" {
+		t.Errorf("redact: %q", got)
+	}
+	got = redact("POST https://hooks.example.com:8443/fail failed", address)
+	if strings.Contains(got, "hooks.example.com") || strings.Contains(got, "8443") || !strings.HasSuffix(got, "/*** failed") {
+		t.Errorf("redact: %q", got)
+	}
+}
+
 func TestAllowServices(t *testing.T) {
 	all, err := allowServices(nil)
 	if err != nil || len(all) != len(AllServices()) {

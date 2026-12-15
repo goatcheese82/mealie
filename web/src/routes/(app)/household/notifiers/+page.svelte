@@ -197,9 +197,9 @@
 					{m.notifiers_choose_none()}
 				</Button>
 			</div>
-			<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+			<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 				{#each groups as group (group.key)}
-					<fieldset class="grid gap-1.5 rounded-md border p-3">
+					<fieldset class="grid content-start gap-1.5 rounded-md border p-3">
 						<legend class="px-1 text-sm font-medium">{group.label}</legend>
 						{#each group.events as choice (choice.type)}
 							<label class="flex items-center gap-2 text-sm">

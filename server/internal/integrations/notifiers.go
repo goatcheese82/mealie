@@ -217,9 +217,38 @@ func redact(text, rawURL string) string {
 	// The longest first, so a part of a longer part leaves nothing behind.
 	slices.SortFunc(tokens, func(a, b string) int { return len(b) - len(a) })
 	for _, token := range tokens {
-		text = strings.ReplaceAll(text, token, "***")
+		if len(token) >= 8 {
+			text = strings.ReplaceAll(text, token, "***")
+		} else {
+			text = replaceWord(text, token, "***")
+		}
 	}
 	return text
+}
+
+// replaceWord replaces old in text where no letter or digit is next to
+// it. A short part of an address, such as the path /fail, is often a word,
+// and "failed" must stay "failed". A secret is longer, and goes everywhere.
+func replaceWord(text, old, repl string) string {
+	isWord := func(b byte) bool {
+		return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9'
+	}
+	var out strings.Builder
+	for {
+		i := strings.Index(text, old)
+		if i < 0 {
+			out.WriteString(text)
+			return out.String()
+		}
+		end := i + len(old)
+		if (i > 0 && isWord(text[i-1])) || (end < len(text) && isWord(text[end])) {
+			out.WriteString(text[:end])
+		} else {
+			out.WriteString(text[:i])
+			out.WriteString(repl)
+		}
+		text = text[end:]
+	}
 }
 
 // detail makes the error of a service short enough to keep and to show.
