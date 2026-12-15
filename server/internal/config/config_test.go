@@ -76,3 +76,30 @@ func TestLoadTimeZone(t *testing.T) {
 		t.Error("want an error for a zone that is not there")
 	}
 }
+
+func TestLoadSignIn(t *testing.T) {
+	for name, tc := range map[string]struct {
+		env map[string]string
+		ok  bool
+	}{
+		"ldap":              {map[string]string{"LDAP_AUTH_ENABLED": "true", "LDAP_SERVER_URL": "ldap://ldap.lan", "LDAP_BASE_DN": "dc=lan"}, true},
+		"ldap without url":  {map[string]string{"LDAP_AUTH_ENABLED": "true", "LDAP_BASE_DN": "dc=lan"}, false},
+		"ldap without dn":   {map[string]string{"LDAP_AUTH_ENABLED": "true", "LDAP_SERVER_URL": "ldap://ldap.lan"}, false},
+		"ldaps starttls":    {map[string]string{"LDAP_AUTH_ENABLED": "true", "LDAP_SERVER_URL": "ldaps://ldap.lan", "LDAP_BASE_DN": "dc=lan", "LDAP_ENABLE_STARTTLS": "true"}, false},
+		"oidc":              {map[string]string{"OIDC_AUTH_ENABLED": "true", "OIDC_CONFIGURATION_URL": "https://auth.lan/application/o/mealie/", "OIDC_CLIENT_ID": "mealie"}, true},
+		"oidc without id":   {map[string]string{"OIDC_AUTH_ENABLED": "true", "OIDC_CONFIGURATION_URL": "https://auth.lan"}, false},
+		"oidc groups claim": {map[string]string{"OIDC_AUTH_ENABLED": "true", "OIDC_CONFIGURATION_URL": "https://auth.lan", "OIDC_CLIENT_ID": "m", "OIDC_ADMIN_GROUP": "admins", "OIDC_GROUPS_CLAIM": " "}, false},
+		"proxy":             {map[string]string{"REVERSE_PROXY_AUTH_ENABLED": "true", "REVERSE_PROXY_AUTH_SECRET": "a-long-shared-secret"}, true},
+		"proxy short":       {map[string]string{"REVERSE_PROXY_AUTH_ENABLED": "true", "REVERSE_PROXY_AUTH_SECRET": "short"}, false},
+		"off":               {map[string]string{"REVERSE_PROXY_AUTH_SECRET": "x"}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for k, v := range tc.env {
+				t.Setenv(k, v)
+			}
+			if _, err := Load(); (err == nil) != tc.ok {
+				t.Errorf("Load: %v, want ok %v", err, tc.ok)
+			}
+		})
+	}
+}

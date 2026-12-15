@@ -38,7 +38,7 @@ type AdminUserOut struct {
 	MemberOut
 	Group        NamedRef  `json:"group"`
 	Household    NamedRef  `json:"household"`
-	AuthMethod   string    `json:"authMethod" enum:"password,ldap,oidc"`
+	AuthMethod   string    `json:"authMethod" enum:"password,ldap,oidc,proxy"`
 	FailedLogins int       `json:"failedLogins" doc:"Failed logins since the last good one"`
 	CreatedAt    time.Time `json:"createdAt"`
 }

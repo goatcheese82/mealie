@@ -31,7 +31,7 @@ type UserOut struct {
 	Email       string      `json:"email"`
 	Username    string      `json:"username"`
 	FullName    string      `json:"fullName"`
-	AuthMethod  string      `json:"authMethod" enum:"password,ldap,oidc"`
+	AuthMethod  string      `json:"authMethod" enum:"password,ldap,oidc,proxy"`
 	Permissions Permissions `json:"permissions"`
 	Group       Ref         `json:"group"`
 	Household   Ref         `json:"household"`

@@ -33,6 +33,13 @@ func (h *handlers) authenticate(ctx huma.Context, next func(huma.Context)) {
 	if bearer, found := strings.CutPrefix(ctx.Header("Authorization"), "Bearer "); found {
 		p, err = h.Auth.AuthenticateAPIToken(ctx.Context(), strings.TrimSpace(bearer))
 		ok = err == nil
+	} else if name := h.proxyUser(ctx); name != "" {
+		p, err = h.Auth.ProxyPrincipal(ctx.Context(), h.Proxy, name)
+		ok = err == nil
+		if errors.Is(err, auth.ErrNoAccount) || errors.Is(err, auth.ErrBadAccount) || errors.Is(err, auth.ErrNoHousehold) {
+			h.Log.WarnContext(ctx.Context(), "the proxy named a person who cannot sign in", "error", err)
+			err = auth.ErrUnauthenticated
+		}
 	} else if c, cerr := huma.ReadCookie(ctx, SessionCookie); cerr == nil && c.Value != "" {
 		p, err = h.Auth.AuthenticateSession(ctx.Context(), c.Value)
 		ok = err == nil
@@ -46,6 +53,22 @@ func (h *handlers) authenticate(ctx huma.Context, next func(huma.Context)) {
 		ctx = huma.WithValue(ctx, principalKey{}, p)
 	}
 	next(ctx)
+}
+
+// proxyUser returns the person that a trusted reverse proxy names, or "".
+func (h *handlers) proxyUser(ctx huma.Context) string {
+	if h.Proxy == nil {
+		return ""
+	}
+	name := ctx.Header(h.Proxy.Header)
+	if name == "" {
+		return ""
+	}
+	if !h.Proxy.Trusted(ctx.Header(h.Proxy.SecretHeader)) {
+		h.Log.WarnContext(ctx.Context(), "a request names a person in the proxy header without the secret of the proxy", "header", h.Proxy.Header)
+		return ""
+	}
+	return name
 }
 
 // principal returns the signed-in user or a 401 error.
@@ -97,9 +120,12 @@ type sessionOutput struct {
 
 type setupStatusOutput struct {
 	Body struct {
-		SetupNeeded  bool `json:"setupNeeded" doc:"True until the first admin exists"`
-		AllowSignup  bool `json:"allowSignup" doc:"True when people can sign up without an invite"`
-		EmailEnabled bool `json:"emailEnabled" doc:"True when the server can send email"`
+		SetupNeeded  bool          `json:"setupNeeded" doc:"True until the first admin exists"`
+		AllowSignup  bool          `json:"allowSignup" doc:"True when people can sign up without an invite"`
+		EmailEnabled bool          `json:"emailEnabled" doc:"True when the server can send email"`
+		OIDC         OIDCStatusOut `json:"oidc" doc:"The sign-in with an OpenID Connect provider"`
+		LDAP         bool          `json:"ldap" doc:"True when an LDAP directory checks passwords. People sign in with the name and password of the directory."`
+		Proxy        bool          `json:"proxy" doc:"True when a reverse proxy signs people in. Signing out of the app does not sign out of the proxy."`
 	}
 }
 
@@ -118,6 +144,9 @@ func (h *handlers) registerAuth(a huma.API) {
 		out.Body.SetupNeeded = needed
 		out.Body.AllowSignup = h.Auth.AllowSignup()
 		out.Body.EmailEnabled = h.EmailEnabled
+		out.Body.OIDC = OIDCStatusOut{Enabled: h.OIDC != nil, ProviderName: h.SignIn.OIDCName, AutoRedirect: h.OIDC != nil && h.SignIn.OIDCAutoRedirect}
+		out.Body.LDAP = h.SignIn.LDAP
+		out.Body.Proxy = h.Proxy != nil
 		return out, nil
 	})
 

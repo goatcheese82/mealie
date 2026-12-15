@@ -431,6 +431,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/oidc/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The answer of the OpenID Connect provider
+         * @description The provider sends the browser here. The server checks the answer, finds or makes the account, sets the session cookie and sends the browser to the page of the sign-in. When it fails, the browser goes to /login?error= with oidc_state, oidc_failed, oidc_claims, oidc_denied, oidc_no_account or oidc_no_household.
+         */
+        get: operations["oidc-callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oidc/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign in with OpenID Connect
+         * @description Sends the browser to the provider. After the sign-in there, the provider sends it to the callback. 404 when OpenID Connect is off.
+         */
+        get: operations["oidc-start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -2902,7 +2942,7 @@ export interface components {
              */
             readonly $schema?: string;
             /** @enum {string} */
-            authMethod: "password" | "ldap" | "oidc";
+            authMethod: "password" | "ldap" | "oidc" | "proxy";
             /** Format: date-time */
             createdAt: string;
             email: string;
@@ -3636,6 +3676,13 @@ export interface components {
             sugarContent?: string;
             transFatContent?: string;
             unsaturatedFatContent?: string;
+        };
+        OIDCStatusOut: {
+            /** @description True when the sign-in page goes to the provider at once */
+            autoRedirect: boolean;
+            enabled: boolean;
+            /** @description The name of the provider for the button */
+            providerName: string;
         };
         OnHandInputBody: {
             /**
@@ -4607,6 +4654,12 @@ export interface components {
             allowSignup: boolean;
             /** @description True when the server can send email */
             emailEnabled: boolean;
+            /** @description True when an LDAP directory checks passwords. People sign in with the name and password of the directory. */
+            ldap: boolean;
+            /** @description The sign-in with an OpenID Connect provider */
+            oidc: components["schemas"]["OIDCStatusOut"];
+            /** @description True when a reverse proxy signs people in. Signing out of the app does not sign out of the proxy. */
+            proxy: boolean;
             /** @description True until the first admin exists */
             setupNeeded: boolean;
         };
@@ -5143,7 +5196,7 @@ export interface components {
              */
             readonly $schema?: string;
             /** @enum {string} */
-            authMethod: "password" | "ldap" | "oidc";
+            authMethod: "password" | "ldap" | "oidc" | "proxy";
             /** Format: date-time */
             createdAt: string;
             email: string;
@@ -7159,6 +7212,112 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "oidc-callback": {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                /** @description The error of the provider, for example access_denied */
+                error?: string;
+            };
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: {
+                mealie_oidc?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location?: string;
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "oidc-start": {
+        parameters: {
+            query?: {
+                /** @description The page of the app after the sign-in, a path such as /recipes */
+                redirect?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location?: string;
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

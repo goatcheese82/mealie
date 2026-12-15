@@ -176,6 +176,23 @@ func newEnv(t *testing.T, allowSignup bool) *env {
 // reader. Both can be nil.
 func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video.Reader) *env {
 	t.Helper()
+	return newEnvConfig(t, envConfig{allowSignup: allowSignup, models: models, videos: videos})
+}
+
+// envConfig is what a test server can have beyond the usual.
+type envConfig struct {
+	allowSignup bool
+	models      *ai.Client
+	videos      *video.Reader
+	// ldap checks passwords with a directory.
+	ldap auth.Directory
+	// signIn adds OpenID Connect or the proxy, with the address of the server.
+	signIn func(base string, svc *auth.Service, deps *api.Deps)
+}
+
+func newEnvConfig(t *testing.T, ec envConfig) *env {
+	t.Helper()
+	allowSignup, models, videos := ec.allowSignup, ec.models, ec.videos
 	pool := testdb.New(t)
 	// Server errors show in the test output; everything else is dropped.
 	log := slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelError}))
@@ -187,6 +204,7 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 	svc := auth.NewService(pool, box, auth.Config{
 		BaseURL: "http://mealie.test", SessionTTL: 24 * time.Hour, MaxLoginAttempts: 3,
 		LockoutDuration: time.Hour, InviteTTL: time.Hour, ResetTTL: time.Hour, AllowSignup: allowSignup,
+		LDAP: ec.ldap,
 	}, log)
 	// The tests fetch pages from a test server on this machine.
 	fetcher, err := safehttp.New(safehttp.Config{AllowHosts: []string{"127.0.0.1"}, DenyHosts: []string{"denied.test"}, Timeout: 5 * time.Second})
@@ -225,7 +243,7 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 		defer cancel()
 		_ = integrationSvc.Stop(ctx)
 	})
-	srv := httptest.NewServer(New(log, api.Deps{
+	deps := api.Deps{
 		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes: recipeSvc, Scrape: scrapeSvc, Imports: importSvc,
 		EmailEnabled: true, Log: log,
@@ -243,7 +261,14 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 		Backups:      backup.New(pool, dataDir, "test", log),
 		Instance:     api.InstanceInfo{DataDir: dataDir, TimeZone: "test", AllowSignup: allowSignup, HTTPAllowHosts: []string{"127.0.0.1"}},
 		Mail:         box,
-	}, ui))
+	}
+	// The address is known before the server starts, for the callback of OpenID Connect.
+	srv := httptest.NewUnstartedServer(nil)
+	if ec.signIn != nil {
+		ec.signIn("http://"+srv.Listener.Addr().String(), svc, &deps)
+	}
+	srv.Config.Handler = New(log, deps, ui)
+	srv.Start()
 	t.Cleanup(srv.Close)
 	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir, integrations: integrationSvc}
 }

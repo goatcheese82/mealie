@@ -47,6 +47,9 @@ type Querier interface {
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
 	// The new cookbook goes after the other cookbooks of the household.
 	CreateCookbook(ctx context.Context, arg CreateCookbookParams) (uuid.UUID, error)
+	// A person whose password another system checks: LDAP, an OpenID Connect
+	// provider or a reverse proxy. An admin gets every permission.
+	CreateExternalUser(ctx context.Context, arg CreateExternalUserParams) (User, error)
 	CreateFood(ctx context.Context, arg CreateFoodParams) (Food, error)
 	CreateGroup(ctx context.Context, arg CreateGroupParams) (Group, error)
 	CreateHousehold(ctx context.Context, arg CreateHouseholdParams) (Household, error)
@@ -62,6 +65,7 @@ type Querier interface {
 	CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error)
 	CreateMealPlanEntry(ctx context.Context, arg CreateMealPlanEntryParams) (MealPlanEntry, error)
 	CreateMealPlanRule(ctx context.Context, arg CreateMealPlanRuleParams) (MealPlanRule, error)
+	CreateOIDCSignIn(ctx context.Context, arg CreateOIDCSignInParams) error
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
 	CreateRecipeAction(ctx context.Context, arg CreateRecipeActionParams) (RecipeAction, error)
@@ -80,6 +84,7 @@ type Querier interface {
 	DeleteAPIToken(ctx context.Context, arg DeleteAPITokenParams) (int64, error)
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
 	DeleteCookbook(ctx context.Context, arg DeleteCookbookParams) (int64, error)
+	DeleteExpiredOIDCSignIns(ctx context.Context) error
 	DeleteExpiredRecipeShareLinks(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteFood(ctx context.Context, arg DeleteFoodParams) (int64, error)
@@ -381,8 +386,13 @@ type Querier interface {
 	SetRecipeRating(ctx context.Context, arg SetRecipeRatingParams) error
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
+	SetUserAdmin(ctx context.Context, arg SetUserAdminParams) (User, error)
 	// How a send to the webhook ended.
 	SetWebhookResult(ctx context.Context, arg SetWebhookResultParams) error
+	// The household that new people from another sign-in system join: the one
+	// with the names, or else the oldest group and its oldest household.
+	SignupHousehold(ctx context.Context, arg SignupHouseholdParams) (SignupHouseholdRow, error)
+	TakeOIDCSignIn(ctx context.Context, stateHash []byte) (TakeOIDCSignInRow, error)
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	// The time of the clock and not of the transaction: of two changes, the one

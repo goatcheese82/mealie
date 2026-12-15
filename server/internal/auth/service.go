@@ -43,6 +43,12 @@ type Config struct {
 	AllowSignup      bool
 	InviteTTL        time.Duration
 	ResetTTL         time.Duration
+	// SignupGroup and SignupHousehold name the household that people who
+	// sign in with LDAP, OpenID Connect or a proxy join. Empty means the
+	// oldest group and its oldest household.
+	SignupGroup, SignupHousehold string
+	// LDAP checks passwords with a directory. Nil when LDAP is off.
+	LDAP Directory
 }
 
 // Service implements the identity use cases.
@@ -174,39 +180,32 @@ func (s *Service) Register(ctx context.Context, inviteToken string, a NewAccount
 }
 
 // Login checks the credentials and starts a session. It returns the session token.
+// With LDAP on, the directory checks the password of a person without an
+// account and of an account that came from LDAP, and a new person gets an
+// account.
 func (s *Service) Login(ctx context.Context, login, password, userAgent string) (string, store.User, error) {
 	u, err := s.q.GetUserByLogin(ctx, strings.TrimSpace(login))
-	if errors.Is(err, pgx.ErrNoRows) {
+	found := err == nil
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", store.User{}, err
+	}
+	if s.cfg.LDAP != nil && (!found || u.AuthMethod == MethodLDAP) {
+		return s.loginLDAP(ctx, login, password, userAgent, u, found)
+	}
+	if !found {
 		burnPasswordCheck(password)
 		return "", store.User{}, ErrInvalidCredentials
 	}
-	if err != nil {
+	if err := s.checkLock(ctx, u); err != nil {
+		burnPasswordCheck(password)
 		return "", store.User{}, err
-	}
-
-	if u.LockedAt != nil {
-		if s.now().Before(u.LockedAt.Add(s.cfg.LockoutDuration)) {
-			burnPasswordCheck(password)
-			return "", store.User{}, ErrLocked
-		}
-		if err := s.q.ResetFailedLogins(ctx, u.ID); err != nil {
-			return "", store.User{}, err
-		}
 	}
 
 	if u.PasswordHash == nil || !CheckPassword(*u.PasswordHash, password) {
 		if u.PasswordHash == nil {
 			burnPasswordCheck(password)
 		}
-		res, err := s.q.RecordFailedLogin(ctx, store.RecordFailedLoginParams{ID: u.ID, MaxAttempts: int32(s.cfg.MaxLoginAttempts)})
-		if err != nil {
-			return "", store.User{}, err
-		}
-		if res.LockedAt != nil {
-			s.log.Warn("account locked after failed logins", "user_id", u.ID, "attempts", res.FailedLogins)
-			return "", store.User{}, ErrLocked
-		}
-		return "", store.User{}, ErrInvalidCredentials
+		return "", store.User{}, s.failedLogin(ctx, u)
 	}
 
 	if u.FailedLogins > 0 {
@@ -216,6 +215,51 @@ func (s *Service) Login(ctx context.Context, login, password, userAgent string) 
 	}
 	token, err := s.newSession(ctx, s.q, u.ID, userAgent)
 	return token, u, err
+}
+
+// checkLock returns ErrLocked while the account is locked, and opens a
+// lock that has run out.
+func (s *Service) checkLock(ctx context.Context, u store.User) error {
+	if u.LockedAt == nil {
+		return nil
+	}
+	if s.now().Before(u.LockedAt.Add(s.cfg.LockoutDuration)) {
+		return ErrLocked
+	}
+	return s.q.ResetFailedLogins(ctx, u.ID)
+}
+
+// failedLogin counts a wrong password and returns the error for it.
+func (s *Service) failedLogin(ctx context.Context, u store.User) error {
+	res, err := s.q.RecordFailedLogin(ctx, store.RecordFailedLoginParams{ID: u.ID, MaxAttempts: int32(s.cfg.MaxLoginAttempts)})
+	if err != nil {
+		return err
+	}
+	if res.LockedAt != nil {
+		s.log.Warn("account locked after failed logins", "user_id", u.ID, "attempts", res.FailedLogins)
+		return ErrLocked
+	}
+	return ErrInvalidCredentials
+}
+
+func (s *Service) loginLDAP(ctx context.Context, login, password, userAgent string, u store.User, found bool) (string, store.User, error) {
+	if found {
+		if err := s.checkLock(ctx, u); err != nil {
+			return "", store.User{}, err
+		}
+	}
+	a, err := s.cfg.LDAP.Authenticate(ctx, login, password)
+	if errors.Is(err, ErrInvalidCredentials) {
+		if found {
+			return "", store.User{}, s.failedLogin(ctx, u)
+		}
+		return "", store.User{}, ErrInvalidCredentials
+	}
+	if err != nil {
+		s.log.WarnContext(ctx, "LDAP sign-in failed", "error", err)
+		return "", store.User{}, ErrDirectory
+	}
+	return s.SignInExternal(ctx, a, true, userAgent)
 }
 
 func (s *Service) newSession(ctx context.Context, q *store.Queries, userID uuid.UUID, userAgent string) (string, error) {
