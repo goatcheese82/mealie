@@ -485,6 +485,36 @@ Two ways to send data of a household to another program, such as a home automati
 
 The code is in `internal/integrations`. The sends to the webhooks are River jobs in the queue `integrations`.
 
+## Admin pages
+
+An instance admin (the person of the first setup, and anybody an admin gives the permission) has the pages under Admin in the web app. Every endpoint under `/api/v1/admin` answers 403 to anybody else.
+
+| Endpoint                                             | What it does                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `GET /api/v1/admin/about`                            | Version, database, settings of the environment, the AI models, and counts of things |
+| `POST /api/v1/admin/email-test`                      | Sends a test email through the SMTP settings                                        |
+| `GET`, `POST /api/v1/admin/users`                    | Every person of every group; makes an account with a password                       |
+| `GET`, `PUT`, `DELETE /api/v1/admin/users/{id}`      | A person: account, group, household and permissions                                 |
+| `POST /api/v1/admin/users/{id}/unlock`               | Clears the lock after failed sign-ins                                               |
+| `POST /api/v1/admin/users/{id}/reset-link`           | A one-time link to choose a new password, for a server without email                |
+| `GET`, `POST /api/v1/admin/groups`                   | Every group with its counts; makes a group with its first household                 |
+| `GET`, `PUT`, `DELETE /api/v1/admin/groups/{id}`     | Renames or deletes a group                                                          |
+| `GET`, `POST /api/v1/admin/households`               | Every household of every group; makes a household in a group                        |
+| `GET`, `PUT`, `DELETE /api/v1/admin/households/{id}` | Changes the name and settings, or deletes a household                               |
+| `GET /api/v1/admin/maintenance`                      | Sizes of the data folder, and what the clean-up would remove                        |
+| `POST /api/v1/admin/maintenance/clean`               | The clean-up                                                                        |
+| `POST /api/v1/admin/ai/check`                        | Asks the text or image model a short question                                       |
+
+- An admin can move a person to a household of another group. Their recipes, plans and lists stay where they are. An admin cannot take away their own admin permission or delete their own account, so the server always has an admin.
+- A deleted account takes its sessions, API tokens, favorites and ratings with it. Its recipes, meal plans, lists and comments stay, without an owner.
+- Only a group or household without people can be deleted, and a group keeps at least one household. A delete takes the recipes, plans, lists and cookbooks of the group or household with it, and removes the image and file folders of its recipes.
+- A new name of a group keeps its slug, so the addresses of its public pages keep working.
+- The clean-up removes folders under `DATA_DIR/recipes` whose recipe is gone, and image uploads that did not finish, when they are older than an hour. Other files stay.
+- The Checks page also tries the ingredient reader (`POST /api/v1/ingredients/parse`) with the rules or the model.
+- The settings themselves (`BASE_URL`, SMTP, AI, `TZ`) are env vars in Dockhand. The pages show them and do not change them. Backups and restore come in the next part.
+
+The code is in `internal/admin` and `internal/api/admin.go`.
+
 ## Ingredient parser
 
 `POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
@@ -567,6 +597,7 @@ Not copied in this version: recipe actions, webhooks, notifiers, invites, API to
 | `internal/api`          | API operations (Huma)                                                  |
 | `internal/server`       | Router and middleware (standard library ServeMux)                      |
 | `internal/auth`         | Passwords, sessions, API tokens, invites and resets                    |
+| `internal/admin`        | Work of the instance admin: people, groups, households, clean-up       |
 | `internal/mail`         | SMTP sender                                                            |
 | `internal/slug`         | URL slugs for group and household names                                |
 | `internal/catalog`      | Tags, categories, tools, labels, units and foods                       |
