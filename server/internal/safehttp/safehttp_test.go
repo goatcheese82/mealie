@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -283,5 +284,56 @@ func TestCheck(t *testing.T) {
 		if err := c.Check(ctx, target); err != nil {
 			t.Errorf("%s: %v", target, err)
 		}
+	}
+}
+
+func TestPostJSON(t *testing.T) {
+	var got []string
+	mux := http.NewServeMux()
+	mux.HandleFunc("/hook", func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		got = append(got, r.Method+" "+r.Header.Get("Content-Type")+" "+string(body))
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("/redirect", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/hook", http.StatusFound) })
+	mux.HandleFunc("/keep", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/hook", http.StatusTemporaryRedirect)
+	})
+	mux.HandleFunc("/broken", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "no", http.StatusInternalServerError) })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	ctx := context.Background()
+	local := newClient(t, Config{AllowHosts: []string{"127.0.0.1"}})
+
+	if err := local.PostJSON(ctx, srv.URL+"/hook", []byte(`{"a":1}`)); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != `POST application/json; charset=utf-8 {"a":1}` {
+		t.Errorf("request: %q", got)
+	}
+	// A redirect is the answer. The data does not go to the next address.
+	for _, path := range []string{"/redirect", "/keep"} {
+		var status *StatusError
+		if err := local.PostJSON(ctx, srv.URL+path, []byte(`{}`)); !errors.As(err, &status) || status.Code/100 != 3 {
+			t.Errorf("%s: %v", path, err)
+		}
+	}
+	if len(got) != 1 {
+		t.Errorf("a redirect was followed: %q", got)
+	}
+	var status *StatusError
+	if err := local.PostJSON(ctx, srv.URL+"/broken", []byte(`{}`)); !errors.As(err, &status) || status.Code != 500 {
+		t.Errorf("broken: %v", err)
+	}
+	if err := newClient(t, Config{}).PostJSON(ctx, srv.URL+"/hook", []byte(`{}`)); !errors.Is(err, ErrBlocked) {
+		t.Errorf("a local address: %v", err)
+	}
+	for _, bad := range []string{"file:///etc/passwd", "ftp://example.com/x", "//example.com", "http://", ""} {
+		if err := local.PostJSON(ctx, bad, []byte(`{}`)); !errors.Is(err, ErrBadURL) {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+	if len(got) != 1 {
+		t.Errorf("requests: %q", got)
 	}
 }

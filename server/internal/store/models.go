@@ -200,6 +200,17 @@ type Recipe struct {
 	ImageVersion    *string
 }
 
+type RecipeAction struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Kind        string
+	Title       string
+	Url         string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type RecipeAsset struct {
 	ID        uuid.UUID
 	RecipeID  uuid.UUID
@@ -448,4 +459,20 @@ type User struct {
 	LockedAt           *time.Time
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+}
+
+type Webhook struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Name        string
+	Url         string
+	Enabled     bool
+	RunMinute   int16
+	LastRunOn   *time.Time
+	LastSentAt  *time.Time
+	LastProblem string
+	LastStatus  int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
