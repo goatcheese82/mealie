@@ -251,15 +251,25 @@ func TestNotifiers(t *testing.T) {
 		if res.OK || res.Problem != "blocked" {
 			t.Errorf("private: %+v", res)
 		}
-		var ntfy notifier
-		ben.want(201, "POST", notifiers, obj{"name": "Ntfy", "url": "ntfy://192.168.1.1/kitchen?scheme=http", "enabled": true, "events": []string{}}, &ntfy)
-		ben.want(200, "POST", notifiers+"/"+ntfy.ID+"/test", nil, &res)
-		if res.OK || res.Problem != "blocked" {
-			t.Errorf("ntfy: %+v", res)
+		ben.want(204, "DELETE", notifiers+"/"+private.ID, nil, nil)
+		// Services that take a host of their own go through the guard too,
+		// over HTTP or not.
+		for _, address := range []string{
+			"ntfy://192.168.1.1/kitchen?scheme=http",
+			"gotify://10.0.0.2/Aabcdefghijklmn",
+			"matrix://user:pass@10.0.0.3/?rooms=!room:example.com",
+			"smtp://user:pass@10.0.0.4:25/?from=a@example.com&to=b@example.com",
+			"mqtt://10.0.0.5:1883/kitchen",
+		} {
+			var n notifier
+			ben.want(201, "POST", notifiers, obj{"name": "Home", "url": address, "enabled": true, "events": []string{}}, &n)
+			ben.want(200, "POST", notifiers+"/"+n.ID+"/test", nil, &res)
+			if res.OK || res.Problem != "blocked" {
+				t.Errorf("%s: %+v", n.Service, res)
+			}
+			ben.want(204, "DELETE", notifiers+"/"+n.ID, nil, nil)
 		}
-		for _, id := range []string{failing.ID, private.ID, ntfy.ID} {
-			ben.want(204, "DELETE", notifiers+"/"+id, nil, nil)
-		}
+		ben.want(204, "DELETE", notifiers+"/"+failing.ID, nil, nil)
 	})
 
 	t.Run("a failed message is tried again, and written down at the last try", func(t *testing.T) {

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -232,7 +233,9 @@ func detail(err error, rawURL string) string {
 }
 
 // sender makes the Shoutrrr sender of an address. It connects to nothing.
-func (s *Service) sender(rawURL string) (interface {
+// dial is the dialer of the services that connect without HTTP, such as
+// smtp and mqtt. Nil means the guard's.
+func (s *Service) sender(rawURL string, dial func(ctx context.Context, network, address string) (net.Conn, error)) (interface {
 	SendContext(ctx context.Context, message string, params *types.Params) []error
 	Close() error
 }, error) {
@@ -243,8 +246,11 @@ func (s *Service) sender(rawURL string) (interface {
 	if !slices.Contains(s.services, service) {
 		return nil, &AddressError{Detail: "this server does not send to the service " + service}
 	}
+	if dial == nil {
+		dial = s.http.DialContext
+	}
 	sender, err := shoutrrr.NewSenderWithOptions(nil, types.SenderOptions{
-		HTTPClient: s.http.HTTPClient(), DialContext: s.http.DialContext, Timeout: SendTimeout,
+		HTTPClient: s.http.HTTPClient(), DialContext: dial, Timeout: SendTimeout,
 	}, rawURL)
 	if err != nil {
 		return nil, &AddressError{Detail: detail(err, rawURL)}
@@ -254,7 +260,18 @@ func (s *Service) sender(rawURL string) (interface {
 
 // shout sends a message through the Shoutrrr address and says how it ended.
 func (s *Service) shout(ctx context.Context, rawURL, title, body string) NotifyResult {
-	sender, err := s.sender(rawURL)
+	// Some services, such as mqtt, try to connect again and again and then
+	// say only that the time ran out. The dialer remembers that the guard
+	// stopped them.
+	var blocked atomic.Bool
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		conn, err := s.http.DialContext(ctx, network, address)
+		if errors.Is(err, safehttp.ErrBlocked) {
+			blocked.Store(true)
+		}
+		return conn, err
+	}
+	sender, err := s.sender(rawURL, dial)
 	if err != nil {
 		return NotifyResult{Problem: ProblemFailed, Detail: detail(err, rawURL)}
 	}
@@ -267,7 +284,7 @@ func (s *Service) shout(ctx context.Context, rawURL, title, body string) NotifyR
 	switch {
 	case err == nil:
 		return NotifyResult{}
-	case errors.Is(err, safehttp.ErrBlocked):
+	case errors.Is(err, safehttp.ErrBlocked), blocked.Load():
 		return NotifyResult{Problem: ProblemBlocked}
 	default:
 		return NotifyResult{Problem: ProblemFailed, Detail: detail(err, rawURL)}
@@ -293,7 +310,7 @@ func (s *Service) cleanNotifier(in *NotifierInput, needURL bool) error {
 		return &AddressError{Detail: "the address is too long"}
 	}
 	if in.URL != "" || needURL {
-		sender, err := s.sender(in.URL)
+		sender, err := s.sender(in.URL, nil)
 		if err != nil {
 			return err
 		}

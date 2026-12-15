@@ -55,10 +55,10 @@ func TestAllowServices(t *testing.T) {
 		}
 	}
 	s := &Service{services: some}
-	if _, err := s.sender("gotify://example.com/token"); err == nil || !strings.Contains(err.Error(), "does not send to the service gotify") {
+	if _, err := s.sender("gotify://example.com/token", nil); err == nil || !strings.Contains(err.Error(), "does not send to the service gotify") {
 		t.Errorf("gotify: %v", err)
 	}
-	if _, err := s.sender("nonsense"); err == nil || !strings.Contains(err.Error(), "name of a service") {
+	if _, err := s.sender("nonsense", nil); err == nil || !strings.Contains(err.Error(), "name of a service") {
 		t.Errorf("nonsense: %v", err)
 	}
 }
