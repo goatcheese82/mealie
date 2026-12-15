@@ -509,11 +509,32 @@ An instance admin (the person of the first setup, and anybody an admin gives the
 - A deleted account takes its sessions, API tokens, favorites and ratings with it. Its recipes, meal plans, lists and comments stay, without an owner.
 - Only a group or household without people can be deleted, and a group keeps at least one household. A delete takes the recipes, plans, lists and cookbooks of the group or household with it, and removes the image and file folders of its recipes.
 - A new name of a group keeps its slug, so the addresses of its public pages keep working.
-- The clean-up removes folders under `DATA_DIR/recipes` whose recipe is gone, and image uploads that did not finish, when they are older than an hour. Other files stay.
+- The clean-up removes folders under `DATA_DIR/recipes` whose recipe is gone, and image and backup uploads that did not finish, when they are older than an hour. It also removes the folder of a restore that stopped, after a day. Other files stay.
 - The Checks page also tries the ingredient reader (`POST /api/v1/ingredients/parse`) with the rules or the model.
-- The settings themselves (`BASE_URL`, SMTP, AI, `TZ`) are env vars in Dockhand. The pages show them and do not change them. Backups and restore come in the next part.
+- The settings themselves (`BASE_URL`, SMTP, AI, `TZ`) are env vars in Dockhand. The pages show them and do not change them.
 
 The code is in `internal/admin` and `internal/api/admin.go`.
+
+### Backups
+
+A backup is one zip file with every row of the database and the images and files of the recipes. The admin page Backups makes, uploads, downloads, restores and deletes them. The files are in `DATA_DIR/backups`, so the volume of the data folder holds them; copy them off the server too.
+
+| Endpoint                                     | What it does                                                    |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `GET`, `POST /api/v1/admin/backups`          | The backups, the newest first; makes a backup now               |
+| `POST /api/v1/admin/backups/upload?name=`    | Keeps a backup sent as the body (`application/zip`), up to 8 GB |
+| `GET`, `DELETE /api/v1/admin/backups/{name}` | Downloads or deletes a backup                                   |
+| `POST /api/v1/admin/backups/{name}/restore`  | Replaces all the data with the backup                           |
+
+- The zip has `mealie-backup.json` (format, version, database version, tables with their columns and row counts), `database/<table>.tsv` in the text format of `COPY`, and `data/recipes/...`. The rows come from one snapshot (a repeatable-read transaction), so they fit together.
+- The tables of goose, River and the instance id are not in a backup. Jobs that wait in River stay on the server.
+- A backup restores only on a server with the same database version (the last migration). An older backup needs a server of its version: restore it there, then upgrade. The page says which backups fit.
+- A restore checks the whole file first: the manifest, the columns of every table, and the names of the files, so nothing lands outside `DATA_DIR/recipes`. Then one transaction empties the tables and copies the rows in the order of their foreign keys, and the recipe folder is swapped. If anything fails, nothing changes.
+- The sessions and API tokens come from the backup. A person whose session is not in the backup is signed out, the admin who restores too.
+- A backup has password hashes, API token hashes and webhook secrets. Keep the downloads safe.
+- There are no automatic backups. For a schedule, call `POST /api/v1/admin/backups` with an API token of an admin, or back up the Postgres database and the data folder with the tools of the host.
+
+The code is in `internal/backup` and `internal/api/backups.go`.
 
 ## Ingredient parser
 
@@ -598,6 +619,7 @@ Not copied in this version: recipe actions, webhooks, notifiers, invites, API to
 | `internal/server`       | Router and middleware (standard library ServeMux)                      |
 | `internal/auth`         | Passwords, sessions, API tokens, invites and resets                    |
 | `internal/admin`        | Work of the instance admin: people, groups, households, clean-up       |
+| `internal/backup`       | Backups of the whole server, and restore                               |
 | `internal/mail`         | SMTP sender                                                            |
 | `internal/slug`         | URL slugs for group and household names                                |
 | `internal/catalog`      | Tags, categories, tools, labels, units and foods                       |

@@ -37,3 +37,22 @@ export function householdsOf<T extends { group: { id: string }; name: string }>(
 		.filter((h) => h.group.id === groupId)
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export type Backup = components['schemas']['BackupOut'];
+
+/**
+ * What a backup file is to this server: ready to restore, a backup of
+ * another database version, or a file that is not a backup.
+ */
+export function backupState(
+	b: Backup,
+	serverVersion: number
+): 'ready' | 'otherVersion' | 'invalid' {
+	if (!b.valid) return 'invalid';
+	return b.fits && b.databaseVersion === serverVersion ? 'ready' : 'otherVersion';
+}
+
+/** True when a file name looks like a zip file. */
+export function isZipName(name: string): boolean {
+	return name.toLowerCase().endsWith('.zip');
+}

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, householdsOf, isPublicBaseUrl } from './format.js';
+import {
+	backupState,
+	formatBytes,
+	householdsOf,
+	isPublicBaseUrl,
+	isZipName,
+	type Backup
+} from './format.js';
 
 describe('formatBytes', () => {
 	it('picks the unit', () => {
@@ -31,5 +38,34 @@ describe('householdsOf', () => {
 		];
 		expect(householdsOf(all, 'g1').map((h) => h.name)).toEqual(['Annex', 'Smiths']);
 		expect(householdsOf(all, 'g3')).toEqual([]);
+	});
+});
+
+describe('backupState', () => {
+	const backup: Backup = {
+		name: 'mealie-2026-12-15T10-00-00Z.zip',
+		size: 100,
+		createdAt: '2026-12-15T10:00:00Z',
+		valid: true,
+		fits: true,
+		version: '1.0.0',
+		databaseVersion: 17,
+		recipes: 3,
+		users: 2,
+		files: 4
+	};
+	it('reads the backup', () => {
+		expect(backupState(backup, 17)).toBe('ready');
+		expect(backupState({ ...backup, fits: false, databaseVersion: 16 }, 17)).toBe('otherVersion');
+		// The list can be older than an upgrade of the server.
+		expect(backupState(backup, 18)).toBe('otherVersion');
+		expect(backupState({ ...backup, valid: false, fits: false }, 17)).toBe('invalid');
+	});
+});
+
+describe('isZipName', () => {
+	it('checks the extension', () => {
+		expect(isZipName('backup.ZIP')).toBe(true);
+		expect(isZipName('backup.zip.txt')).toBe(false);
 	});
 });
