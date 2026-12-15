@@ -20,6 +20,7 @@ type Querier interface {
 	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
 	CountCookbooks(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountMealPlanRules(ctx context.Context, householdID uuid.UUID) (int64, error)
+	CountNotifiers(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountRecipeActions(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountRecipeAssets(ctx context.Context, recipeID uuid.UUID) (int64, error)
 	CountRecipeComments(ctx context.Context, recipeID uuid.UUID) (int64, error)
@@ -50,6 +51,7 @@ type Querier interface {
 	CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error)
 	CreateMealPlanEntry(ctx context.Context, arg CreateMealPlanEntryParams) (MealPlanEntry, error)
 	CreateMealPlanRule(ctx context.Context, arg CreateMealPlanRuleParams) (MealPlanRule, error)
+	CreateNotifier(ctx context.Context, arg CreateNotifierParams) (Notifier, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
 	CreateRecipeAction(ctx context.Context, arg CreateRecipeActionParams) (RecipeAction, error)
@@ -77,6 +79,7 @@ type Querier interface {
 	DeleteMealPlanEntry(ctx context.Context, arg DeleteMealPlanEntryParams) (MealPlanEntry, error)
 	DeleteMealPlanFeed(ctx context.Context, householdID uuid.UUID) (int64, error)
 	DeleteMealPlanRule(ctx context.Context, arg DeleteMealPlanRuleParams) (int64, error)
+	DeleteNotifier(ctx context.Context, arg DeleteNotifierParams) (int64, error)
 	DeleteOldImportBatches(ctx context.Context, householdID uuid.UUID) error
 	DeleteRecipe(ctx context.Context, arg DeleteRecipeParams) (int64, error)
 	DeleteRecipeAction(ctx context.Context, arg DeleteRecipeActionParams) (int64, error)
@@ -118,6 +121,10 @@ type Querier interface {
 	GetMealPlanFeed(ctx context.Context, householdID uuid.UUID) (MealPlanFeed, error)
 	GetMealPlanFeedByToken(ctx context.Context, token string) (GetMealPlanFeedByTokenRow, error)
 	GetMealPlanRule(ctx context.Context, arg GetMealPlanRuleParams) (MealPlanRule, error)
+	GetNotifier(ctx context.Context, arg GetNotifierParams) (Notifier, error)
+	// The notifier for the worker that sends. A notifier that is off, or
+	// gone, gets nothing.
+	GetNotifierForJob(ctx context.Context, id uuid.UUID) (Notifier, error)
 	// A group has public pages when one of its households is not private.
 	GetPublicGroup(ctx context.Context, slug string) (Group, error)
 	// A recipe that people who are not signed in can read: it is public, and
@@ -141,6 +148,7 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	// Matches an email or a username, without regard to case.
 	GetUserByLogin(ctx context.Context, login string) (User, error)
+	GetUserFullName(ctx context.Context, id uuid.UUID) (string, error)
 	GetWebhook(ctx context.Context, arg GetWebhookParams) (Webhook, error)
 	// The webhook for the worker that sends. A webhook that is off, or gone,
 	// gets nothing.
@@ -232,6 +240,9 @@ type Querier interface {
 	// The rules for a meal on a weekday. Without a weekday, only the rules
 	// for every day.
 	ListMealPlanRulesFor(ctx context.Context, arg ListMealPlanRulesForParams) ([]MealPlanRule, error)
+	// The notifiers of a household that are on and want a kind of event.
+	ListNotifierIDsForEvent(ctx context.Context, arg ListNotifierIDsForEventParams) ([]uuid.UUID, error)
+	ListNotifiers(ctx context.Context, householdID uuid.UUID) ([]Notifier, error)
 	// Every food of a group with all its names, for the ingredient parser.
 	ListParserFoods(ctx context.Context, groupID uuid.UUID) ([]ListParserFoodsRow, error)
 	// Every unit of a group with all its spellings, for the ingredient parser.
@@ -349,6 +360,8 @@ type Querier interface {
 	// Gives each entry the place that it has in the list of ids.
 	SetMealPlanPositions(ctx context.Context, arg SetMealPlanPositionsParams) error
 	SetMemberPermissions(ctx context.Context, arg SetMemberPermissionsParams) (User, error)
+	// How a message to the notifier ended.
+	SetNotifierResult(ctx context.Context, arg SetNotifierResultParams) error
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
 	SetRecipeFavorite(ctx context.Context, arg SetRecipeFavoriteParams) error
 	SetRecipeImageVersion(ctx context.Context, arg SetRecipeImageVersionParams) (Recipe, error)
@@ -373,6 +386,8 @@ type Querier interface {
 	UpdateLabel(ctx context.Context, arg UpdateLabelParams) (Label, error)
 	UpdateMealPlanEntry(ctx context.Context, arg UpdateMealPlanEntryParams) (MealPlanEntry, error)
 	UpdateMealPlanRule(ctx context.Context, arg UpdateMealPlanRuleParams) (MealPlanRule, error)
+	// An empty @url keeps the address.
+	UpdateNotifier(ctx context.Context, arg UpdateNotifierParams) (Notifier, error)
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
 	UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Recipe, error)
 	UpdateRecipeAction(ctx context.Context, arg UpdateRecipeActionParams) (RecipeAction, error)

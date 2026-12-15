@@ -1,7 +1,8 @@
 // Package integrations sends data of a household to other programs. A
 // recipe action is a button on the recipe page that opens an address or
 // sends the recipe to one. A webhook gets the meal plan of the day, each
-// day at its time.
+// day at its time. A notifier tells a chat or push service when something
+// happens in the household.
 //
 // The server sends only through the address guard of internal/safehttp,
 // so a person cannot make it call a program on the network of the server.
@@ -98,8 +99,9 @@ type Planner interface {
 
 // Config is what a Service needs.
 type Config struct {
-	Pool    *pgxpool.Pool
-	HTTP    Poster
+	Pool *pgxpool.Pool
+	// HTTP is the address guard. Every send goes through it.
+	HTTP    Guard
 	Planner Planner
 	// BaseURL is the public address of the server, without a slash at the end.
 	BaseURL string
@@ -113,7 +115,7 @@ type Config struct {
 type Service struct {
 	pool    *pgxpool.Pool
 	q       *store.Queries
-	http    Poster
+	http    Guard
 	planner Planner
 	baseURL string
 	zone    *time.Location
@@ -150,6 +152,7 @@ func New(cfg Config) (*Service, error) {
 	}
 	registry := river.NewWorkers()
 	river.AddWorker(registry, &webhookWorker{s: s})
+	river.AddWorker(registry, &notifyWorker{s: s})
 	client, err := river.NewClient(riverpgxv5.New(cfg.Pool), &river.Config{
 		Queues:  map[string]river.QueueConfig{queue: {MaxWorkers: workers}},
 		Workers: registry,

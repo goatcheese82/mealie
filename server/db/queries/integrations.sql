@@ -69,3 +69,46 @@ RETURNING sqlc.embed(w), h.name AS household_name;
 -- name: SetWebhookResult :exec
 -- How a send to the webhook ended.
 UPDATE webhooks SET last_sent_at = @sent_at, last_problem = @problem, last_status = @status WHERE id = @id;
+
+-- name: ListNotifiers :many
+SELECT * FROM notifiers WHERE household_id = @household_id ORDER BY lower(name), id;
+
+-- name: GetNotifier :one
+SELECT * FROM notifiers WHERE id = @id AND household_id = @household_id;
+
+-- name: GetNotifierForJob :one
+-- The notifier for the worker that sends. A notifier that is off, or
+-- gone, gets nothing.
+SELECT * FROM notifiers WHERE id = @id AND enabled;
+
+-- name: CountNotifiers :one
+SELECT count(*) FROM notifiers WHERE household_id = @household_id;
+
+-- name: CreateNotifier :one
+INSERT INTO notifiers (group_id, household_id, name, url, enabled, events)
+VALUES (@group_id, @household_id, @name, @url, @enabled, @events)
+RETURNING *;
+
+-- name: UpdateNotifier :one
+-- An empty @url keeps the address.
+UPDATE notifiers
+SET name = @name, url = CASE WHEN @url::text = '' THEN url ELSE @url::text END, enabled = @enabled, events = @events,
+    updated_at = now()
+WHERE id = @id AND household_id = @household_id
+RETURNING *;
+
+-- name: DeleteNotifier :execrows
+DELETE FROM notifiers WHERE id = @id AND household_id = @household_id;
+
+-- name: ListNotifierIDsForEvent :many
+-- The notifiers of a household that are on and want a kind of event.
+SELECT id FROM notifiers
+WHERE household_id = @household_id AND enabled AND @event::text = ANY (events)
+ORDER BY id;
+
+-- name: SetNotifierResult :exec
+-- How a message to the notifier ended.
+UPDATE notifiers SET last_sent_at = @sent_at, last_problem = @problem, last_detail = @detail WHERE id = @id;
+
+-- name: GetUserFullName :one
+SELECT full_name FROM users WHERE id = @id;
