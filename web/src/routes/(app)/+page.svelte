@@ -23,14 +23,14 @@
 	<h1 class="text-3xl font-semibold tracking-tight">
 		{m.home_welcome({ name: data.user.fullName || data.user.username })}
 	</h1>
-	<p class="mt-2 text-muted-foreground">{m.home_next()}</p>
+	<p class="mt-2 text-muted-foreground">{m.home_tagline()}</p>
 </div>
 
 <Card title={m.home_latest()}>
 	<div class="grid gap-4">
 		<Timeline limit={5} more={false} empty={m.timeline_empty_group()} />
 		<p>
-			<a href={resolve('/(app)/timeline')} class="text-sm underline underline-offset-4">
+			<a href={resolve('/(app)/timeline')} class="text-sm text-link underline underline-offset-4">
 				{m.home_timeline_link()}
 			</a>
 		</p>

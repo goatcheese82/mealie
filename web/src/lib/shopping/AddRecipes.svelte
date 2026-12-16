@@ -184,7 +184,7 @@
 										inputmode="decimal"
 										maxlength={8}
 										disabled={!row.on}
-										class="h-9 w-20 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+										class="h-9 w-20 rounded-md border border-input bg-card px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 									/>
 								</label>
 							{/if}

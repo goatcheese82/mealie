@@ -136,7 +136,7 @@
 							aria-label={m.planner_feed_time_of({ meal: typeLabel[t]() })}
 							bind:value={choices.times[t]}
 							disabled={!choices.types[t]}
-							class="h-9 rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+							class="h-9 rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 						/>
 						{#if choices.types[t] && choices.times[t]}
 							<Button variant="ghost" size="sm" onclick={() => (choices.times[t] = '')}>

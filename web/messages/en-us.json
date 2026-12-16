@@ -51,7 +51,6 @@
 	"nav_admin": "Admin",
 	"sign_out": "Sign out",
 	"home_welcome": "Hi {name}",
-	"home_next": "Sharing, integrations and the admin pages come next.",
 	"profile_title": "Profile",
 	"profile_submit": "Save profile",
 	"password_title": "Password",
@@ -1173,5 +1172,11 @@
 	"admin_parser_conf_quantity": "quantity {value}",
 	"admin_parser_conf_unit": "unit {value}",
 	"admin_parser_conf_food": "food {value}",
-	"admin_parser_conf_note": "note {value}"
+	"admin_parser_conf_note": "note {value}",
+	"theme_label": "Theme",
+	"theme_system": "Device",
+	"theme_light": "Light",
+	"theme_dark": "Dark",
+	"theme_hint": "Saved in this browser only.",
+	"theme_button": "Theme: {name}. Change the theme."
 }

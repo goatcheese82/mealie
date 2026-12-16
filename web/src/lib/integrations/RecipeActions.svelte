@@ -118,7 +118,7 @@
 		<p class="text-sm">
 			<a
 				href={resolve('/(app)/household/actions')}
-				class="text-primary underline-offset-4 hover:underline"
+				class="text-link underline-offset-4 hover:underline"
 			>
 				{m.actions_manage()}
 			</a>

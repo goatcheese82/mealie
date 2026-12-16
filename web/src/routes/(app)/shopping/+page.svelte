@@ -126,7 +126,7 @@
 							<div class="min-w-0 flex-1 basis-56">
 								<a
 									href={resolve('/(app)/shopping/[id]', { id: list.id })}
-									class="font-medium break-words text-primary underline-offset-4 hover:underline"
+									class="font-medium break-words text-link underline-offset-4 hover:underline"
 								>
 									{list.name}
 								</a>

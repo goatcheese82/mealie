@@ -354,10 +354,7 @@
 {/snippet}
 
 <p>
-	<a
-		href={resolve('/(app)/shopping')}
-		class="text-sm text-primary underline-offset-4 hover:underline"
-	>
+	<a href={resolve('/(app)/shopping')} class="text-sm text-link underline-offset-4 hover:underline">
 		{m.shopping_back()}
 	</a>
 </p>
@@ -442,7 +439,7 @@
 				enterkeyhint="done"
 				placeholder={m.shopping_add_placeholder()}
 				aria-describedby="shopping-line-hint"
-				class="h-10 w-full min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 py-1 shadow-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				class="h-10 w-full min-w-0 flex-1 rounded-md border border-input bg-card px-3 py-1 shadow-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
 			/>
 			<Button type="submit" class="h-10" disabled={adding}>{m.shopping_add_button()}</Button>
 		</div>
@@ -531,7 +528,7 @@
 						<div class="min-w-0 flex-1 basis-48">
 							<a
 								href={resolve('/(app)/recipe/[slug]', { slug: r.recipe.slug })}
-								class="font-medium break-words text-primary underline-offset-4 hover:underline"
+								class="font-medium break-words text-link underline-offset-4 hover:underline"
 							>
 								{name}
 							</a>

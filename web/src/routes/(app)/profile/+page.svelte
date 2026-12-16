@@ -7,6 +7,7 @@
 	import Card from '#lib/components/ui/card.svelte';
 	import Field from '#lib/components/ui/field.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import ThemeSwitch from '#lib/theme/ThemeSwitch.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -51,7 +52,7 @@
 
 <svelte:head><title>{m.profile_title()} · {m.app_name()}</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">{m.profile_title()}</h1>
+<h1 class="text-3xl font-semibold tracking-tight">{m.profile_title()}</h1>
 
 <Card title={m.profile_title()}>
 	<form class="grid max-w-md gap-4" onsubmit={saveProfile}>
@@ -95,3 +96,7 @@
 		</form>
 	</Card>
 {/if}
+
+<Card title={m.theme_label()} description={m.theme_hint()}>
+	<ThemeSwitch />
+</Card>

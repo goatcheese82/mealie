@@ -29,3 +29,5 @@ Vite sends `/api` requests to `http://localhost:9000`. Set `MEALIE_API_URL` to u
 - **API calls:** use the typed client in `src/lib/api/client.ts`. Do not edit `schema.d.ts`; it comes from the server's OpenAPI spec.
 - **Components:** shadcn-svelte is set up in `components.json`. Add a component with `npx shadcn-svelte@latest add button`. The code goes into `src/lib/components/ui`, and we own it.
 - **Text:** every string a user reads goes in `messages/en-us.json` and is used as `m.key()` from `#lib/paraglide/messages.js`.
+- **Colours:** the tokens are in `src/routes/layout.css`, made from the Tapboox palette, for a light and a dark theme. Use the token classes (`bg-card`, `text-muted-foreground`, `text-link`, `text-success`, `bg-destructive`), not a fixed colour such as `text-red-600`, so that both themes stay right. Keep text at a contrast of 4.5:1 or more.
+- **Theme:** `src/lib/theme` holds the choice of a person: the same as the device, light or dark. It is kept in the browser. The script in `src/app.html` sets it before the first paint.

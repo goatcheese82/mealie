@@ -68,14 +68,14 @@
 			{/if}
 			{#if recipe.marks?.rating !== undefined}
 				<span class="mr-1 flex items-center gap-1 text-muted-foreground">
-					<Star class="size-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
+					<Star class="size-3.5 fill-star text-star-edge" aria-hidden="true" />
 					<span class="sr-only">{m.marks_rating_label()}</span>
 					{ratingText(recipe.marks.rating, getLocale())}
 				</span>
 			{/if}
 			{#if recipe.marks?.favorite}
 				<span class="mr-1 flex items-center gap-1 text-muted-foreground">
-					<Heart class="size-3.5 fill-rose-500 text-rose-500" aria-hidden="true" />
+					<Heart class="size-3.5 fill-favorite text-favorite" aria-hidden="true" />
 					{m.marks_favorite()}
 				</span>
 			{/if}

@@ -137,7 +137,7 @@
 
 <svelte:head><title>{m.household_title()} · {m.app_name()}</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">{household?.name ?? m.household_title()}</h1>
+<h1 class="text-3xl font-semibold tracking-tight">{household?.name ?? m.household_title()}</h1>
 
 {#if household && canManage}
 	<Card title={m.household_settings()}>
@@ -155,7 +155,7 @@
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.household_first_day()}
 				<select
-					class="h-9 rounded-md border border-input bg-transparent px-3 text-sm font-normal"
+					class="h-9 rounded-md border border-input bg-card px-3 text-sm font-normal"
 					bind:value={household.firstDayOfWeek}
 				>
 					{#each days as day, i (i)}
@@ -173,7 +173,7 @@
 		<li>
 			<a
 				href={resolve('/(app)/household/actions')}
-				class="font-medium text-primary underline-offset-4 hover:underline"
+				class="font-medium text-link underline-offset-4 hover:underline"
 			>
 				{m.household_actions_link()}
 			</a>
@@ -183,7 +183,7 @@
 			<li>
 				<a
 					href={resolve('/(app)/household/webhooks')}
-					class="font-medium text-primary underline-offset-4 hover:underline"
+					class="font-medium text-link underline-offset-4 hover:underline"
 				>
 					{m.household_webhooks_link()}
 				</a>
@@ -192,7 +192,7 @@
 			<li>
 				<a
 					href={resolve('/(app)/household/notifiers')}
-					class="font-medium text-primary underline-offset-4 hover:underline"
+					class="font-medium text-link underline-offset-4 hover:underline"
 				>
 					{m.household_notifiers_link()}
 				</a>

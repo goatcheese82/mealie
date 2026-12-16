@@ -15,9 +15,9 @@
 		<span class="relative inline-flex">
 			<Star class="size-4 text-muted-foreground/40" />
 			{#if fill === 'full'}
-				<Star class="absolute inset-0 size-4 fill-amber-400 text-amber-500" />
+				<Star class="absolute inset-0 size-4 fill-star text-star-edge" />
 			{:else if fill === 'half'}
-				<StarHalf class="absolute inset-0 size-4 fill-amber-400 text-amber-500" />
+				<StarHalf class="absolute inset-0 size-4 fill-star text-star-edge" />
 			{/if}
 		</span>
 	{/each}

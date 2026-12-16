@@ -179,7 +179,7 @@
 					href={servicesDoc}
 					target="_blank"
 					rel="noopener noreferrer"
-					class="text-primary underline-offset-4 hover:underline"
+					class="text-link underline-offset-4 hover:underline"
 				>
 					{m.notifiers_services_link()}
 				</a>
@@ -227,7 +227,7 @@
 
 <div>
 	<p class="text-sm">
-		<a href={resolve('/(app)/household')} class="text-primary underline-offset-4 hover:underline">
+		<a href={resolve('/(app)/household')} class="text-link underline-offset-4 hover:underline">
 			{m.integrations_back()}
 		</a>
 	</p>

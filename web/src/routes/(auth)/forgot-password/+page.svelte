@@ -47,7 +47,7 @@
 				<Button type="submit" disabled={busy}>{m.forgot_submit()}</Button>
 			</form>
 		{/if}
-		<a class="text-sm underline-offset-4 hover:underline" href={resolve('/(auth)/login')}>
+		<a class="text-sm text-link underline-offset-4 hover:underline" href={resolve('/(auth)/login')}>
 			{m.back_to_login()}
 		</a>
 	</div>

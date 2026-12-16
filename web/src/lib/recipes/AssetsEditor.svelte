@@ -96,7 +96,7 @@
 				bind:this={input}
 				type="file"
 				onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
-				class="w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm file:font-medium"
+				class="w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:text-sm file:font-medium"
 			/>
 		</div>
 		<Field

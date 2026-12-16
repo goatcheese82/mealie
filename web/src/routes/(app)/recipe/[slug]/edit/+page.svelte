@@ -58,5 +58,5 @@
 	/>
 {:else}
 	<Alert tone="error">{m.recipe_cannot_edit()}</Alert>
-	<p><a class="underline" href={view(data.recipe.slug)}>{m.recipe_back()}</a></p>
+	<p><a class="text-link underline" href={view(data.recipe.slug)}>{m.recipe_back()}</a></p>
 {/if}

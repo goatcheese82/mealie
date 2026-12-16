@@ -92,10 +92,13 @@
 		/>
 		<Button type="submit" disabled={busy}>{m.login_submit()}</Button>
 		<div class="flex justify-between text-sm">
-			<a class="underline-offset-4 hover:underline" href={resolve('/(auth)/forgot-password')}>
+			<a
+				class="text-link underline-offset-4 hover:underline"
+				href={resolve('/(auth)/forgot-password')}
+			>
 				{m.login_forgot()}
 			</a>
-			<a class="underline-offset-4 hover:underline" href={resolve('/(auth)/register')}>
+			<a class="text-link underline-offset-4 hover:underline" href={resolve('/(auth)/register')}>
 				{m.login_register()}
 			</a>
 		</div>

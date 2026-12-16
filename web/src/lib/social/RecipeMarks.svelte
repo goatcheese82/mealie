@@ -53,7 +53,7 @@
 	<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
 		<Button variant="outline" disabled={busy} onclick={() => favorite(!marks.favorite)}>
 			<Heart
-				class={cn('size-4', marks.favorite && 'fill-rose-500 text-rose-500')}
+				class={cn('size-4', marks.favorite && 'fill-favorite text-favorite')}
 				aria-hidden="true"
 			/>
 			{marks.favorite ? m.marks_favorite_remove() : m.marks_favorite_add()}
@@ -72,9 +72,9 @@
 				>
 					<Star class="size-5 text-muted-foreground" aria-hidden="true" />
 					{#if fill === 'full'}
-						<Star class="absolute size-5 fill-amber-400 text-amber-500" aria-hidden="true" />
+						<Star class="absolute size-5 fill-star text-star-edge" aria-hidden="true" />
 					{:else if fill === 'half'}
-						<StarHalf class="absolute size-5 fill-amber-400 text-amber-500" aria-hidden="true" />
+						<StarHalf class="absolute size-5 fill-star text-star-edge" aria-hidden="true" />
 					{/if}
 				</button>
 			{/each}

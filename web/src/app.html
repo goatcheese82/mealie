@@ -4,6 +4,17 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<meta name="theme-color" content="#2b1620" />
+		<script>
+			// Sets the theme before the first paint, so a dark page never flashes light.
+			// src/lib/theme has the same key and the same rule.
+			try {
+				var t = localStorage.getItem('mealie-theme');
+				var dark =
+					t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+				document.documentElement.classList.toggle('dark', dark);
+			} catch (e) {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

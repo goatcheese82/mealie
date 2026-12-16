@@ -103,7 +103,7 @@
 </svelte:head>
 
 <p class="text-sm">
-	<a href={resolve('/(app)/admin/users')} class="text-primary underline-offset-4 hover:underline">
+	<a href={resolve('/(app)/admin/users')} class="text-link underline-offset-4 hover:underline">
 		{m.admin_users_back()}
 	</a>
 </p>

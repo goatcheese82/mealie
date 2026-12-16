@@ -49,7 +49,7 @@
 
 <svelte:head><title>{m.tokens_title()} · {m.app_name()}</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">{m.tokens_title()}</h1>
+<h1 class="text-3xl font-semibold tracking-tight">{m.tokens_title()}</h1>
 
 <Card title={m.tokens_create()} description={m.tokens_description()}>
 	<form class="grid max-w-md gap-4" onsubmit={create}>
