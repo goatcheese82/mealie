@@ -1618,6 +1618,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete many recipes
+         * @description Only the owner of a recipe and admins can delete it. All or nothing: when you cannot change one of the recipes, nothing changes and the answer is 403 with the names of those recipes. An id that is not a recipe of your group gives 404.
+         */
+        post: operations["bulk-delete-recipes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/bulk/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export many recipes as one file
+         * @description A zip file with one file `{slug}.zip` for each recipe, the same file as GET /api/v1/recipes/{id}/export/recipe.zip gives. Import each one with POST /api/v1/recipes/import/file. An id that is not a recipe of your group gives 404.
+         */
+        get: operations["bulk-export-recipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/bulk/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change many recipes
+         * @description Adds tags and categories to the recipes, and sets the settings that the body names. All or nothing: when you cannot change one of the recipes, nothing changes and the answer is 403 with the names of those recipes. An id that is not a recipe of your group gives 404.
+         */
+        post: operations["bulk-update-recipes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/import/apps": {
         parameters: {
             query?: never;
@@ -4287,6 +4347,39 @@ export interface components {
             yieldQuantity?: number;
             yieldText?: string;
         };
+        RecipeBulkDeleteIn: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeBulkDeleteIn.json
+             */
+            readonly $schema?: string;
+            recipeIds: string[] | null;
+        };
+        RecipeBulkOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeBulkOut.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            count: number;
+        };
+        RecipeBulkUpdateIn: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/RecipeBulkUpdateIn.json
+             */
+            readonly $schema?: string;
+            /** @description Categories to add. The recipes keep their other categories. */
+            categoryIds?: string[] | null;
+            recipeIds: string[] | null;
+            settings?: components["schemas"]["RecipeSettingsChangeIn"];
+            /** @description Tags to add. The recipes keep their other tags. */
+            tagIds?: string[] | null;
+        };
         RecipeCommentBody: {
             /**
              * Format: uri
@@ -4684,6 +4777,15 @@ export interface components {
             public: boolean;
             showAssets: boolean;
             showNutrition: boolean;
+        };
+        RecipeSettingsChangeIn: {
+            disableComments?: boolean;
+            landscapeView?: boolean;
+            /** @description Only the owner of a recipe and admins can lock and unlock it */
+            locked?: boolean;
+            public?: boolean;
+            showAssets?: boolean;
+            showNutrition?: boolean;
         };
         RecipeSuggestionOut: {
             /** @description Foods of the recipe that you do not have and cannot substitute */
@@ -12375,6 +12477,203 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "bulk-delete-recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeBulkDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeBulkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "bulk-export-recipes": {
+        parameters: {
+            query: {
+                /** @description The recipes. Repeat the parameter for each recipe. */
+                ids: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "bulk-update-recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeBulkUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeBulkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

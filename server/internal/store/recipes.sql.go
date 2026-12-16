@@ -11,6 +11,40 @@ import (
 	"github.com/google/uuid"
 )
 
+const addCategoriesToRecipes = `-- name: AddCategoriesToRecipes :exec
+INSERT INTO recipe_categories (recipe_id, category_id, group_id)
+SELECT r, c, $1 FROM unnest($2::uuid[]) AS r CROSS JOIN unnest($3::uuid[]) AS c
+ON CONFLICT DO NOTHING
+`
+
+type AddCategoriesToRecipesParams struct {
+	GroupID     uuid.UUID
+	RecipeIds   []uuid.UUID
+	CategoryIds []uuid.UUID
+}
+
+func (q *Queries) AddCategoriesToRecipes(ctx context.Context, arg AddCategoriesToRecipesParams) error {
+	_, err := q.db.Exec(ctx, addCategoriesToRecipes, arg.GroupID, arg.RecipeIds, arg.CategoryIds)
+	return err
+}
+
+const addTagsToRecipes = `-- name: AddTagsToRecipes :exec
+INSERT INTO recipe_tags (recipe_id, tag_id, group_id)
+SELECT r, t, $1 FROM unnest($2::uuid[]) AS r CROSS JOIN unnest($3::uuid[]) AS t
+ON CONFLICT DO NOTHING
+`
+
+type AddTagsToRecipesParams struct {
+	GroupID   uuid.UUID
+	RecipeIds []uuid.UUID
+	TagIds    []uuid.UUID
+}
+
+func (q *Queries) AddTagsToRecipes(ctx context.Context, arg AddTagsToRecipesParams) error {
+	_, err := q.db.Exec(ctx, addTagsToRecipes, arg.GroupID, arg.RecipeIds, arg.TagIds)
+	return err
+}
+
 const createRecipe = `-- name: CreateRecipe :one
 INSERT INTO recipes (
     group_id, household_id, user_id, name, slug, description,
@@ -1094,6 +1128,66 @@ func (q *Queries) LockRecipeForUpdate(ctx context.Context, arg LockRecipeForUpda
 	return i, err
 }
 
+const lockRecipesForUpdate = `-- name: LockRecipesForUpdate :many
+SELECT id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version FROM recipes WHERE group_id = $1 AND id = ANY($2::uuid[]) ORDER BY id FOR UPDATE
+`
+
+type LockRecipesForUpdateParams struct {
+	GroupID uuid.UUID
+	Ids     []uuid.UUID
+}
+
+// Serializes writers of many recipes. The order by id keeps two bulk
+// changes from waiting on each other.
+func (q *Queries) LockRecipesForUpdate(ctx context.Context, arg LockRecipesForUpdateParams) ([]Recipe, error) {
+	rows, err := q.db.Query(ctx, lockRecipesForUpdate, arg.GroupID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Recipe
+	for rows.Next() {
+		var i Recipe
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.HouseholdID,
+			&i.UserID,
+			&i.Name,
+			&i.Slug,
+			&i.Description,
+			&i.PrepTime,
+			&i.PerformTime,
+			&i.TotalTime,
+			&i.PrepSeconds,
+			&i.PerformSeconds,
+			&i.TotalSeconds,
+			&i.Servings,
+			&i.YieldQuantity,
+			&i.YieldText,
+			&i.SourceUrl,
+			&i.Nutrition,
+			&i.Extras,
+			&i.IsPublic,
+			&i.ShowNutrition,
+			&i.ShowAssets,
+			&i.LandscapeView,
+			&i.DisableComments,
+			&i.Locked,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ImageVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recipeReaches = `-- name: RecipeReaches :one
 WITH RECURSIVE reach (id) AS (
     SELECT x FROM unnest($2::uuid[]) AS x
@@ -1116,6 +1210,76 @@ func (q *Queries) RecipeReaches(ctx context.Context, arg RecipeReachesParams) (b
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const setRecipeSettings = `-- name: SetRecipeSettings :one
+UPDATE recipes SET
+    is_public = coalesce($1::boolean, is_public),
+    show_nutrition = coalesce($2::boolean, show_nutrition),
+    show_assets = coalesce($3::boolean, show_assets),
+    landscape_view = coalesce($4::boolean, landscape_view),
+    disable_comments = coalesce($5::boolean, disable_comments),
+    locked = coalesce($6::boolean, locked),
+    updated_at = now()
+WHERE id = $7 AND group_id = $8
+RETURNING id, group_id, household_id, user_id, name, slug, description, prep_time, perform_time, total_time, prep_seconds, perform_seconds, total_seconds, servings, yield_quantity, yield_text, source_url, nutrition, extras, is_public, show_nutrition, show_assets, landscape_view, disable_comments, locked, created_at, updated_at, image_version
+`
+
+type SetRecipeSettingsParams struct {
+	IsPublic        *bool
+	ShowNutrition   *bool
+	ShowAssets      *bool
+	LandscapeView   *bool
+	DisableComments *bool
+	Locked          *bool
+	ID              uuid.UUID
+	GroupID         uuid.UUID
+}
+
+// Changes the settings that are not null, and marks the recipe as changed.
+func (q *Queries) SetRecipeSettings(ctx context.Context, arg SetRecipeSettingsParams) (Recipe, error) {
+	row := q.db.QueryRow(ctx, setRecipeSettings,
+		arg.IsPublic,
+		arg.ShowNutrition,
+		arg.ShowAssets,
+		arg.LandscapeView,
+		arg.DisableComments,
+		arg.Locked,
+		arg.ID,
+		arg.GroupID,
+	)
+	var i Recipe
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.HouseholdID,
+		&i.UserID,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.PrepTime,
+		&i.PerformTime,
+		&i.TotalTime,
+		&i.PrepSeconds,
+		&i.PerformSeconds,
+		&i.TotalSeconds,
+		&i.Servings,
+		&i.YieldQuantity,
+		&i.YieldText,
+		&i.SourceUrl,
+		&i.Nutrition,
+		&i.Extras,
+		&i.IsPublic,
+		&i.ShowNutrition,
+		&i.ShowAssets,
+		&i.LandscapeView,
+		&i.DisableComments,
+		&i.Locked,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ImageVersion,
+	)
+	return i, err
 }
 
 const updateRecipe = `-- name: UpdateRecipe :one

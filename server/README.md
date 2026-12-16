@@ -160,6 +160,20 @@ The conversion runs `vipsthumbnail` as a separate process with `VIPS_BLOCK_UNTRU
 
 The order is: fewest missing tools, fewest missing foods, most foods of `foodIds` used, most foods used through a substitute, name. An ingredient line without a food is not counted, so a recipe that has only text lines is never found through foods.
 
+### Change many recipes at once
+
+On the recipe list, "Select recipes" puts a box on each card. The bar at the bottom adds tags or categories to the selected recipes, changes their settings, exports them or deletes them. The selection stays while the filters change.
+
+| Endpoint                           | What it does                                                                  |
+| ---------------------------------- | ----------------------------------------------------------------------------- |
+| `POST /api/v1/recipes/bulk/update` | Adds `tagIds` and `categoryIds`, and sets each setting that `settings` names  |
+| `POST /api/v1/recipes/bulk/delete` | Deletes the recipes                                                           |
+| `GET /api/v1/recipes/bulk/export`  | A zip with the recipe file `{slug}.zip` of each recipe in `ids` (100 at most) |
+
+- A change names up to 500 recipes in `recipeIds`. It is all or nothing: when you cannot change one of them, nothing changes and the 403 names those recipes. The rules are the same as for one recipe: edit for update, owner or admin for delete, and owner or admin to lock or unlock.
+- The recipes keep the tags and categories that they have. A setting that the body does not name stays as it is.
+- Each changed or deleted recipe goes to the notifiers, the same as a change of one recipe.
+
 ### Import from the web
 
 Two operations make a recipe from a page of a recipe site. Both answer 201 with the new recipe and a list of warnings.
