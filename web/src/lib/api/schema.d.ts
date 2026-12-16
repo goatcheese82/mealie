@@ -1280,6 +1280,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The notifiers of your household
+         * @description A notifier tells a chat or push service when something happens in your household: a new recipe, a change of the meal plan, a new shopping list and more. The address is a Shoutrrr address (https://shoutrrr.nickfedor.com), such as ntfy://ntfy.sh/kitchen or discord://token@channel. Mealie's Apprise addresses do not work here.
+         *
+         *     The address has the secret of the service in it, so the API takes it and never gives it back. The list shows the service of the address.
+         *
+         *     The server sends only to public addresses. An address on the network of the server, such as a Gotify server at home, must be in the setting HTTP_ALLOW_HOSTS. The server tries a message 4 times.
+         *
+         *     Only a person who can manage the household can read and change the notifiers. A household can have 20.
+         *
+         *     The notifiers are in the order of their names.
+         */
+        get: operations["list-notifiers"];
+        put?: never;
+        /**
+         * Make a notifier
+         * @description A notifier tells a chat or push service when something happens in your household: a new recipe, a change of the meal plan, a new shopping list and more. The address is a Shoutrrr address (https://shoutrrr.nickfedor.com), such as ntfy://ntfy.sh/kitchen or discord://token@channel. Mealie's Apprise addresses do not work here.
+         *
+         *     The address has the secret of the service in it, so the API takes it and never gives it back. The list shows the service of the address.
+         *
+         *     The server sends only to public addresses. An address on the network of the server, such as a Gotify server at home, must be in the setting HTTP_ALLOW_HOSTS. The server tries a message 4 times.
+         *
+         *     Only a person who can manage the household can read and change the notifiers. A household can have 20.
+         *
+         *     The server checks the form of the address and connects to nothing. "Send a test" shows if the service takes a message.
+         */
+        post: operations["create-notifier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifiers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a notifier
+         * @description Send all fields. Without url the notifier keeps its address. The answer is 404 for a notifier of another household.
+         */
+        put: operations["update-notifier"];
+        post?: never;
+        /** Delete a notifier */
+        delete: operations["delete-notifier"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifiers/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test message to a notifier now
+         * @description The message goes also when the notifier is off. The server waits for the service, up to about 20 seconds.
+         *
+         *     The answer of this call is 200 also when the service did not take the message: read ok, problem and detail.
+         */
+        post: operations["test-notifier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/groups/{group}": {
         parameters: {
             query?: never;
@@ -3623,6 +3706,81 @@ export interface components {
             password: string;
             /** @description 2 to 64 letters, digits, dots, hyphens or underscores */
             username: string;
+        };
+        NotifierBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/NotifierBody.json
+             */
+            readonly $schema?: string;
+            enabled: boolean;
+            /** @description Kinds of events from eventTypes of GET /api/v1/notifiers */
+            events: string[];
+            name: string;
+            /** @description A Shoutrrr address, such as ntfy://ntfy.sh/kitchen. Necessary for a new notifier. In a change, leave it out to keep the address. */
+            url?: string;
+        };
+        NotifierOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/NotifierOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            enabled: boolean;
+            /** @description The kinds of events that the notifier gets */
+            events: string[];
+            id: string;
+            /** @description The error of the service for the last message, without the address */
+            lastDetail: string;
+            /**
+             * @description How the last message ended. Empty when the service took it.
+             * @enum {string}
+             */
+            lastProblem: "" | "blocked" | "failed";
+            /**
+             * Format: date-time
+             * @description When the server last sent a message for an event. Absent when it never did.
+             */
+            lastSentAt?: string;
+            name: string;
+            /** @description The Shoutrrr service of the address, such as ntfy or discord */
+            service: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        NotifiersOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/NotifiersOut.json
+             */
+            readonly $schema?: string;
+            /** @description The kinds of events that a notifier can get, in the order of the list that a person chooses from */
+            eventTypes: string[];
+            items: components["schemas"]["NotifierOut"][];
+            /** @description The Shoutrrr services that an address can use */
+            services: string[];
+        };
+        NotifyResultOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/NotifyResultOut.json
+             */
+            readonly $schema?: string;
+            /** @description The error of the service, without the address */
+            detail: string;
+            /** @description True when the service took the message */
+            ok: boolean;
+            /**
+             * @description Empty when ok. blocked: the server must not connect to the address. failed: the service did not take the message.
+             * @enum {string}
+             */
+            problem: "" | "blocked" | "failed";
         };
         Nutrition: {
             calories?: string;
@@ -10919,6 +11077,325 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-notifiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifiersOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-notifier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifierBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifierOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-notifier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifierBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifierOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-notifier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "test-notifier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyResultOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

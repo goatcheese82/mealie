@@ -57,6 +57,9 @@ type Config struct {
 	// HTTPDenyHosts are host names, addresses and address ranges that the
 	// server never fetches from, separated by commas.
 	HTTPDenyHosts []string `env:"HTTP_DENY_HOSTS" envSeparator:","`
+	// NotifierServices are the Shoutrrr services that notifiers can use,
+	// separated by commas, such as "ntfy,discord". Empty allows every one.
+	NotifierServices []string `env:"NOTIFIER_SERVICES" envSeparator:","`
 
 	// The language model. The AI imports are off when AIModel is empty.
 	// AIBaseURL is the address of an API in the form of OpenAI's chat

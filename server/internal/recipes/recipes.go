@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -95,6 +96,40 @@ type Service struct {
 	q     *store.Queries
 	media *media.Store
 	log   *slog.Logger
+	// changed hears of each new, changed and deleted recipe. Nil hears
+	// nothing. It is set while workers can already use the service.
+	changed atomic.Pointer[func(ctx context.Context, c Change)]
+}
+
+// ChangeKind says what happened to a recipe.
+type ChangeKind string
+
+// The kinds of changes.
+const (
+	Created ChangeKind = "created"
+	Updated ChangeKind = "updated"
+	Deleted ChangeKind = "deleted"
+)
+
+// Change is a new, changed or deleted recipe, for the listener of OnChange.
+type Change struct {
+	Kind ChangeKind
+	// Actor is the person who made the change.
+	Actor Actor
+	// Recipe is the recipe after the change. For Deleted it is the recipe
+	// as it was.
+	Recipe store.Recipe
+}
+
+// OnChange sets the function that hears of each recipe that a person
+// makes, changes or deletes, after the change is saved. It runs in the
+// request and must not take long.
+func (s *Service) OnChange(fn func(ctx context.Context, c Change)) { s.changed.Store(&fn) }
+
+func (s *Service) tell(ctx context.Context, kind ChangeKind, a Actor, r store.Recipe) {
+	if fn := s.changed.Load(); fn != nil {
+		(*fn)(ctx, Change{Kind: kind, Actor: a, Recipe: r})
+	}
 }
 
 // NewService returns a Service. files keeps the images and assets.
@@ -341,6 +376,9 @@ func (s *Service) Create(ctx context.Context, a Actor, in Input) (Recipe, error)
 		out, err = s.load(ctx, q, a, r)
 		return err
 	})
+	if err == nil {
+		s.tell(ctx, Created, a, out.Recipe)
+	}
 	return out, err
 }
 
@@ -397,11 +435,15 @@ func (s *Service) Update(ctx context.Context, a Actor, id uuid.UUID, in Input) (
 		out, err = s.load(ctx, q, a, r)
 		return err
 	})
+	if err == nil {
+		s.tell(ctx, Updated, a, out.Recipe)
+	}
 	return out, err
 }
 
 // Delete removes a recipe. Only the owner and admins can delete.
 func (s *Service) Delete(ctx context.Context, a Actor, id uuid.UUID) error {
+	var gone store.Recipe
 	err := mapErr(s.inTx(ctx, func(q *store.Queries) error {
 		r, err := q.LockRecipeForUpdate(ctx, store.LockRecipeForUpdateParams{ID: id, GroupID: a.GroupID})
 		if err != nil {
@@ -410,12 +452,14 @@ func (s *Service) Delete(ctx context.Context, a Actor, id uuid.UUID) error {
 		if !a.owns(r) {
 			return ErrForbidden
 		}
+		gone = r
 		_, err = q.DeleteRecipe(ctx, store.DeleteRecipeParams{ID: id, GroupID: a.GroupID})
 		return err
 	}))
 	if err != nil {
 		return err
 	}
+	s.tell(ctx, Deleted, a, gone)
 	// The recipe is gone. Files that stay only use disk space.
 	if err := s.media.DeleteRecipe(id); err != nil {
 		s.log.ErrorContext(ctx, "delete recipe files", "recipe", id, "error", err)

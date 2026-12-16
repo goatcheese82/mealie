@@ -70,6 +70,17 @@ func (q *Queries) ClaimDueWebhooks(ctx context.Context, arg ClaimDueWebhooksPara
 	return items, nil
 }
 
+const countNotifiers = `-- name: CountNotifiers :one
+SELECT count(*) FROM notifiers WHERE household_id = $1
+`
+
+func (q *Queries) CountNotifiers(ctx context.Context, householdID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countNotifiers, householdID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countRecipeActions = `-- name: CountRecipeActions :one
 SELECT count(*) FROM recipe_actions WHERE household_id = $1
 `
@@ -90,6 +101,48 @@ func (q *Queries) CountWebhooks(ctx context.Context, householdID uuid.UUID) (int
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const createNotifier = `-- name: CreateNotifier :one
+INSERT INTO notifiers (group_id, household_id, name, url, enabled, events)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, group_id, household_id, name, url, enabled, events, last_sent_at, last_problem, last_detail, created_at, updated_at
+`
+
+type CreateNotifierParams struct {
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Name        string
+	Url         string
+	Enabled     bool
+	Events      []string
+}
+
+func (q *Queries) CreateNotifier(ctx context.Context, arg CreateNotifierParams) (Notifier, error) {
+	row := q.db.QueryRow(ctx, createNotifier,
+		arg.GroupID,
+		arg.HouseholdID,
+		arg.Name,
+		arg.Url,
+		arg.Enabled,
+		arg.Events,
+	)
+	var i Notifier
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.HouseholdID,
+		&i.Name,
+		&i.Url,
+		&i.Enabled,
+		&i.Events,
+		&i.LastSentAt,
+		&i.LastProblem,
+		&i.LastDetail,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const createRecipeAction = `-- name: CreateRecipeAction :one
@@ -173,6 +226,23 @@ func (q *Queries) CreateWebhook(ctx context.Context, arg CreateWebhookParams) (W
 	return i, err
 }
 
+const deleteNotifier = `-- name: DeleteNotifier :execrows
+DELETE FROM notifiers WHERE id = $1 AND household_id = $2
+`
+
+type DeleteNotifierParams struct {
+	ID          uuid.UUID
+	HouseholdID uuid.UUID
+}
+
+func (q *Queries) DeleteNotifier(ctx context.Context, arg DeleteNotifierParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteNotifier, arg.ID, arg.HouseholdID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteRecipeAction = `-- name: DeleteRecipeAction :execrows
 DELETE FROM recipe_actions WHERE id = $1 AND household_id = $2
 `
@@ -207,6 +277,61 @@ func (q *Queries) DeleteWebhook(ctx context.Context, arg DeleteWebhookParams) (i
 	return result.RowsAffected(), nil
 }
 
+const getNotifier = `-- name: GetNotifier :one
+SELECT id, group_id, household_id, name, url, enabled, events, last_sent_at, last_problem, last_detail, created_at, updated_at FROM notifiers WHERE id = $1 AND household_id = $2
+`
+
+type GetNotifierParams struct {
+	ID          uuid.UUID
+	HouseholdID uuid.UUID
+}
+
+func (q *Queries) GetNotifier(ctx context.Context, arg GetNotifierParams) (Notifier, error) {
+	row := q.db.QueryRow(ctx, getNotifier, arg.ID, arg.HouseholdID)
+	var i Notifier
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.HouseholdID,
+		&i.Name,
+		&i.Url,
+		&i.Enabled,
+		&i.Events,
+		&i.LastSentAt,
+		&i.LastProblem,
+		&i.LastDetail,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getNotifierForJob = `-- name: GetNotifierForJob :one
+SELECT id, group_id, household_id, name, url, enabled, events, last_sent_at, last_problem, last_detail, created_at, updated_at FROM notifiers WHERE id = $1 AND enabled
+`
+
+// The notifier for the worker that sends. A notifier that is off, or
+// gone, gets nothing.
+func (q *Queries) GetNotifierForJob(ctx context.Context, id uuid.UUID) (Notifier, error) {
+	row := q.db.QueryRow(ctx, getNotifierForJob, id)
+	var i Notifier
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.HouseholdID,
+		&i.Name,
+		&i.Url,
+		&i.Enabled,
+		&i.Events,
+		&i.LastSentAt,
+		&i.LastProblem,
+		&i.LastDetail,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getRecipeAction = `-- name: GetRecipeAction :one
 SELECT id, group_id, household_id, kind, title, url, created_at, updated_at FROM recipe_actions WHERE id = $1 AND household_id = $2
 `
@@ -230,6 +355,19 @@ func (q *Queries) GetRecipeAction(ctx context.Context, arg GetRecipeActionParams
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getUserFullName = `-- name: GetUserFullName :one
+SELECT COALESCE(NULLIF(btrim(full_name), ''), username)::text FROM users WHERE id = $1
+`
+
+// The name of a person in messages: the full name, or the user name when
+// the account has none.
+func (q *Queries) GetUserFullName(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getUserFullName, id)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const getWebhook = `-- name: GetWebhook :one
@@ -287,6 +425,75 @@ func (q *Queries) GetWebhookForJob(ctx context.Context, id uuid.UUID) (Webhook, 
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const listNotifierIDsForEvent = `-- name: ListNotifierIDsForEvent :many
+SELECT id FROM notifiers
+WHERE household_id = $1 AND enabled AND $2::text = ANY (events)
+ORDER BY id
+`
+
+type ListNotifierIDsForEventParams struct {
+	HouseholdID uuid.UUID
+	Event       string
+}
+
+// The notifiers of a household that are on and want a kind of event.
+func (q *Queries) ListNotifierIDsForEvent(ctx context.Context, arg ListNotifierIDsForEventParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listNotifierIDsForEvent, arg.HouseholdID, arg.Event)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotifiers = `-- name: ListNotifiers :many
+SELECT id, group_id, household_id, name, url, enabled, events, last_sent_at, last_problem, last_detail, created_at, updated_at FROM notifiers WHERE household_id = $1 ORDER BY lower(name), id
+`
+
+func (q *Queries) ListNotifiers(ctx context.Context, householdID uuid.UUID) ([]Notifier, error) {
+	rows, err := q.db.Query(ctx, listNotifiers, householdID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Notifier
+	for rows.Next() {
+		var i Notifier
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.HouseholdID,
+			&i.Name,
+			&i.Url,
+			&i.Enabled,
+			&i.Events,
+			&i.LastSentAt,
+			&i.LastProblem,
+			&i.LastDetail,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listRecipeActions = `-- name: ListRecipeActions :many
@@ -371,6 +578,28 @@ func (q *Queries) LockIntegrations(ctx context.Context, householdID uuid.UUID) e
 	return err
 }
 
+const setNotifierResult = `-- name: SetNotifierResult :exec
+UPDATE notifiers SET last_sent_at = $1, last_problem = $2, last_detail = $3 WHERE id = $4
+`
+
+type SetNotifierResultParams struct {
+	SentAt  *time.Time
+	Problem string
+	Detail  string
+	ID      uuid.UUID
+}
+
+// How a message to the notifier ended.
+func (q *Queries) SetNotifierResult(ctx context.Context, arg SetNotifierResultParams) error {
+	_, err := q.db.Exec(ctx, setNotifierResult,
+		arg.SentAt,
+		arg.Problem,
+		arg.Detail,
+		arg.ID,
+	)
+	return err
+}
+
 const setWebhookResult = `-- name: SetWebhookResult :exec
 UPDATE webhooks SET last_sent_at = $1, last_problem = $2, last_status = $3 WHERE id = $4
 `
@@ -391,6 +620,51 @@ func (q *Queries) SetWebhookResult(ctx context.Context, arg SetWebhookResultPara
 		arg.ID,
 	)
 	return err
+}
+
+const updateNotifier = `-- name: UpdateNotifier :one
+UPDATE notifiers
+SET name = $1, url = CASE WHEN $2::text = '' THEN url ELSE $2::text END, enabled = $3, events = $4,
+    updated_at = now()
+WHERE id = $5 AND household_id = $6
+RETURNING id, group_id, household_id, name, url, enabled, events, last_sent_at, last_problem, last_detail, created_at, updated_at
+`
+
+type UpdateNotifierParams struct {
+	Name        string
+	Url         string
+	Enabled     bool
+	Events      []string
+	ID          uuid.UUID
+	HouseholdID uuid.UUID
+}
+
+// An empty @url keeps the address.
+func (q *Queries) UpdateNotifier(ctx context.Context, arg UpdateNotifierParams) (Notifier, error) {
+	row := q.db.QueryRow(ctx, updateNotifier,
+		arg.Name,
+		arg.Url,
+		arg.Enabled,
+		arg.Events,
+		arg.ID,
+		arg.HouseholdID,
+	)
+	var i Notifier
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.HouseholdID,
+		&i.Name,
+		&i.Url,
+		&i.Enabled,
+		&i.Events,
+		&i.LastSentAt,
+		&i.LastProblem,
+		&i.LastDetail,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const updateRecipeAction = `-- name: UpdateRecipeAction :one

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 )
 
 // SessionCookie is the name of the browser session cookie.
@@ -196,6 +197,15 @@ func (h *handlers) registerAuth(a huma.API) {
 		u, err := h.Auth.Register(ctx, in.Body.Invite, in.Body.toAuth())
 		if err != nil {
 			return nil, h.fail(ctx, "register", err)
+		}
+		if h.Integrations != nil {
+			name := u.FullName
+			if name == "" {
+				name = u.Username
+			}
+			h.Integrations.Emit(ctx, integrations.Event{
+				Type: integrations.UserSignup, GroupID: u.GroupID, HouseholdID: u.HouseholdID, Name: name,
+			})
 		}
 		return h.startSession(ctx, u.ID, in.UserAgent)
 	})
