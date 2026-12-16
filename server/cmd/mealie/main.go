@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/goatcheese82/mealie/server/internal/admin"
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
@@ -162,6 +163,12 @@ func run() error {
 		Sharing:      sharingSvc,
 		Integrations: integrationSvc,
 		BaseURL:      cfg.BaseURL,
+		Admin:        admin.New(pool, files, cfg.DataDir, log),
+		Instance: api.InstanceInfo{
+			DataDir: cfg.DataDir, TimeZone: cfg.TimeZone, AllowSignup: cfg.AllowSignup,
+			HTTPAllowHosts: cfg.HTTPAllowHosts, NotifierServices: cfg.NotifierServices,
+		},
+		Mail: sender,
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),

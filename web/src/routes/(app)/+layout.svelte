@@ -21,6 +21,8 @@
 		{ href: resolve('/(app)/profile'), label: m.nav_profile },
 		{ href: resolve('/(app)/profile/tokens'), label: m.nav_tokens }
 	];
+	// The admin pages are for the admins of the instance.
+	const adminLink = { href: resolve('/(app)/admin'), label: m.nav_admin };
 
 	// A link is current on its own page and on its sub-pages. The cookbooks are a part of
 	// Recipes, and the timeline is a part of Home.
@@ -33,7 +35,8 @@
 		],
 		[resolve('/(app)/data')]: [resolve('/(app)/data') + '/'],
 		[resolve('/(app)/planner')]: [resolve('/(app)/planner') + '/'],
-		[resolve('/(app)/shopping')]: [resolve('/(app)/shopping') + '/']
+		[resolve('/(app)/shopping')]: [resolve('/(app)/shopping') + '/'],
+		[resolve('/(app)/admin')]: [resolve('/(app)/admin') + '/']
 	};
 	const isCurrent = (href: string) =>
 		page.url.pathname === href ||
@@ -48,20 +51,32 @@
 
 <div class="min-h-svh">
 	<header class="border-b">
-		<nav class="mx-auto flex max-w-4xl flex-wrap items-center gap-1 px-4 py-2">
-			<a href={resolve('/(app)')} class="mr-4 font-semibold">{m.app_name()}</a>
+		<nav class="mx-auto flex max-w-4xl flex-wrap items-center gap-0.5 px-4 py-2">
+			<a href={resolve('/(app)')} class="mr-3 font-semibold">{m.app_name()}</a>
 			{#each links as link (link.href)}
 				<a
 					href={link.href}
 					aria-current={isCurrent(link.href) ? 'page' : undefined}
 					class={cn(
-						'rounded-md px-3 py-1.5 text-sm hover:bg-accent',
+						'rounded-md px-2.5 py-1.5 text-sm hover:bg-accent',
 						isCurrent(link.href) && 'bg-accent font-medium'
 					)}
 				>
 					{link.label()}
 				</a>
 			{/each}
+			{#if session.user?.permissions.admin}
+				<a
+					href={adminLink.href}
+					aria-current={isCurrent(adminLink.href) ? 'page' : undefined}
+					class={cn(
+						'rounded-md px-2.5 py-1.5 text-sm hover:bg-accent',
+						isCurrent(adminLink.href) && 'bg-accent font-medium'
+					)}
+				>
+					{adminLink.label()}
+				</a>
+			{/if}
 			<span class="ml-auto text-sm text-muted-foreground">{session.user?.username}</span>
 			<Button variant="ghost" size="sm" onclick={signOut}>{m.sign_out()}</Button>
 		</nav>
