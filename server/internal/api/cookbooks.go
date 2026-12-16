@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 )
 
@@ -112,6 +114,9 @@ func (h *handlers) registerCookbooks(a huma.API) {
 			return nil, err
 		}
 		c, err := h.Cookbooks.Create(ctx, who, in.Body.input())
+		if err == nil {
+			h.emit(ctx, integrations.CookbookCreated, c.Name, cookbookPath(c.Slug))
+		}
 		return answer(ctx, "create cookbook", who, c, err)
 	})
 
@@ -176,6 +181,9 @@ func (h *handlers) registerCookbooks(a huma.API) {
 			return nil, err
 		}
 		c, err := h.Cookbooks.Update(ctx, who, in.ID, in.Body.input())
+		if err == nil {
+			h.emit(ctx, integrations.CookbookUpdated, c.Name, cookbookPath(c.Slug))
+		}
 		return answer(ctx, "update cookbook", who, c, err)
 	})
 
@@ -188,9 +196,17 @@ func (h *handlers) registerCookbooks(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		old, err := h.Cookbooks.Get(ctx, who, in.ID)
+		if err != nil {
+			return nil, h.fail(ctx, "delete cookbook", err)
+		}
 		if err := h.Cookbooks.Delete(ctx, who, in.ID); err != nil {
 			return nil, h.fail(ctx, "delete cookbook", err)
 		}
+		h.emit(ctx, integrations.CookbookDeleted, old.Name, "")
 		return nil, nil
 	})
 }
+
+// cookbookPath is the page of a cookbook in the web app.
+func cookbookPath(slug string) string { return "/recipes?cookbook=" + url.QueryEscape(slug) }

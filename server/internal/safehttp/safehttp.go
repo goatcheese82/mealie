@@ -380,3 +380,15 @@ func (c *Client) PostJSON(ctx context.Context, rawURL string, body []byte) error
 	}
 	return nil
 }
+
+// HTTPClient returns the HTTP client of the guard, for a library that
+// makes its own requests. Every connection of it goes through the guard,
+// and so does every redirect.
+func (c *Client) HTTPClient() *http.Client { return c.http }
+
+// DialContext connects to an address through the guard, for a library
+// that speaks another protocol than HTTP. It resolves the host, checks
+// every address that it has, and connects to one of the checked ones.
+func (c *Client) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return c.dial(ctx, network, address)
+}
