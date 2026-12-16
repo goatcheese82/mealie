@@ -509,3 +509,37 @@ func TestRun(t *testing.T) {
 		}
 	})
 }
+
+// TestWriteIntegrations writes the plan of the test dump, so that the
+// rows of the recipe actions, webhooks and notifiers fit the tables.
+func TestWriteIntegrations(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	if err := database.Migrate(ctx, pool, slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+		t.Fatal(err)
+	}
+	p := build(testDump(t), stubFiles{}, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if err := writeRows(ctx, tx, p); err != nil {
+		t.Fatal(err)
+	}
+	for table, want := range map[string]int{"recipe_actions": 3, "webhooks": 2, "notifiers": 1} {
+		var n int
+		// The table names are constants of this test.
+		if err := tx.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n != want {
+			t.Errorf("%s: %d rows, want %d", table, n, want)
+		}
+	}
+	var enabled bool
+	var events []string
+	if err := tx.QueryRow(ctx, "SELECT enabled, events FROM notifiers").Scan(&enabled, &events); err != nil || enabled || len(events) != 3 {
+		t.Errorf("notifier: enabled %v, events %v, %v", enabled, events, err)
+	}
+}

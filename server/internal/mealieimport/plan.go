@@ -52,6 +52,9 @@ type Plan struct {
 	ShoppingListItems       []store.ImportShoppingListItemParams
 	ShoppingListItemRecipes []store.ImportShoppingListItemRecipeParams
 	ShoppingListLabels      []store.ImportShoppingListLabelParams
+	RecipeActions           []store.ImportRecipeActionParams
+	Webhooks                []store.ImportWebhookParams
+	Notifiers               []store.ImportNotifierParams
 
 	// Images lists the recipes that have an image file in the backup.
 	Images []ImageJob
@@ -92,9 +95,6 @@ type fileIndex interface {
 // later names the Mealie tables that this version does not import yet,
 // in the order of the report.
 var later = []struct{ table, name string }{
-	{"recipe_actions", "recipe actions"},
-	{"webhook_urls", "webhooks"},
-	{"group_events_notifiers", "notifiers"},
 	{"invite_tokens", "invites"},
 	{"long_live_tokens", "API tokens (the API is new, so make new tokens)"},
 	{"ai_providers", "AI providers"},
@@ -245,6 +245,9 @@ func build(d *dump, files fileIndex, now time.Time) *Plan {
 	b.addMealPlans()
 	b.addMealPlanRules()
 	b.addShoppingLists()
+	b.addRecipeActions()
+	b.addWebhooks()
+	b.addNotifiers()
 	for _, key := range b.tallyOrder {
 		b.p.Warnings = append(b.p.Warnings, fmt.Sprintf(key, b.tallies[key]))
 	}
