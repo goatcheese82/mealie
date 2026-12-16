@@ -2,11 +2,18 @@
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
 
-	type Props = { title?: string; description?: string; class?: string; children: Snippet };
-	let { title, description, class: className, children }: Props = $props();
+	type Props = {
+		title?: string;
+		description?: string;
+		id?: string;
+		class?: string;
+		children: Snippet;
+	};
+	let { title, description, id, class: className, children }: Props = $props();
 </script>
 
 <section
+	{id}
 	class={cn('rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6', className)}
 >
 	{#if title}

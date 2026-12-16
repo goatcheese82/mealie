@@ -61,6 +61,25 @@
 	// A unit or a food that the server did not make, by the key of the line.
 	let addError = $state<Record<string, string>>({});
 	let status = $state<HTMLElement>();
+	let rows = $state<HTMLElement>();
+
+	/** Puts a new line after the line `after` and moves the focus to its amount. */
+	async function addAfter(after: number) {
+		ingredients = [
+			...ingredients.slice(0, after + 1),
+			blankIngredient(),
+			...ingredients.slice(after + 1)
+		];
+		await tick();
+		rows?.querySelector<HTMLInputElement>(`:scope > li:nth-child(${after + 2}) input`)?.focus();
+	}
+
+	// In a form, Enter saves the recipe. In a line it makes the next line.
+	function onEnter(e: KeyboardEvent, i: number) {
+		if (e.key !== 'Enter' || e.isComposing) return;
+		e.preventDefault();
+		void addAfter(i);
+	}
 
 	const canParse = $derived(ingredients.some(isTextOnly));
 	const parsedCount = $derived(ingredients.filter((i) => parsed[i.key]).length);
@@ -178,13 +197,13 @@
 	</div>
 {/if}
 
-<ol class="grid gap-3">
+<ol class="divide-y border-y" bind:this={rows}>
 	{#each ingredients as ing, i (ing.key)}
 		{@const name = m.recipe_ingredient_n({ n: i + 1 })}
 		{@const more = expanded[ing.key] || !!ing.title || !!ing.recipe || ing.substitutions.length > 0}
 		{@const row = parsed[ing.key]}
-		<li>
-			<fieldset class="grid gap-2 rounded-lg border p-3">
+		<li class="py-3">
+			<fieldset class="grid gap-2">
 				<legend class="sr-only">{name}</legend>
 				{#if more}
 					<div class="grid gap-2 sm:grid-cols-2">
@@ -200,47 +219,66 @@
 						/>
 					</div>
 				{/if}
-				<div class="grid grid-cols-[5rem_1fr] gap-2 sm:grid-cols-[5rem_9rem_1fr]">
+				<!--
+					The words in the empty fields say what they are, so a line has no
+					label rows. A wide screen has the whole line in one row.
+				-->
+				<div
+					class="grid grid-cols-[4.25rem_6rem_minmax(0,1fr)] gap-2 lg:grid-cols-[4.5rem_8rem_minmax(0,1fr)_minmax(0,1.9fr)]"
+				>
 					<Field
 						label={m.recipe_quantity()}
+						hideLabel
+						placeholder={m.recipe_quantity()}
 						bind:value={ing.quantity}
 						inputmode="decimal"
 						aria-invalid={Number.isNaN(parseQuantity(ing.quantity))}
+						onkeydown={(e: KeyboardEvent) => onEnter(e, i)}
 					/>
 					<Picker
 						label={m.recipe_unit()}
+						hideLabel
+						placeholder={m.recipe_unit()}
 						bind:value={() => ing.unit, (unit) => pick(i, { unit })}
 						search={searchUnits}
 						create={canCreate ? createUnit : undefined}
 					/>
 					<Picker
 						label={m.recipe_food()}
-						class="col-span-2 sm:col-span-1"
+						hideLabel
+						placeholder={m.recipe_food()}
 						bind:value={() => ing.food, (food) => pick(i, { food })}
 						search={searchFoods}
 						create={canCreate ? createFood : undefined}
 					/>
-				</div>
-				<div class="flex flex-wrap items-end gap-2">
-					<Field label={m.recipe_note()} bind:value={ing.note} class="min-w-40 flex-1" />
-					{#if !more}
-						<Button
-							variant="outline"
-							size="sm"
-							class="h-9"
-							onclick={() => (expanded[ing.key] = true)}
-							aria-label={m.recipe_more_named({ name })}
-						>
-							{m.recipe_more()}
-						</Button>
-					{/if}
-					<RowTools
-						{name}
-						first={i === 0}
-						last={i === ingredients.length - 1}
-						onmove={(by: number) => (ingredients = moved(ingredients, i, by))}
-						onremove={() => (ingredients = ingredients.filter((x) => x.key !== ing.key))}
-					/>
+					<div class="col-span-3 flex items-center gap-2 lg:col-span-1">
+						<Field
+							label={m.recipe_note()}
+							hideLabel
+							placeholder={m.recipe_note()}
+							bind:value={ing.note}
+							class="min-w-0 flex-1"
+							onkeydown={(e: KeyboardEvent) => onEnter(e, i)}
+						/>
+						{#if !more}
+							<Button
+								variant="outline"
+								size="sm"
+								class="h-9"
+								onclick={() => (expanded[ing.key] = true)}
+								aria-label={m.recipe_more_named({ name })}
+							>
+								{m.recipe_more()}
+							</Button>
+						{/if}
+						<RowTools
+							{name}
+							first={i === 0}
+							last={i === ingredients.length - 1}
+							onmove={(by: number) => (ingredients = moved(ingredients, i, by))}
+							onremove={() => (ingredients = ingredients.filter((x) => x.key !== ing.key))}
+						/>
+					</div>
 				</div>
 				{#if row}
 					<div class="grid gap-1.5 rounded-md bg-muted px-3 py-2 text-sm">
@@ -310,7 +348,7 @@
 	</div>
 {:else}
 	<div class="mt-3 flex flex-wrap gap-2">
-		<Button variant="outline" onclick={() => (ingredients = [...ingredients, blankIngredient()])}>
+		<Button variant="outline" onclick={() => addAfter(ingredients.length - 1)}>
 			{m.recipe_add_ingredient()}
 		</Button>
 		<Button variant="outline" onclick={() => (pasting = true)}>{m.recipe_add_several()}</Button>

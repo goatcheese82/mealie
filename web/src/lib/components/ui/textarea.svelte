@@ -8,6 +8,8 @@
 		value?: string;
 		/** Keeps the label for screen readers only. */
 		hideLabel?: boolean;
+		/** Makes the field as tall as its text, in the browsers that can. */
+		grow?: boolean;
 	};
 	let {
 		label,
@@ -16,6 +18,7 @@
 		class: className,
 		value = $bindable(''),
 		hideLabel = false,
+		grow = false,
 		rows = 3,
 		...rest
 	}: Props = $props();
@@ -30,7 +33,10 @@
 		bind:value
 		{rows}
 		aria-describedby={hint ? `${inputId}-hint` : undefined}
-		class="min-h-9 rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+		class={cn(
+			'min-h-9 rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+			grow && 'field-sizing-content min-h-20'
+		)}
 		{...rest}></textarea>
 	{#if hint}
 		<p id="{inputId}-hint" class="text-xs text-muted-foreground">{hint}</p>
