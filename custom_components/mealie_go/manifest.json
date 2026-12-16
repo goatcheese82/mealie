@@ -1,0 +1,14 @@
+{
+  "domain": "mealie_go",
+  "name": "Mealie (Go)",
+  "after_dependencies": ["frontend"],
+  "codeowners": ["@goatcheese82"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/goatcheese82/mealie/blob/mealie-next/home-assistant/README.md",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/goatcheese82/mealie/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

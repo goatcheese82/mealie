@@ -1,0 +1,123 @@
+get_meal_plan:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: mealie_go
+    start_date:
+      required: false
+      selector:
+        date:
+    end_date:
+      required: false
+      selector:
+        date:
+
+get_recipe:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: mealie_go
+    recipe:
+      required: true
+      example: chicken-tikka-masala
+      selector:
+        text:
+    scale:
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 0.25
+          max: 20
+          step: 0.25
+          mode: box
+
+add_meal:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: mealie_go
+    day:
+      required: true
+      selector:
+        date:
+    meal:
+      required: true
+      default: dinner
+      selector:
+        select:
+          translation_key: meal
+          options:
+            - breakfast
+            - lunch
+            - dinner
+            - side
+            - snack
+            - drink
+            - dessert
+    recipe:
+      required: false
+      example: chicken-tikka-masala
+      selector:
+        text:
+    title:
+      required: false
+      example: Leftovers
+      selector:
+        text:
+    note:
+      required: false
+      selector:
+        text:
+          multiline: true
+    scale:
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 0.25
+          max: 20
+          step: 0.25
+          mode: box
+    whole_week:
+      required: false
+      default: false
+      selector:
+        boolean:
+
+add_random_meal:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: mealie_go
+    day:
+      required: true
+      selector:
+        date:
+    meal:
+      required: true
+      default: dinner
+      selector:
+        select:
+          translation_key: meal
+          options:
+            - breakfast
+            - lunch
+            - dinner
+            - side
+            - snack
+            - drink
+            - dessert
+    whole_week:
+      required: false
+      default: false
+      selector:
+        boolean:

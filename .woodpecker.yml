@@ -1,4 +1,5 @@
-# Push: run the Go and Svelte checks. Tag vX.Y.Z: build the image and push it
+# Push: run the Go and Svelte checks, and the checks of the Home Assistant
+# integration after a change to it. Tag vX.Y.Z: build the image and push it
 # to the registry on Voltron. Dockhand deploys it from docker-compose.yml.
 when:
   - event: [push, tag]
@@ -30,6 +31,19 @@ steps:
       - npm test
     when:
       - event: push
+
+  test-home-assistant:
+    image: python:3.14-slim
+    commands:
+      - pip install --quiet -r home-assistant/requirements-test.txt ruff
+      - ruff --config home-assistant/ruff.toml check custom_components home-assistant
+      - ruff --config home-assistant/ruff.toml format --check custom_components home-assistant
+      - cd home-assistant
+      - pytest -q
+    when:
+      - event: push
+        path:
+          include: ["custom_components/**", "home-assistant/**"]
 
   publish:
     image: plugins/docker

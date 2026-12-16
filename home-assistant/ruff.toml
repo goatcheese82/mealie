@@ -1,0 +1,12 @@
+# ruff --config home-assistant/ruff.toml check custom_components home-assistant
+target-version = "py313"
+
+[lint]
+select = ["ASYNC", "B", "E", "F", "I", "PL", "RUF", "SIM", "UP", "W"]
+ignore = ["E501", "PLC0415", "PLR0913", "PLR2004", "RUF012"]
+
+[lint.isort]
+combine-as-imports = true
+force-sort-within-sections = true
+known-first-party = ["homeassistant"]
+known-local-folder = ["custom_components"]

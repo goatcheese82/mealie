@@ -579,6 +579,18 @@ Two ways to send data of a household to another program, such as a home automati
 
 The code is in `internal/integrations`. The sends to the webhooks are River jobs in the queue `integrations`.
 
+## Home Assistant
+
+The repository has a Home Assistant integration in `custom_components/mealie_go`. It is a client of this API, and the server has no code and no setting for it. A person makes an API token on the page **API tokens** of the profile, and gives it to Home Assistant with the address of the server. `home-assistant/README.md` has the guide.
+
+The integration reads the meal plan of the household of the token each 5 minutes, and the recipes of the entries of today. It uses these operations:
+
+- `GET /api/v1/health`, `GET /api/v1/me` and `GET /api/v1/households/self`
+- `GET` and `POST /api/v1/meal-plan/entries`, and `POST /api/v1/meal-plan/entries/random`
+- `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}` and `GET /api/v1/recipes/{id}/images/{file}`
+
+A change to the answer of one of them needs the same change in `custom_components/mealie_go/models.py`, and the tests in `home-assistant/tests` must pass.
+
 ## Notifiers
 
 A notifier sends a short message to a chat or push service when something happens in a household. The server sends through [Shoutrrr](https://shoutrrr.nickfedor.com/latest/services/overview/) (the maintained fork, `github.com/nicholas-fedor/shoutrrr`), so it needs no other program.
