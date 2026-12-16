@@ -389,9 +389,59 @@ func TestSharing(t *testing.T) {
 			t.Errorf("upload without a sign-in: %d", got)
 		}
 
+		// The recipe finder of the public pages.
+		food := func(name string) string {
+			t.Helper()
+			var f struct{ ID string }
+			ben.want(201, "POST", "/api/v1/foods", obj{"name": name}, &f)
+			return f.ID
+		}
+		tomato, bones, saffron := food("tomato"), food("bones"), food("saffron")
+		ben.want(200, "PUT", "/api/v1/recipes/"+soup.ID, obj{
+			"name": "Tomato soup", "tagIds": []string{dinner.ID}, "settings": settings(true),
+			"ingredients": []obj{{"quantity": 1, "recipeId": stock.ID}, {"foodId": tomato}},
+		}, nil)
+		ben.want(200, "PUT", "/api/v1/recipes/"+stock.ID, obj{
+			"name": "Stock", "settings": settings(true), "tagIds": []string{secret.ID},
+			"ingredients": []obj{{"foodId": bones}, {"foodId": tomato}},
+		}, nil)
+		// Saffron is only in a recipe that is not public. The pie is of a
+		// private household.
+		ben.want(201, "POST", "/api/v1/recipes", obj{"name": "Paella", "settings": settings(false), "ingredients": []obj{{"foodId": saffron}, {"foodId": tomato}}}, nil)
+		joe.want(200, "PUT", "/api/v1/recipes/"+pie.ID, obj{"name": "Pie", "ingredients": []obj{{"foodId": tomato}}}, nil)
+		if got := names(anon, group+"/foods"); got != "bones, tomato" {
+			t.Errorf("public foods: %s", got)
+		}
+		type suggestion struct {
+			Recipe       sharedRecipe
+			MissingFoods []struct{ ID, Name string }
+		}
+		suggest := func(query string) []suggestion {
+			t.Helper()
+			var out struct{ Items []suggestion }
+			anon.want(200, "GET", group+"/suggestions?"+query, nil, &out)
+			return out.Items
+		}
+		found := suggest("foodIds=" + tomato)
+		if len(found) != 2 || found[0].Recipe.Name != "Tomato soup" || len(found[0].MissingFoods) != 0 || found[0].Recipe.OwnerID != nil ||
+			found[1].Recipe.Name != "Stock" || len(found[1].MissingFoods) != 1 || found[1].MissingFoods[0].ID != bones {
+			t.Errorf("public finder: %+v", found)
+		}
+		if found := suggest("maxMissingFoods=0&foodIds=" + tomato); len(found) != 1 || found[0].Recipe.Name != "Tomato soup" {
+			t.Errorf("public finder with nothing missing: %+v", found)
+		}
+		// A visitor has nothing on hand, also when the household has.
+		ben.want(200, "PUT", "/api/v1/foods/"+tomato+"/on-hand", obj{"onHand": true}, nil)
+		if found := suggest("includeFoodsOnHand=true"); len(found) != 0 {
+			t.Errorf("public finder without foods: %+v", found)
+		}
+		anon.want(422, "GET", group+"/suggestions?foodIds="+tomato+"&filter=favorite+%3D+true", nil, nil)
+		anon.want(404, "GET", "/api/v1/public/groups/nobody/foods", nil, nil)
+		anon.want(404, "GET", "/api/v1/public/groups/nobody/suggestions?foodIds="+tomato, nil, nil)
+
 		// Private again: all of it is gone.
 		household(true)
-		for _, path := range []string{group, group + "/recipes", group + "/recipes/" + soup.Slug} {
+		for _, path := range []string{group, group + "/recipes", group + "/recipes/" + soup.Slug, group + "/foods", group + "/suggestions?foodIds=" + tomato} {
 			anon.want(404, "GET", path, nil, nil)
 		}
 		if got := status(anon, photo.URL); got != 401 {

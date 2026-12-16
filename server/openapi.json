@@ -3292,6 +3292,31 @@
         ],
         "type": "object"
       },
+      "PublicFoodsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/PublicFoodsOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "description": "By name",
+            "items": {
+              "$ref": "#/components/schemas/FoodRefOut"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PublicGroupOut": {
         "additionalProperties": false,
         "properties": {
@@ -15322,6 +15347,71 @@
         ]
       }
     },
+    "/api/v1/public/groups/{group}/foods": {
+      "get": {
+        "description": "No sign-in is necessary. The public pages of a group show the recipes that are public (the setting `public` of a recipe) and that are of a household that is not private (the setting `private` of a household). A group has public pages when one of its households is not private. If not, the answer is 404, the same as for a group that does not exist.\n\nThe foods that an ingredient line of a public recipe has, for the recipe finder.",
+        "operationId": "list-public-foods",
+        "parameters": [
+          {
+            "description": "The slug of the group",
+            "in": "path",
+            "name": "group",
+            "required": true,
+            "schema": {
+              "description": "The slug of the group",
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFoodsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "The foods of the public recipes of a group",
+        "tags": [
+          "Public pages"
+        ]
+      }
+    },
     "/api/v1/public/groups/{group}/recipes": {
       "get": {
         "description": "No sign-in is necessary. The public pages of a group show the recipes that are public (the setting `public` of a recipe) and that are of a household that is not private (the setting `private` of a household). A group has public pages when one of its households is not private. If not, the answer is 404, the same as for a group that does not exist.\n\nThe list works as GET /api/v1/recipes does. The recipes have no marks.",
@@ -15559,6 +15649,160 @@
           }
         },
         "summary": "A public recipe of a group",
+        "tags": [
+          "Public pages"
+        ]
+      }
+    },
+    "/api/v1/public/groups/{group}/suggestions": {
+      "get": {
+        "description": "No sign-in is necessary. The public pages of a group show the recipes that are public (the setting `public` of a recipe) and that are of a household that is not private (the setting `private` of a household). A group has public pages when one of its households is not private. If not, the answer is 404, the same as for a group that does not exist.\n\nFinds public recipes of the group for the foods and the tools that a visitor has. It works as GET /api/v1/recipes/suggestions does, without the foods and the tools on hand: a visitor has no household.",
+        "operationId": "suggest-public-recipes",
+        "parameters": [
+          {
+            "description": "The slug of the group",
+            "in": "path",
+            "name": "group",
+            "required": true,
+            "schema": {
+              "description": "The slug of the group",
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Foods that you have. Repeat the parameter for each food.",
+            "explode": true,
+            "in": "query",
+            "name": "foodIds",
+            "schema": {
+              "description": "Foods that you have. Repeat the parameter for each food.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Tools that you have. Repeat the parameter for each tool.",
+            "explode": true,
+            "in": "query",
+            "name": "toolIds",
+            "schema": {
+              "description": "Tools that you have. Repeat the parameter for each tool.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "includeSubstitutions",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "maxMissingFoods",
+            "schema": {
+              "default": 5,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "maxMissingTools",
+            "schema": {
+              "default": 5,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, \u003c, \u003c=, \u003e, \u003e=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN [\"dinner\", \"quick\"] AND totalSeconds \u003c= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.labelId, foods.name, householdId, name, performSeconds, prepSeconds, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity.",
+            "explode": false,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "maxLength": 2000,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeSuggestionsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Find public recipes for what you have",
         "tags": [
           "Public pages"
         ]

@@ -119,3 +119,17 @@ export function splitSuggestions(items: Suggestion[]): {
 } {
 	return { ready: items.filter(isReady), almost: items.filter((s) => !isReady(s)) };
 }
+
+/** Where the browser keeps the choices of a visitor on the finder of a group. */
+export const publicFinderKey = (group: string) => `${FINDER_KEY}.public.${group}`;
+
+/**
+ * The query of the public finder for the choices. A visitor has no
+ * household, so the query has nothing on hand.
+ */
+export function publicFinderQuery(c: FinderChoices) {
+	const { includeFoodsOnHand, includeToolsOnHand, ...query } = finderQuery(c);
+	void includeFoodsOnHand;
+	void includeToolsOnHand;
+	return query;
+}

@@ -1423,6 +1423,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/groups/{group}/foods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The foods of the public recipes of a group
+         * @description No sign-in is necessary. The public pages of a group show the recipes that are public (the setting `public` of a recipe) and that are of a household that is not private (the setting `private` of a household). A group has public pages when one of its households is not private. If not, the answer is 404, the same as for a group that does not exist.
+         *
+         *     The foods that an ingredient line of a public recipe has, for the recipe finder.
+         */
+        get: operations["list-public-foods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/groups/{group}/recipes": {
         parameters: {
             query?: never;
@@ -1461,6 +1483,28 @@ export interface paths {
          *     The addresses of the image and the files of a public recipe need no sign-in.
          */
         get: operations["get-public-recipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/groups/{group}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find public recipes for what you have
+         * @description No sign-in is necessary. The public pages of a group show the recipes that are public (the setting `public` of a recipe) and that are of a household that is not private (the setting `private` of a household). A group has public pages when one of its households is not private. If not, the answer is 404, the same as for a group that does not exist.
+         *
+         *     Finds public recipes of the group for the foods and the tools that a visitor has. It works as GET /api/v1/recipes/suggestions does, without the foods and the tools on hand: a visitor has no household.
+         */
+        get: operations["suggest-public-recipes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4162,6 +4206,16 @@ export interface components {
             id: string;
             name: string;
             slug: string;
+        };
+        PublicFoodsOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/PublicFoodsOut.json
+             */
+            readonly $schema?: string;
+            /** @description By name */
+            items: components["schemas"]["FoodRefOut"][];
         };
         PublicGroupOut: {
             /**
@@ -11791,6 +11845,56 @@ export interface operations {
             };
         };
     };
+    "list-public-foods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slug of the group */
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFoodsOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-public-recipes": {
         parameters: {
             query?: {
@@ -11879,6 +11983,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "suggest-public-recipes": {
+        parameters: {
+            query?: {
+                /** @description Foods that you have. Repeat the parameter for each food. */
+                foodIds?: string[] | null;
+                /** @description Tools that you have. Repeat the parameter for each tool. */
+                toolIds?: string[] | null;
+                includeSubstitutions?: boolean;
+                maxMissingFoods?: number;
+                maxMissingTools?: number;
+                /** @description A filter expression. Join conditions with AND and OR, and group them with parentheses. Operators: =, !=, <, <=, >, >=, LIKE, NOT LIKE, IN, NOT IN, CONTAINS ALL, IS NULL, IS NOT NULL. Lists go in square brackets. Dates can be $NOW with an offset such as $NOW-30d. Example: tags.slug IN ["dinner", "quick"] AND totalSeconds <= 1800. Fields: categories.id, categories.name, categories.slug, createdAt, description, foods.id, foods.labelId, foods.name, householdId, name, performSeconds, prepSeconds, rating, servings, slug, sourceUrl, tags.id, tags.name, tags.slug, tools.id, tools.name, tools.slug, totalSeconds, updatedAt, yieldQuantity. */
+                filter?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The slug of the group */
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeSuggestionsOut"];
                 };
             };
             /** @description Not Found */

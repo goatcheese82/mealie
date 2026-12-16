@@ -288,6 +288,8 @@ type Querier interface {
 	ListPublicCategories(ctx context.Context, groupID uuid.UUID) ([]ListPublicCategoriesRow, error)
 	// The public cookbooks of the households that are not private.
 	ListPublicCookbooks(ctx context.Context, groupID uuid.UUID) ([]ListPublicCookbooksRow, error)
+	// The foods that an ingredient line of a public recipe has.
+	ListPublicFoods(ctx context.Context, groupID uuid.UUID) ([]ListPublicFoodsRow, error)
 	ListPublicHouseholds(ctx context.Context, groupID uuid.UUID) ([]ListPublicHouseholdsRow, error)
 	ListPublicRecipesByIDs(ctx context.Context, arg ListPublicRecipesByIDsParams) ([]Recipe, error)
 	// The tags that a public recipe has.
