@@ -14,8 +14,3 @@ export function parseThemeChoice(value: string | null | undefined): ThemeChoice 
 export function isDark(choice: ThemeChoice, systemDark: boolean): boolean {
 	return choice === 'dark' || (choice === 'system' && systemDark);
 }
-
-/** The choice after this one, for a button that steps through them. */
-export function nextThemeChoice(choice: ThemeChoice): ThemeChoice {
-	return themeChoices[(themeChoices.indexOf(choice) + 1) % themeChoices.length];
-}
