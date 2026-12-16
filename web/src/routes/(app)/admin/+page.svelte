@@ -2,7 +2,7 @@
 	import { api } from '#lib/api/client.js';
 	import { problemMessage } from '#lib/api/problem.js';
 	import type { components } from '#lib/api/schema.js';
-	import { formatBytes, isPublicBaseUrl } from '#lib/admin/format.js';
+	import { formatBytes, isPublicBaseUrl, signInText } from '#lib/admin/format.js';
 	import Alert from '#lib/components/ui/alert.svelte';
 	import Button from '#lib/components/ui/button.svelte';
 	import Card from '#lib/components/ui/card.svelte';
@@ -12,6 +12,8 @@
 	import type { PageProps } from './$types';
 
 	type About = components['schemas']['AboutOut'];
+
+	const signIn = (a: About) => signInText(a.signInMethods, a.oidcProvider);
 
 	let { data }: PageProps = $props();
 
@@ -118,6 +120,8 @@
 			<dd>{about.timeZone}</dd>
 			<dt class="text-muted-foreground">{m.admin_signup()}</dt>
 			<dd>{about.allowSignup ? m.admin_signup_open() : m.admin_signup_invite()}</dd>
+			<dt class="text-muted-foreground">{m.admin_sign_in()}</dt>
+			<dd>{signIn(about)}</dd>
 			<dt class="text-muted-foreground">{m.admin_allow_hosts()}</dt>
 			<dd class="break-all">{about.httpAllowHosts.join(', ') || m.admin_none()}</dd>
 			<dt class="text-muted-foreground">{m.admin_notifier_services()}</dt>

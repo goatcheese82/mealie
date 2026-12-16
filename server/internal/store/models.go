@@ -175,6 +175,14 @@ type Notifier struct {
 	UpdatedAt   time.Time
 }
 
+type OidcSignIn struct {
+	StateHash  []byte
+	Nonce      string
+	Verifier   string
+	RedirectTo string
+	ExpiresAt  time.Time
+}
+
 type PasswordReset struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

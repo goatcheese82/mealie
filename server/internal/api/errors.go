@@ -193,6 +193,12 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error401Unauthorized("Wrong email, username or password.")
 	case errors.Is(err, auth.ErrUnauthenticated):
 		return huma.Error401Unauthorized("Sign in to continue.")
+	case errors.Is(err, auth.ErrDirectory):
+		return huma.Error503ServiceUnavailable("The LDAP server did not answer. Try again later, or ask an admin.")
+	case errors.Is(err, auth.ErrNoHousehold):
+		return huma.Error503ServiceUnavailable("There is no household for new accounts. An admin can check DEFAULT_GROUP and DEFAULT_HOUSEHOLD.")
+	case errors.Is(err, auth.ErrBadAccount):
+		return huma.Error403Forbidden("Your account in the directory has no valid email address, so the server cannot make an account for you.")
 	case errors.Is(err, auth.ErrLocked):
 		return huma.Error423Locked("This account is locked after too many failed logins. Try again later or ask an admin to unlock it.")
 	case errors.Is(err, auth.ErrWeakPassword):

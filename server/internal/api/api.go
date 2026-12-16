@@ -46,10 +46,16 @@ type Deps struct {
 	Scrape        *scrape.Service
 	Imports       *imports.Service
 	SecureCookies bool
-	Ingredients   *ingredient.Service
-	EmailEnabled  bool
-	Log           *slog.Logger
-	RecipeFiles   *recipezip.Service
+	// SignIn says which other sign-in methods are on.
+	SignIn SignInInfo
+	// OIDC signs people in with an OpenID Connect provider. Nil when off.
+	OIDC *auth.OIDC
+	// Proxy trusts a reverse proxy that names the person. Nil when off.
+	Proxy        *auth.ProxyConfig
+	Ingredients  *ingredient.Service
+	EmailEnabled bool
+	Log          *slog.Logger
+	RecipeFiles  *recipezip.Service
 	// AI asks a language model. It is nil when the server has no model.
 	AI        *ai.Client
 	Planner   *planner.Service
@@ -94,6 +100,7 @@ func Register(a huma.API, d Deps) {
 	a.UseMiddleware(h.authenticate)
 	registerHealth(a, d)
 	h.registerAuth(a)
+	h.registerOIDC(a)
 	h.registerMe(a)
 	h.registerHouseholds(a)
 	h.registerAdmin(a)

@@ -38,7 +38,7 @@ type AdminUserOut struct {
 	MemberOut
 	Group        NamedRef  `json:"group"`
 	Household    NamedRef  `json:"household"`
-	AuthMethod   string    `json:"authMethod" enum:"password,ldap,oidc"`
+	AuthMethod   string    `json:"authMethod" enum:"password,ldap,oidc,proxy"`
 	FailedLogins int       `json:"failedLogins" doc:"Failed logins since the last good one"`
 	CreatedAt    time.Time `json:"createdAt"`
 }
@@ -151,6 +151,8 @@ type AboutOut struct {
 	EmailEnabled     bool          `json:"emailEnabled"`
 	HTTPAllowHosts   []string      `json:"httpAllowHosts" nullable:"false"`
 	NotifierServices []string      `json:"notifierServices" nullable:"false" doc:"Empty when every service is allowed"`
+	SignInMethods    []string      `json:"signInMethods" nullable:"false" enum:"password,ldap,oidc,proxy" doc:"The ways in which people can sign in"`
+	OIDCProvider     string        `json:"oidcProvider" doc:"The name of the OpenID Connect provider. Empty when it is off."`
 	AIModels         AIModelsOut   `json:"aiModels"`
 	Statistics       StatisticsOut `json:"statistics"`
 }
@@ -184,6 +186,27 @@ type AICheckOut struct {
 }
 
 func isAdmin(u store.User) bool { return u.IsAdmin }
+
+func (h *handlers) oidcProvider() string {
+	if h.OIDC == nil {
+		return ""
+	}
+	return h.SignIn.OIDCName
+}
+
+func (h *handlers) signInMethods() []string {
+	out := []string{"password"}
+	if h.SignIn.LDAP {
+		out = append(out, "ldap")
+	}
+	if h.OIDC != nil {
+		out = append(out, "oidc")
+	}
+	if h.Proxy != nil {
+		out = append(out, "proxy")
+	}
+	return out
+}
 
 // adminOnly returns the principal's user id when it is an instance admin.
 func adminOnly(ctx context.Context) (uuid.UUID, error) {
@@ -575,6 +598,7 @@ func (h *handlers) registerAdminServer(a huma.API) {
 			BaseURL: h.BaseURL, DataDir: h.Instance.DataDir, TimeZone: h.Instance.TimeZone,
 			AllowSignup: h.Instance.AllowSignup, EmailEnabled: h.EmailEnabled,
 			HTTPAllowHosts: append([]string{}, h.Instance.HTTPAllowHosts...), NotifierServices: append([]string{}, h.Instance.NotifierServices...),
+			SignInMethods: h.signInMethods(), OIDCProvider: h.oidcProvider(),
 			AIModels: AIModelsOut{Text: models[ai.RoleText], Image: models[ai.RoleImage], Audio: models[ai.RoleAudio]},
 			Statistics: StatisticsOut{
 				Recipes: int(st.Recipes), Users: int(st.Users), Groups: int(st.Groups), Households: int(st.Households),
