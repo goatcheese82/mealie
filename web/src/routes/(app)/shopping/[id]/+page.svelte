@@ -140,7 +140,7 @@
 		// The server reads the line into an amount, a unit and a food. When
 		// it cannot, the line is the note of the item.
 		const read = await api
-			.POST('/api/v1/ingredients/parse', { body: { lines: [text], reader: 'rules' } })
+			.POST('/api/v1/ingredients/parse', { body: { lines: [text], reader: 'nlp' } })
 			.catch(() => undefined);
 		const parsed = read?.data?.items[0];
 		const item: ItemBody = parsed ? parsedItem(parsed) : { note: text };

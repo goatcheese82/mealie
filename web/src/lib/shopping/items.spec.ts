@@ -183,7 +183,8 @@ describe('parsedItem', () => {
 		note: 'cold',
 		unitName: 'cup',
 		unitPluralName: 'cups',
-		unitText: 'cups'
+		unitText: 'cups',
+		substitutions: []
 	};
 
 	it('uses the food and the unit of the group', () => {

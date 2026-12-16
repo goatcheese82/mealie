@@ -77,28 +77,35 @@ func (s *Service) resolve(ctx context.Context, sc catalog.Scope, lines []string,
 		return nil, err
 	}
 	out := make([]Line, len(lines))
-	var foodIDs []uuid.UUID
-	seen := map[uuid.UUID]bool{}
 	for i, line := range lines {
 		if parts != nil {
 			out[i] = index.ResolveParts(line, parts[i])
 		} else {
 			out[i] = index.Resolve(line)
 		}
+	}
+	return out, s.addSubstitutions(ctx, out)
+}
+
+// addSubstitutions gives each food in the answer its substitutions, as it
+// has in a recipe.
+func (s *Service) addSubstitutions(ctx context.Context, out []Line) error {
+	var foodIDs []uuid.UUID
+	seen := map[uuid.UUID]bool{}
+	for i := range out {
 		if f := out[i].Food; f != nil && !seen[f.ID] {
 			seen[f.ID] = true
 			foodIDs = append(foodIDs, f.ID)
 		}
 	}
-	// A food in the answer has its substitutions, as it has in a recipe.
 	subs, err := catalog.FoodSubstitutions(ctx, s.q, foodIDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	for i := range out {
 		if f := out[i].Food; f != nil {
 			f.Substitutions = subs[f.ID]
 		}
 	}
-	return out, nil
+	return nil
 }

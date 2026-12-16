@@ -68,7 +68,7 @@
 	// True when the server has an AI model that can read the lines.
 	let hasAI = $state(false);
 
-	async function parse(reader: 'rules' | 'ai' = 'rules') {
+	async function parse(reader: 'nlp' | 'ai' = 'nlp') {
 		const lines = ingredients.filter(isTextOnly);
 		if (lines.length === 0 || parsing) return;
 		parsing = true;

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 )
 
@@ -40,13 +41,20 @@ type Line struct {
 	// FoodText is the name of the food as the line writes it.
 	FoodText string
 	Note     string
+	// Confidence is how sure the NLP reader is of the parts. It is nil
+	// for the other readers.
+	Confidence *Confidence
+	// Substitutions are the alternatives that the NLP reader found in
+	// the line, as the broth in "stock or broth".
+	Substitutions []catalog.Substitution
 }
 
 // Index holds the units and the foods of one group for the reader.
 type Index struct {
-	lex   *Lexicon
-	units map[string]*recipes.Unit
-	foods map[string]*recipes.Food
+	lex      *Lexicon
+	unitList []recipes.Unit
+	units    map[string]*recipes.Unit
+	foods    map[string]*recipes.Food
 	// tight has the names of the foods without spaces, so "corn starch"
 	// finds "cornstarch".
 	tight map[string]*recipes.Food
@@ -61,6 +69,9 @@ func NewIndex(units []UnitEntry, foods []FoodEntry) *Index {
 	x := &Index{
 		units: map[string]*recipes.Unit{}, foods: map[string]*recipes.Food{},
 		tight: map[string]*recipes.Food{}, byWords: map[int][]string{},
+	}
+	for _, u := range units {
+		x.unitList = append(x.unitList, u.Unit)
 	}
 	spellings := map[string]string{}
 	addUnit := func(u *recipes.Unit, spelling string) {
