@@ -25,6 +25,9 @@
     "get_meal_plan": { "service": "mdi:calendar-week" },
     "get_recipe": { "service": "mdi:book-open-variant" },
     "add_meal": { "service": "mdi:calendar-plus" },
-    "add_random_meal": { "service": "mdi:dice-5" }
+    "add_random_meal": { "service": "mdi:dice-5" },
+    "update_meal": { "service": "mdi:calendar-edit" },
+    "remove_meal": { "service": "mdi:calendar-remove" },
+    "find_recipes": { "service": "mdi:magnify" }
   }
 }

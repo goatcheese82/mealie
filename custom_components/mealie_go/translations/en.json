@@ -116,7 +116,8 @@
     "refused": { "message": "Mealie refused the request: {error}" },
     "end_before_start": { "message": "The end date is before the start date." },
     "range_too_long": { "message": "The range can be {days} days at most." },
-    "recipe_or_title": { "message": "Give a recipe, a title, or the two." }
+    "recipe_or_title": { "message": "Give a recipe, a title, or the two." },
+    "meal_not_found": { "message": "The meal plan has no entry with that id." }
   },
   "services": {
     "get_meal_plan": {
@@ -197,6 +198,71 @@
         "whole_week": {
           "name": "For the whole week",
           "description": "Plans the meal for the 7 days that start on the day."
+        }
+      }
+    },
+    "update_meal": {
+      "name": "Change a meal of the plan",
+      "description": "Changes an entry of the meal plan. A field that you leave out keeps its value.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Household",
+          "description": "Necessary only with more than one household."
+        },
+        "meal_id": {
+          "name": "Meal id",
+          "description": "The id of the entry, from the action Get the meal plan or from the attributes of a sensor."
+        },
+        "day": { "name": "Day", "description": "Moves the meal to this day." },
+        "meal": { "name": "Meal", "description": "The meal of the day." },
+        "recipe": {
+          "name": "Recipe",
+          "description": "The id or the slug of another recipe. An empty text takes the recipe off, and then a title is necessary."
+        },
+        "title": {
+          "name": "Title",
+          "description": "A text such as Leftovers."
+        },
+        "note": { "name": "Note", "description": "A note for the cook." },
+        "scale": {
+          "name": "Scale",
+          "description": "How many batches of the recipe the meal needs."
+        },
+        "whole_week": {
+          "name": "For the whole week",
+          "description": "Plans the meal for the 7 days that start on the day."
+        }
+      }
+    },
+    "remove_meal": {
+      "name": "Remove a meal from the plan",
+      "description": "Removes an entry from the meal plan.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Household",
+          "description": "Necessary only with more than one household."
+        },
+        "meal_id": {
+          "name": "Meal id",
+          "description": "The id of the entry, from the action Get the meal plan or from the attributes of a sensor."
+        }
+      }
+    },
+    "find_recipes": {
+      "name": "Find recipes",
+      "description": "Searches the recipes of the group. Each word must be in the name, the description or the ingredients.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Household",
+          "description": "Necessary only with more than one household."
+        },
+        "query": {
+          "name": "Search text",
+          "description": "Without a text, the answer has the first recipes by name."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "How many recipes, 50 at most."
         }
       }
     }

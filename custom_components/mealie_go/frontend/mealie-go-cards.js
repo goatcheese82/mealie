@@ -41,7 +41,31 @@ const TEXT = {
 	noEntity: 'Choose an entity of the Mealie integration.',
 	missing: (id) => `The entity ${id} is not available.`,
 	wrongRecipeEntity: 'Choose a sensor of a meal, such as “Dinner today”.',
-	wrongPlanEntity: 'Choose the sensor “Meals today”.'
+	wrongPlanEntity: 'Choose the sensor “Meals today”.',
+	edit: 'Edit',
+	done: 'Done',
+	add: 'Add',
+	addMeal: 'Add a meal',
+	changeMeal: 'Change the meal',
+	meal: 'Meal',
+	day: 'Day',
+	recipe: 'Recipe',
+	searchRecipes: 'Search the recipes',
+	noRecipes: 'No recipe has these words.',
+	otherRecipe: 'Take the recipe off',
+	title: 'Title',
+	titlePlaceholder: 'Such as Leftovers. Optional with a recipe',
+	batchesLabel: 'Batches',
+	wholeWeek: 'For the whole week',
+	save: 'Save',
+	cancel: 'Cancel',
+	remove: 'Remove',
+	keep: 'Keep',
+	removeQuestion: 'Remove this meal from the plan?',
+	random: 'Pick for me',
+	needDay: 'Choose a day.',
+	needRecipeOrTitle: 'Choose a recipe or write a title.',
+	failedSave: 'The plan did not change. Try again.'
 };
 
 /** Makes an element. Children that are text go in as text nodes. */
@@ -320,8 +344,8 @@ const STYLE = `
 		all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px;
 		width: 100%; min-height: 48px;
 	}
-	button.more:focus-visible, button.row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 8px; }
-	.more .grow, .row .grow { flex: 1; min-width: 0; }
+	button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 8px; }
+	.grow { flex: 1; min-width: 0; }
 	.chevron { color: var(--secondary-text-color); transition: transform 0.15s; flex: none; }
 	[aria-expanded="true"] .chevron { transform: rotate(180deg); }
 
@@ -330,8 +354,11 @@ const STYLE = `
 	.day-name strong { font-size: 1rem; font-weight: 600; }
 	.day-name span { color: var(--secondary-text-color); font-size: 0.85rem; }
 	.today .day-name strong { color: var(--primary-color); }
-	.row, button.row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 0; width: 100%; }
-	button.row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 0; width: 100%; }
+	.row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 0; }
+	button.row-main {
+		all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px;
+		flex: 1; min-width: 0; min-height: 56px;
+	}
 	.thumb-box {
 		width: 48px; height: 48px; border-radius: 8px; overflow: hidden; flex: none;
 		background: var(--secondary-background-color); display: grid; place-items: center;
@@ -351,6 +378,65 @@ const STYLE = `
 		all: unset; cursor: pointer; color: var(--primary-color); font-weight: 500; min-height: 40px;
 		display: inline-flex; align-items: center; margin-left: 8px;
 	}
+
+	.bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 0 16px; min-height: 48px; }
+	.bar-title {
+		flex: 1; min-width: 0; font-size: var(--ha-card-header-font-size, 24px); line-height: 1.25;
+		color: var(--ha-card-header-color, var(--primary-text-color));
+	}
+	.bar + .content { padding-top: 8px; }
+	button.text {
+		all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+		min-height: 40px; padding: 0 12px; border-radius: 20px; color: var(--primary-color); font-weight: 500;
+		white-space: nowrap;
+	}
+	button.text ha-icon { --mdc-icon-size: 18px; }
+	button.text.danger { color: var(--error-color); }
+	button.primary {
+		all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center;
+		min-height: 40px; padding: 0 24px; border-radius: 20px; font-weight: 500;
+		background: var(--primary-color); color: var(--text-primary-color, #fff);
+	}
+	button.icon-button {
+		all: unset; box-sizing: border-box; cursor: pointer; width: 44px; height: 44px; flex: none;
+		display: grid; place-items: center; border-radius: 50%; color: var(--secondary-text-color);
+	}
+	button.icon-button ha-icon { --mdc-icon-size: 20px; }
+	button:disabled { opacity: 0.5; cursor: default; }
+	.day-name { align-items: center; min-height: 40px; }
+	.day-name .add { margin-left: auto; }
+	form.edit {
+		display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 12px; padding: 12px;
+		border-radius: 12px; background: var(--secondary-background-color);
+	}
+	.form-title, .field.wide, form.edit .warning, .form-actions { grid-column: 1 / -1; }
+	.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+	.field > span { font-size: 0.8rem; font-weight: 500; color: var(--secondary-text-color); }
+	form.edit input, form.edit select {
+		font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
+		border: 1px solid var(--divider-color); border-radius: 8px; padding: 0 12px; min-height: 44px;
+		box-sizing: border-box; width: 100%; min-width: 0;
+	}
+	.field.check { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+	.field.check > span { font-size: inherit; font-weight: inherit; color: var(--primary-text-color); }
+	form.edit input[type="checkbox"] {
+		width: 20px; height: 20px; min-height: 0; padding: 0; flex: none; accent-color: var(--primary-color);
+	}
+	.results { max-height: 300px; overflow-y: auto; }
+	.results:not(:empty) { margin-top: 4px; }
+	.results .message { padding: 8px 4px; }
+	button.result {
+		all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px;
+		width: 100%; min-height: 52px; padding: 4px; border-radius: 8px; line-height: 1.3;
+	}
+	.result .thumb-box, .chosen .thumb-box { width: 40px; height: 40px; }
+	.chosen {
+		display: flex; align-items: center; gap: 12px; min-height: 52px; box-sizing: border-box;
+		padding: 4px 0 4px 8px; border: 1px solid var(--divider-color); border-radius: 8px;
+		background: var(--card-background-color); line-height: 1.3;
+	}
+	.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+	@media (max-width: 480px) { form.edit { margin-left: -4px; margin-right: -4px; } }
 `;
 
 function baseCard(title, ...content) {
@@ -387,6 +473,8 @@ class MealieGoCard extends HTMLElement {
 		const state = hass.states[this._config.entity];
 		// Home Assistant gives a new object only after the state or an attribute changed.
 		if (state === this._shown && this.shadowRoot.childElementCount) return;
+		// An open form keeps what the person typed. The card draws again when it closes.
+		if (this._form && this.shadowRoot.childElementCount) return;
 		this._shown = state;
 		this._render();
 	}
@@ -557,11 +645,33 @@ class MealieGoRecipeCard extends MealieGoCard {
 	}
 }
 
-/** The meal plan of the next days. A tap on a recipe shows it. */
+/** What a form starts with, for an entry of the plan or for a new one. */
+function formValues(entry) {
+	return {
+		day: entry.day,
+		meal: entry.meal,
+		whole_week: Boolean(entry.whole_week),
+		recipe: entry.recipe
+			? { id: entry.recipe.id, name: entry.recipe.name, image: entry.recipe.image }
+			: null,
+		title: entry.title || '',
+		note: entry.note || '',
+		scale: entry.scale || 1
+	};
+}
+
+/**
+ * The meal plan of the next days. A tap on a recipe shows it.
+ * "Edit" shows the controls that add, change and remove meals.
+ */
 class MealieGoMealPlanCard extends MealieGoCard {
 	constructor() {
 		super();
 		this._recipes = new Map();
+		this._editing = false;
+		// The open form: { mode: 'add' | 'edit', anchor, id, values }.
+		// The card does not draw again while a form is open, so the text of the person stays.
+		this._form = null;
 	}
 
 	static getStubConfig(hass) {
@@ -593,7 +703,8 @@ class MealieGoMealPlanCard extends MealieGoCard {
 					name: '',
 					schema: [
 						{ name: 'hide_images', selector: { boolean: {} } },
-						{ name: 'hide_empty_days', selector: { boolean: {} } }
+						{ name: 'hide_empty_days', selector: { boolean: {} } },
+						{ name: 'read_only', selector: { boolean: {} } }
 					]
 				}
 			],
@@ -604,7 +715,8 @@ class MealieGoMealPlanCard extends MealieGoCard {
 					days: 'Days',
 					meals: 'Meals (none chosen shows all)',
 					hide_images: 'Hide the pictures',
-					hide_empty_days: 'Hide the days without a plan'
+					hide_empty_days: 'Hide the days without a plan',
+					read_only: 'No editing'
 				})[field.name]
 		};
 	}
@@ -619,31 +731,35 @@ class MealieGoMealPlanCard extends MealieGoCard {
 		return !Array.isArray(meals) || !meals.length || meals.includes(entry.meal);
 	}
 
-	_loadRecipe(entry, attributes) {
+	/** Calls an action of the integration for the household of the sensor. */
+	_call(service, data, response = true) {
+		return this._hass
+			.callWS({
+				type: 'call_service',
+				domain: 'mealie_go',
+				service,
+				service_data: { config_entry_id: this._shown.attributes.config_entry_id, ...data },
+				return_response: response
+			})
+			.then((result) => (result && result.response) || {});
+	}
+
+	_loadRecipe(entry) {
 		const key = `${entry.recipe.id}:${entry.scale}`;
 		if (!this._recipes.has(key)) {
-			const promise = this._hass
-				.callWS({
-					type: 'call_service',
-					domain: 'mealie_go',
-					service: 'get_recipe',
-					service_data: {
-						config_entry_id: attributes.config_entry_id,
-						recipe: entry.recipe.id,
-						scale: entry.scale || 1
-					},
-					return_response: true
-				})
-				.then((result) => result.response.recipe);
+			const promise = this._call('get_recipe', {
+				recipe: entry.recipe.id,
+				scale: entry.scale || 1
+			}).then((response) => response.recipe);
 			promise.catch(() => this._recipes.delete(key));
 			this._recipes.set(key, promise);
 		}
 		return this._recipes.get(key);
 	}
 
-	_fillDetail(detail, entry, attributes) {
+	_fillDetail(detail, entry) {
 		detail.replaceChildren(h('p', { class: 'message' }, TEXT.loading));
-		this._loadRecipe(entry, attributes).then(
+		this._loadRecipe(entry).then(
 			(recipe) => {
 				const options = { description: true, ingredients: true, instructions: true, notes: true };
 				const path = this._config.hide_images ? null : recipe.image_large;
@@ -661,11 +777,7 @@ class MealieGoMealPlanCard extends MealieGoCard {
 						TEXT.failed,
 						h(
 							'button',
-							{
-								class: 'retry',
-								type: 'button',
-								onclick: () => this._fillDetail(detail, entry, attributes)
-							},
+							{ class: 'retry', type: 'button', onclick: () => this._fillDetail(detail, entry) },
 							TEXT.retry
 						)
 					)
@@ -674,14 +786,264 @@ class MealieGoMealPlanCard extends MealieGoCard {
 		);
 	}
 
-	_row(entry, attributes) {
-		const config = this._config;
+	_thumb(recipe) {
+		if (this._config.hide_images) return null;
+		return recipe && recipe.image
+			? image(this._hass, recipe.image, 'thumb', '')
+			: h('div', { class: 'thumb-box' }, icon('mdi:silverware-fork-knife'));
+	}
+
+	_openForm(form) {
+		this._form = form;
+		this._render();
+	}
+
+	_closeForm() {
+		this._form = null;
+		this._shown = this._hass.states[this._config.entity];
+		this._render();
+	}
+
+	/** The form of the entry or of the new meal in this._form. */
+	_formElement() {
+		const form = this._form;
+		const v = form.values;
+		const failure = (err) => (err && err.message) || TEXT.failedSave;
+		const field = (label, control, cls) =>
+			h('label', { class: cls ? `field ${cls}` : 'field' }, h('span', null, label), control);
+
+		const error = h('p', { class: 'warning', role: 'alert', hidden: true });
+		const setError = (text) => {
+			error.textContent = text || '';
+			error.hidden = !text;
+		};
+
+		const meal = h(
+			'select',
+			{ onchange: (event) => (v.meal = event.target.value) },
+			MEALS.map((name) => {
+				const option = h('option', { value: name }, mealName(this._hass, name));
+				option.selected = name === v.meal;
+				return option;
+			})
+		);
+		const day = h('input', {
+			type: 'date',
+			value: v.day,
+			required: true,
+			onchange: (event) => (v.day = event.target.value)
+		});
+
+		const batches = field(
+			TEXT.batchesLabel,
+			h('input', {
+				type: 'number',
+				min: '0.25',
+				max: '100',
+				step: '0.25',
+				inputmode: 'decimal',
+				value: String(v.scale),
+				onchange: (event) => (v.scale = event.target.value)
+			})
+		);
+
+		// The recipe: a search field with its results, or the recipe that is chosen.
+		const picker = h('div', { class: 'picker' });
+		const results = h('ul', { class: 'results' });
+		let sequence = 0;
+		let timer;
+		const search = (text) => {
+			const mine = ++sequence;
+			this._call('find_recipes', { query: text, limit: 8 }).then(
+				(response) => {
+					if (mine !== sequence || this._form !== form) return;
+					const found = response.recipes || [];
+					results.replaceChildren(
+						...(found.length
+							? found.map((recipe) =>
+									h(
+										'li',
+										null,
+										h(
+											'button',
+											{
+												type: 'button',
+												class: 'result',
+												onclick: () => {
+													v.recipe = { id: recipe.id, name: recipe.name, image: recipe.image };
+													drawPicker();
+												}
+											},
+											this._thumb(recipe),
+											h('span', { class: 'grow' }, recipe.name)
+										)
+									)
+								)
+							: [h('li', { class: 'message' }, TEXT.noRecipes)])
+					);
+				},
+				(err) => {
+					if (mine === sequence) setError(failure(err));
+				}
+			);
+		};
+		const drawPicker = (focus) => {
+			sequence++;
+			clearTimeout(timer);
+			results.replaceChildren();
+			batches.hidden = !v.recipe;
+			if (v.recipe) {
+				picker.replaceChildren(
+					h(
+						'div',
+						{ class: 'chosen' },
+						this._thumb(v.recipe),
+						h('span', { class: 'grow' }, v.recipe.name),
+						h(
+							'button',
+							{
+								type: 'button',
+								class: 'icon-button',
+								'aria-label': TEXT.otherRecipe,
+								onclick: () => {
+									v.recipe = null;
+									drawPicker(true);
+								}
+							},
+							icon('mdi:close')
+						)
+					)
+				);
+				return;
+			}
+			const input = h('input', {
+				type: 'search',
+				placeholder: TEXT.searchRecipes,
+				autocomplete: 'off',
+				'aria-label': TEXT.recipe,
+				onfocus: () => {
+					if (!results.childElementCount) search(input.value);
+				},
+				oninput: () => {
+					clearTimeout(timer);
+					timer = setTimeout(() => search(input.value), 250);
+				}
+			});
+			picker.replaceChildren(input, results);
+			if (focus) input.focus();
+		};
+		drawPicker();
+
+		const title = h('input', {
+			type: 'text',
+			maxlength: '256',
+			value: v.title,
+			placeholder: TEXT.titlePlaceholder,
+			oninput: (event) => (v.title = event.target.value)
+		});
+		const note = h('input', {
+			type: 'text',
+			maxlength: '2000',
+			value: v.note,
+			oninput: (event) => (v.note = event.target.value)
+		});
+		const week = h('input', {
+			type: 'checkbox',
+			checked: v.whole_week,
+			onchange: (event) => (v.whole_week = event.target.checked)
+		});
+
+		const actions = h('div', { class: 'form-actions' });
+		const element = h(
+			'form',
+			{
+				class: 'edit',
+				onsubmit: (event) => {
+					event.preventDefault();
+					const text = v.title.trim();
+					if (!v.day) return setError(TEXT.needDay);
+					if (!v.recipe && !text) return setError(TEXT.needRecipeOrTitle);
+					const data = {
+						day: v.day,
+						meal: v.meal,
+						whole_week: v.whole_week,
+						title: text,
+						note: v.note,
+						scale: (v.recipe && Number(v.scale)) || 1
+					};
+					if (form.mode === 'edit') {
+						return run(
+							this._call('update_meal', {
+								...data,
+								meal_id: form.id,
+								recipe: v.recipe ? v.recipe.id : ''
+							})
+						);
+					}
+					return run(this._call('add_meal', v.recipe ? { ...data, recipe: v.recipe.id } : data));
+				}
+			},
+			h('strong', { class: 'form-title' }, form.mode === 'edit' ? TEXT.changeMeal : TEXT.addMeal),
+			field(TEXT.meal, meal),
+			field(TEXT.day, day),
+			h('div', { class: 'field wide' }, h('span', null, TEXT.recipe), picker),
+			field(TEXT.title, title, 'wide'),
+			field(TEXT.note, note, 'wide'),
+			batches,
+			h('label', { class: 'field check' }, week, h('span', null, TEXT.wholeWeek)),
+			error,
+			actions
+		);
+		const run = (promise) => {
+			setError('');
+			for (const button of element.querySelectorAll('button')) button.disabled = true;
+			promise.then(
+				() => this._closeForm(),
+				(err) => {
+					for (const button of element.querySelectorAll('button')) button.disabled = false;
+					setError(failure(err));
+				}
+			);
+		};
+		const text = (label, onclick, cls) =>
+			h('button', { type: 'button', class: cls ? `text ${cls}` : 'text', onclick }, label);
+		const drawActions = (asking) => {
+			if (asking) {
+				actions.replaceChildren(
+					h('span', { class: 'grow' }, TEXT.removeQuestion),
+					text(
+						TEXT.remove,
+						() => run(this._call('remove_meal', { meal_id: form.id }, false)),
+						'danger'
+					),
+					text(TEXT.keep, () => drawActions(false))
+				);
+				return;
+			}
+			actions.replaceChildren(
+				h('button', { type: 'submit', class: 'primary' }, TEXT.save),
+				text(TEXT.cancel, () => this._closeForm()),
+				h('span', { class: 'grow' }),
+				form.mode === 'edit'
+					? text(TEXT.remove, () => drawActions(true), 'danger')
+					: text([icon('mdi:dice-5-outline'), TEXT.random], () =>
+							run(
+								this._call('add_random_meal', {
+									day: v.day,
+									meal: v.meal,
+									whole_week: v.whole_week
+								})
+							)
+						)
+			);
+		};
+		drawActions(false);
+		return element;
+	}
+
+	_row(entry) {
 		const recipe = entry.recipe;
-		const thumb = config.hide_images
-			? null
-			: recipe && recipe.image
-				? image(this._hass, recipe.image, 'thumb', '')
-				: h('div', { class: 'thumb-box' }, icon('mdi:silverware-fork-knife'));
+		const form = this._form;
 		const text = h(
 			'span',
 			{ class: 'grow' },
@@ -689,35 +1051,50 @@ class MealieGoMealPlanCard extends MealieGoCard {
 			h('span', { class: 'row-name' }, entry.name),
 			entry.note ? h('span', { class: 'row-note' }, entry.note) : null
 		);
-		if (!recipe) return h('div', { class: 'row' }, thumb, text);
+		const pencil = this._editing
+			? h(
+					'button',
+					{
+						type: 'button',
+						class: 'icon-button',
+						'aria-label': `${TEXT.changeMeal}: ${entry.name}`,
+						onclick: () => this._openForm({ mode: 'edit', id: entry.id, values: formValues(entry) })
+					},
+					icon('mdi:pencil')
+				)
+			: null;
+		const below = form && form.mode === 'edit' && form.id === entry.id ? this._formElement() : null;
+		if (!recipe) {
+			return [h('div', { class: 'row' }, this._thumb(null), text, pencil), below];
+		}
 
-		const open = this._open.has(entry.id);
+		const open = this._open.has(entry.id) && !below;
 		const detail = h('div', {
-			class: config.hide_images ? 'detail no-images' : 'detail',
+			class: this._config.hide_images ? 'detail no-images' : 'detail',
 			hidden: !open
 		});
-		if (open) this._fillDetail(detail, entry, attributes);
-		const button = h(
+		if (open) this._fillDetail(detail, entry);
+		const main = h(
 			'button',
 			{
-				class: 'row',
+				class: 'row-main',
 				type: 'button',
 				'aria-expanded': String(open),
 				onclick: () => {
-					const now = !this._open.has(entry.id);
+					const now = detail.hidden;
 					if (now) {
 						this._open.add(entry.id);
-						this._fillDetail(detail, entry, attributes);
+						this._fillDetail(detail, entry);
 					} else this._open.delete(entry.id);
-					button.setAttribute('aria-expanded', String(now));
+					main.setAttribute('aria-expanded', String(now));
 					detail.hidden = !now;
 				}
 			},
-			thumb,
+			this._thumb(recipe),
 			text,
 			h('ha-icon', { class: 'chevron', icon: 'mdi:chevron-down', 'aria-hidden': 'true' })
 		);
-		return [button, detail];
+		return [h('div', { class: 'row' }, main, pencil), below || detail];
 	}
 
 	renderCard(state) {
@@ -726,6 +1103,7 @@ class MealieGoMealPlanCard extends MealieGoCard {
 		if (!isPlan(attributes))
 			return baseCard(config.title, h('p', { class: 'warning' }, TEXT.wrongPlanEntity));
 
+		const form = this._form;
 		const blocks = [];
 		const week = (attributes.week_entries || []).filter((entry) => this._wanted(entry));
 		if (week.length) {
@@ -734,14 +1112,36 @@ class MealieGoMealPlanCard extends MealieGoCard {
 					'div',
 					{ class: 'week' },
 					h('div', { class: 'day-name' }, h('strong', null, TEXT.thisWeek)),
-					week.map((entry) => this._row(entry, attributes))
+					week.map((entry) => this._row(entry))
 				)
 			);
 		}
+		const firstMeal =
+			Array.isArray(config.meals) && config.meals.length ? config.meals[0] : 'dinner';
 		for (const day of attributes.days.slice(0, config.days)) {
 			const entries = day.entries.filter((entry) => this._wanted(entry));
-			if (!entries.length && config.hide_empty_days) continue;
+			if (!entries.length && config.hide_empty_days && !this._editing) continue;
 			const label = dayLabel(this._hass, day.day, attributes.day);
+			const adding = form && form.mode === 'add' && form.anchor === day.day;
+			const add =
+				this._editing && !adding
+					? h(
+							'button',
+							{
+								type: 'button',
+								class: 'text add',
+								'aria-label': `${TEXT.addMeal}: ${label.name}`,
+								onclick: () =>
+									this._openForm({
+										mode: 'add',
+										anchor: day.day,
+										values: formValues({ day: day.day, meal: firstMeal })
+									})
+							},
+							icon('mdi:plus'),
+							TEXT.add
+						)
+					: null;
 			blocks.push(
 				h(
 					'div',
@@ -750,16 +1150,41 @@ class MealieGoMealPlanCard extends MealieGoCard {
 						'div',
 						{ class: 'day-name' },
 						h('strong', null, label.name),
-						label.date ? h('span', null, label.date) : null
+						label.date ? h('span', null, label.date) : null,
+						add
 					),
+					adding ? this._formElement() : null,
 					entries.length
-						? entries.map((entry) => this._row(entry, attributes))
-						: h('p', { class: 'empty-day' }, TEXT.nothingDay)
+						? entries.map((entry) => this._row(entry))
+						: adding
+							? null
+							: h('p', { class: 'empty-day' }, TEXT.nothingDay)
 				)
 			);
 		}
 		if (!blocks.length) blocks.push(h('p', { class: 'message' }, TEXT.nothingPlan));
-		return baseCard(config.title, blocks);
+
+		const toggle = config.read_only
+			? null
+			: h(
+					'button',
+					{
+						type: 'button',
+						class: 'text',
+						'aria-pressed': String(this._editing),
+						onclick: () => {
+							this._editing = !this._editing;
+							this._closeForm();
+						}
+					},
+					icon(this._editing ? 'mdi:check' : 'mdi:pencil'),
+					this._editing ? TEXT.done : TEXT.edit
+				);
+		const bar =
+			config.title || toggle
+				? h('div', { class: 'bar' }, h('div', { class: 'bar-title' }, config.title || ''), toggle)
+				: null;
+		return h('ha-card', null, bar, h('div', { class: 'content' }, blocks));
 	}
 }
 
