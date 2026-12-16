@@ -107,6 +107,19 @@ A person without an account gets one on the first sign-in, in the household of `
 
 The code is in `internal/auth` (`ldap.go`, `oidc.go`, `proxy.go`, `external.go`) and `internal/api/oidc.go`.
 
+### Pictures of users
+
+A user can have one picture. The web UI shows it in the top bar, and the first letter of the name where a user has none.
+
+- `PUT /api/v1/me/image` takes a multipart form with one `file`, 20 MB at most, in the formats of a recipe image. The server keeps one square WebP copy of 256 pixels, cut from the middle of the image, without metadata. The answer is the user.
+- `DELETE /api/v1/me/image` removes the picture.
+- A user gives the address in `image`, and has no `image` without a picture. The address is `GET /api/v1/users/{id}/image.webp?v=<version>`, and the version changes with each upload. With the current version in the address, the answer can be cached for a year. Without it, the browser asks again each time.
+- Every signed-in member of the group of the user can read the picture, and nobody else. A user can change only their own picture.
+- The picture is a row of the table `user_images`, not a file in `DATA_DIR`. So a backup has it, and it goes away with the user.
+- `mealie-import` does not copy the pictures of the users of Mealie 3.
+
+The conversion is the one of the recipe images, with the same limits. The code is in `internal/avatar`, `internal/media/avatar.go` and `internal/api/user_images.go`.
+
 ## Lists
 
 Every list endpoint takes `q` (search), `limit` (1 to 200, default 50) and `cursor`, and returns `{"items": [...], "nextCursor": "..."}`. Send `nextCursor` back as `cursor` for the next page. The last page has no `nextCursor`. Search ignores case and accents; exact matches come first, then names that start with the text, then other matches.
@@ -758,6 +771,7 @@ Not copied in this version: invites, API tokens, AI providers and profile pictur
 | `internal/api`          | API operations (Huma)                                                  |
 | `internal/server`       | Router and middleware (standard library ServeMux)                      |
 | `internal/auth`         | Passwords, sessions, API tokens, invites and resets                    |
+| `internal/avatar`       | Pictures of users, kept in the database                                |
 | `internal/admin`        | Work of the instance admin: people, groups, households, clean-up       |
 | `internal/backup`       | Backups of the whole server, and restore                               |
 | `internal/mail`         | SMTP sender                                                            |

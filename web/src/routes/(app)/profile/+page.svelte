@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { api } from '#lib/api/client.js';
 	import { problemMessage } from '#lib/api/problem.js';
+	import Avatar from '#lib/auth/Avatar.svelte';
+	import { PICTURE_TYPES, removePicture, uploadPicture } from '#lib/auth/picture.js';
 	import { session } from '#lib/auth/session.svelte.js';
 	import Alert from '#lib/components/ui/alert.svelte';
 	import Button from '#lib/components/ui/button.svelte';
@@ -23,6 +25,37 @@
 	let current = $state('');
 	let next = $state('');
 	let passwordMsg = $state<{ tone: 'error' | 'success'; text: string } | null>(null);
+
+	const pictureId = $props.id();
+	// The session has the newest picture. The loaded user is the start.
+	const me = $derived(session.user ?? data.user);
+	let pictureBusy = $state(false);
+	let pictureMsg = $state<{ tone: 'error' | 'success'; text: string } | null>(null);
+
+	async function choosePicture(e: Event & { currentTarget: HTMLInputElement }) {
+		const field = e.currentTarget;
+		const file = field.files?.[0];
+		if (!file) return;
+		pictureBusy = true;
+		pictureMsg = null;
+		const problem = await uploadPicture(file);
+		pictureBusy = false;
+		// An empty field lets the person choose the same file again.
+		field.value = '';
+		pictureMsg = problem
+			? { tone: 'error', text: problem }
+			: { tone: 'success', text: m.picture_saved() };
+	}
+
+	async function clearPicture() {
+		pictureBusy = true;
+		pictureMsg = null;
+		const problem = await removePicture();
+		pictureBusy = false;
+		pictureMsg = problem
+			? { tone: 'error', text: problem }
+			: { tone: 'success', text: m.picture_removed() };
+	}
 
 	async function saveProfile(e: SubmitEvent) {
 		e.preventDefault();
@@ -69,6 +102,46 @@
 		/>
 		<Button type="submit" class="justify-self-start">{m.profile_submit()}</Button>
 	</form>
+</Card>
+
+<Card title={m.picture_title()}>
+	<div class="grid max-w-md gap-4">
+		{#if pictureMsg}<Alert tone={pictureMsg.tone}>{pictureMsg.text}</Alert>{/if}
+		<div class="flex items-center gap-4">
+			<Avatar user={me} class="size-20 text-2xl" />
+			<p class="text-sm text-muted-foreground" aria-live="polite">
+				{#if pictureBusy}
+					{m.picture_uploading()}
+				{:else if !me.image}
+					{m.picture_none()}
+				{/if}
+			</p>
+		</div>
+		<div class="grid gap-2">
+			<label for={pictureId} class="text-sm font-medium">{m.picture_choose()}</label>
+			<input
+				id={pictureId}
+				type="file"
+				accept={PICTURE_TYPES}
+				aria-describedby="{pictureId}-hint"
+				disabled={pictureBusy}
+				onchange={choosePicture}
+				class="w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:text-sm file:font-medium"
+			/>
+			<p id="{pictureId}-hint" class="text-xs text-muted-foreground">{m.picture_hint()}</p>
+		</div>
+		{#if me.image}
+			<Button
+				variant="outline"
+				size="sm"
+				class="justify-self-start"
+				disabled={pictureBusy}
+				onclick={clearPicture}
+			>
+				{m.picture_remove()}
+			</Button>
+		{/if}
+	</div>
 </Card>
 
 {#if data.user.authMethod === 'password'}

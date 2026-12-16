@@ -36,6 +36,7 @@ type UserOut struct {
 	Group       Ref         `json:"group"`
 	Household   Ref         `json:"household"`
 	CreatedAt   time.Time   `json:"createdAt"`
+	Image       *string     `json:"image,omitempty" doc:"The address of the picture of the user. It changes when the picture changes. A user without a picture has none." example:"/api/v1/users/018f…/image.webp?v=mb1x2k"`
 }
 
 // MemberOut is a household member as other members see them.
@@ -82,11 +83,16 @@ func (h *handlers) userOut(ctx context.Context, u store.User) (UserOut, error) {
 	if err != nil {
 		return UserOut{}, err
 	}
+	version, err := h.Avatars.Version(ctx, u.ID)
+	if err != nil {
+		return UserOut{}, err
+	}
 	return UserOut{
 		ID: u.ID, Email: u.Email, Username: u.Username, FullName: u.FullName, AuthMethod: u.AuthMethod,
 		Permissions: permissionsOf(u),
 		Group:       Ref{ID: g.ID, Name: g.Name, Slug: g.Slug},
 		Household:   Ref{ID: hh.ID, Name: hh.Name, Slug: hh.Slug},
 		CreatedAt:   u.CreatedAt,
+		Image:       userImageAddress(u.ID, version),
 	}, nil
 }

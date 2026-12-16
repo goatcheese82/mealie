@@ -131,6 +131,7 @@ type Querier interface {
 	DeleteTag(ctx context.Context, arg DeleteTagParams) (int64, error)
 	DeleteTool(ctx context.Context, arg DeleteToolParams) (int64, error)
 	DeleteUnit(ctx context.Context, arg DeleteUnitParams) (int64, error)
+	DeleteUserImage(ctx context.Context, userID uuid.UUID) (int64, error)
 	DeleteUserSessions(ctx context.Context, userID uuid.UUID) error
 	DeleteUserSessionsExcept(ctx context.Context, arg DeleteUserSessionsExceptParams) error
 	DeleteWebhook(ctx context.Context, arg DeleteWebhookParams) (int64, error)
@@ -179,6 +180,9 @@ type Querier interface {
 	// The name of a person in messages: the full name, or the user name when
 	// the account has none.
 	GetUserFullName(ctx context.Context, id uuid.UUID) (string, error)
+	// The picture of a user of the group. A user of another group has none here.
+	GetUserImage(ctx context.Context, arg GetUserImageParams) (GetUserImageRow, error)
+	GetUserImageVersion(ctx context.Context, userID uuid.UUID) (string, error)
 	GetWebhook(ctx context.Context, arg GetWebhookParams) (Webhook, error)
 	// The webhook for the worker that sends. A webhook that is off, or gone,
 	// gets nothing.
@@ -420,6 +424,7 @@ type Querier interface {
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
 	SetUserAdmin(ctx context.Context, arg SetUserAdminParams) (User, error)
+	SetUserImage(ctx context.Context, arg SetUserImageParams) error
 	// How a send to the webhook ended.
 	SetWebhookResult(ctx context.Context, arg SetWebhookResultParams) error
 	// The household that new people from another sign-in system join: the one

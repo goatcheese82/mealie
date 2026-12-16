@@ -9,6 +9,7 @@ import (
 
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/avatar"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/filter"
@@ -48,7 +49,7 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("The filter is not valid: " + badFilter.Msg + " (position " + strconv.Itoa(badFilter.Pos+1) + ").")
 	case errors.As(err, &badRecipe):
 		return huma.Error422UnprocessableEntity(badRecipe.Msg)
-	case errors.Is(err, imports.ErrNotFound), errors.Is(err, planner.ErrNotFound):
+	case errors.Is(err, imports.ErrNotFound), errors.Is(err, planner.ErrNotFound), errors.Is(err, avatar.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
 	case errors.Is(err, planner.ErrBadRecipe):
 		return huma.Error422UnprocessableEntity("The recipe does not exist.")
