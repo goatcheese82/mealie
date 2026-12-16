@@ -67,3 +67,13 @@ WHERE t.group_id = @group_id AND EXISTS (
     JOIN households h ON h.id = r.household_id
     WHERE x.tool_id = t.id AND r.is_public AND NOT h.private)
 ORDER BY t.name, t.id;
+
+-- name: ListPublicFoods :many
+-- The foods that an ingredient line of a public recipe has.
+SELECT f.id, f.name, f.plural_name FROM foods f
+WHERE f.group_id = @group_id AND EXISTS (
+    SELECT 1 FROM recipe_ingredients i
+    JOIN recipes r ON r.id = i.recipe_id
+    JOIN households h ON h.id = r.household_id
+    WHERE i.food_id = f.id AND r.is_public AND NOT h.private)
+ORDER BY f.name, f.id;

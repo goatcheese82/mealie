@@ -209,6 +209,43 @@ func (q *Queries) ListPublicCookbooks(ctx context.Context, groupID uuid.UUID) ([
 	return items, nil
 }
 
+const listPublicFoods = `-- name: ListPublicFoods :many
+SELECT f.id, f.name, f.plural_name FROM foods f
+WHERE f.group_id = $1 AND EXISTS (
+    SELECT 1 FROM recipe_ingredients i
+    JOIN recipes r ON r.id = i.recipe_id
+    JOIN households h ON h.id = r.household_id
+    WHERE i.food_id = f.id AND r.is_public AND NOT h.private)
+ORDER BY f.name, f.id
+`
+
+type ListPublicFoodsRow struct {
+	ID         uuid.UUID
+	Name       string
+	PluralName string
+}
+
+// The foods that an ingredient line of a public recipe has.
+func (q *Queries) ListPublicFoods(ctx context.Context, groupID uuid.UUID) ([]ListPublicFoodsRow, error) {
+	rows, err := q.db.Query(ctx, listPublicFoods, groupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPublicFoodsRow
+	for rows.Next() {
+		var i ListPublicFoodsRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.PluralName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPublicHouseholds = `-- name: ListPublicHouseholds :many
 SELECT id, name, slug FROM households WHERE group_id = $1 AND NOT private ORDER BY name, id
 `

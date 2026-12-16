@@ -510,6 +510,7 @@ A person who is not signed in can read recipes in two ways: with a share link fo
 - A group has public pages when one of its households is not private. The address is `BASE_URL/g/{group slug}`, and the household page shows it. For a group without public pages every address answers 404, the same as for a group that does not exist.
 - The list has the search, the sort orders and the filter language of the recipe list, without the order by last made. The fields of one reader (`favorite`, `myRating`, `lastMade`, `timesMade`, `favoritedBy.id`) and the fields `ownerId`, `public` and `locked` are not in the filter, and a filter that names one gives a 422.
 - A cookbook with `public` on, of a household that is not private, is on the public list as a link. It shows the public recipes that match its filter. A cookbook is not public until a person turns that on.
+- The public pages have the recipe finder at `BASE_URL/g/{group slug}/finder`. It works as the finder of a signed-in person, with the public recipes only. A visitor has no household, so nothing counts as on hand. The foods to choose from are the foods of the public recipes (`GET /api/v1/public/groups/{group}/foods`), and the search is `GET /api/v1/public/groups/{group}/suggestions`.
 - The image and the files of a public recipe need no sign-in at their usual addresses. For a recipe that is not public these addresses answer 401 without a sign-in.
 - The public pages show no marks, comments or timeline, no meal plan and no shopping lists.
 
