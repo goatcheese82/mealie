@@ -11,11 +11,11 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | Service | `mealie` (one image: Go API plus the embedded Svelte UI) |
 | Image | `10.0.2.166:5000/goatcheese/mealie` (`:latest` and `:vX.Y.Z`) |
 | Host | Voltron, one Dockhand stack from the root `docker-compose.yml` |
-| Port | `9000` (check that it is free on Voltron first) |
+| Port | `9090` on Voltron and in the container (9000 is taken on Voltron) |
 | Database | pg18 on Unraid, database `mealie`, role `mealie` |
 | Files | `/mnt/tower/appdata/mealie/data` mounted at `/mnt/data` |
 | Health | `GET /health` (also `GET /api/v1/health`) |
-| Browser access | Cloudflare Tunnel, for example `mealie.euphoriatech.xyz` → `http://10.0.2.166:9000` |
+| Browser access | Cloudflare Tunnel, for example `mealie.euphoriatech.xyz` → `http://10.0.2.166:9090` |
 | Source | `server/` (Go), `web/` (SvelteKit) |
 
 ## Environment variables (set in Dockhand)
@@ -24,7 +24,7 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | `postgresql://mealie:PW@10.0.2.8:5432/mealie?sslmode=disable` |
 | `BASE_URL` | Yes | `https://mealie.euphoriatech.xyz` |
-| `PORT` | No, set in compose | `9000` |
+| `PORT` | No, set in compose | `9090` |
 | `DATA_DIR` | No, set in compose | `/mnt/data` |
 | `LOG_LEVEL` | No | `info` |
 | `LOG_FORMAT` | No, set in compose | `json` |
@@ -122,16 +122,16 @@ On a new database every page sends you to `/setup`. The form there makes the fir
     chmod -R 775 /mnt/user/appdata/mealie/data
     ```
 
-4. **[Voltron]** Check that port 9000 is free: `docker ps --format 'table {{.Names}}\t{{.Ports}}'`. If it is not, change both sides of the port mapping and `PORT` in `docker-compose.yml`.
+4. **[Voltron]** Check that port 9090 is free: `docker ps --format 'table {{.Names}}\t{{.Ports}}'`. If it is not, change both sides of the port mapping and `PORT` in `docker-compose.yml`.
 5. **[dev]** Push to Gitea and confirm the Woodpecker checks are green.
 6. **[dev]** Tag and push: `git tag v0.1.0; git push origin v0.1.0`. Confirm the image: `curl -s http://10.0.2.166:5000/v2/goatcheese/mealie/tags/list`.
 7. **Dockhand:** create the `mealie` stack from `docker-compose.yml`, set `DATABASE_URL` and `BASE_URL`, and deploy.
-8. **Cloudflare:** add the tunnel route to `http://10.0.2.166:9000`.
+8. **Cloudflare:** add the tunnel route to `http://10.0.2.166:9090`.
 9. **[Voltron]** Post-deploy ritual:
 
     ```bash
     docker logs -f mealie            # 30 seconds or more; expect "applied migration" and "starting mealie"
-    curl -s http://10.0.2.166:9000/health
+    curl -s http://10.0.2.166:9090/health
     docker exec mealie id            # expect uid=1000
     docker exec mealie sh -c 'touch /mnt/data/test && rm /mnt/data/test && echo OK || echo FAIL'
     ```
@@ -192,7 +192,7 @@ The import copies the old data one time. A change in the old Mealie after the im
     1. Tell the household to stop using the old Mealie.
     2. **Old Mealie, in the browser:** make a last backup and download it.
     3. Start the new database again and import the last backup. The last paragraph of "Import the data of the old Mealie" has the steps.
-    4. **Cloudflare:** point the main host name at `http://10.0.2.166:9000`. Remove the trial host name.
+    4. **Cloudflare:** point the main host name at `http://10.0.2.166:9090`. Remove the trial host name.
     5. **Dockhand:** stop the old Mealie stack. Do not delete its data folder or its database yet.
     6. **[dev]** Merge the pull request that removes the Python app from the repository.
 4. **Clean up, a month later.** When nobody misses anything, delete the stack, the data folder and the database of the old Mealie. Keep the last backup zip somewhere safe and private: it has the password hashes and the secret keys of the old instance.
@@ -201,6 +201,5 @@ If the trial goes wrong, nothing changes for the old Mealie. Stop the new stack,
 
 ## Open items
 
-- Confirm port 9000 on Voltron. The old Mealie can use port 9000 too: during the trial, give one of them another port.
 - Choose the tunnel host names for the trial and after the switch.
 - The registry image has not been built yet. The first tag build is the first full test of `server/Dockerfile`.
