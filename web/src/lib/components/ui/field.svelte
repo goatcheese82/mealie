@@ -2,16 +2,31 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { cn } from '#lib/utils.js';
 
-	type Props = HTMLInputAttributes & { label: string; hint?: string; value?: string };
+	type Props = HTMLInputAttributes & {
+		label: string;
+		hint?: string;
+		value?: string;
+		/** Keeps the label for screen readers only. */
+		hideLabel?: boolean;
+	};
 	// HTMLInputAttributes allows any data-* attribute, so rest holds any values.
-	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-	let { label, hint, id, class: className, value = $bindable(''), ...rest }: Props = $props();
+	/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+	let {
+		label,
+		hint,
+		id,
+		class: className,
+		value = $bindable(''),
+		hideLabel = false,
+		...rest
+	}: Props = $props();
+	/* eslint-enable @typescript-eslint/no-unsafe-assignment */
 	const uid = $props.id();
 	const inputId = $derived(id ?? uid);
 </script>
 
 <div class={cn('grid gap-1.5', className)}>
-	<label for={inputId} class="text-sm font-medium">{label}</label>
+	<label for={inputId} class={cn('text-sm font-medium', hideLabel && 'sr-only')}>{label}</label>
 	<input
 		id={inputId}
 		bind:value

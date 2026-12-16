@@ -46,7 +46,7 @@
 		<img src={shown} alt="" class="aspect-[4/3] w-full rounded-lg border object-cover" />
 	{:else}
 		<div
-			class="flex aspect-[4/3] w-full items-center justify-center rounded-lg border border-dashed p-3 text-center text-sm text-muted-foreground"
+			class="flex aspect-[3/1] w-full items-center justify-center rounded-lg border border-dashed p-3 text-center text-sm text-muted-foreground sm:aspect-[4/3]"
 		>
 			{change.remove ? m.recipe_image_removed() : m.recipe_image_none()}
 		</div>

@@ -67,6 +67,7 @@
 			<Textarea
 				label={m.recipe_step_text({ n: i + 1 })}
 				hideLabel
+				grow
 				bind:value={step.text}
 				rows={3}
 			/>

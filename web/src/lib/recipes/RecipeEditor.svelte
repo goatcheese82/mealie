@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { beforeNavigate } from '$app/navigation';
+	import { tick } from 'svelte';
 	import type { User } from '#lib/auth/session.svelte.js';
 	import Alert from '#lib/components/ui/alert.svelte';
 	import Button from '#lib/components/ui/button.svelte';
+	import CardDetails from '#lib/components/ui/card-details.svelte';
 	import Card from '#lib/components/ui/card.svelte';
 	import Checkbox from '#lib/components/ui/checkbox.svelte';
 	import Field from '#lib/components/ui/field.svelte';
@@ -80,14 +83,80 @@
 		await onsave();
 		busy = false;
 	}
+
+	// The form as it was when the editor opened, to see if there is a change.
+	const start = JSON.stringify(draft);
+	const changed = $derived(JSON.stringify(draft) !== start || !!image.file || image.remove);
+
+	// A person who leaves with changes that are not saved must say so first. A
+	// save goes to the recipe page by itself, and the browser asks when a
+	// person closes the tab.
+	beforeNavigate((navigation) => {
+		if (busy || !changed) return;
+		if (navigation.type === 'leave' || !confirm(m.recipe_leave_confirm())) navigation.cancel();
+	});
+
+	const filledNutrients = $derived(NUTRIENTS.filter((n) => draft.nutrition[n].trim()).length);
+	// The cards that few recipes use are open only when they hold something.
+	// svelte-ignore state_referenced_locally
+	let nutritionOpen = $state(filledNutrients > 0);
+	// svelte-ignore state_referenced_locally
+	let filesOpen = $state(assets.length > 0);
+
+	const sections = [
+		{ id: 'about', label: m.recipe_about },
+		{ id: 'image', label: m.recipe_image },
+		{ id: 'ingredients', label: m.recipe_ingredients },
+		{ id: 'instructions', label: m.recipe_instructions },
+		{ id: 'notes', label: m.recipe_notes },
+		{ id: 'nutrition', label: m.recipe_nutrition },
+		{ id: 'files', label: m.recipe_files },
+		{ id: 'settings', label: m.recipe_settings }
+	] as const;
+	const uid = $props.id();
+
+	/** Shows a part of the form, and opens it when it is closed. */
+	async function show(id: (typeof sections)[number]['id']) {
+		if (id === 'nutrition') nutritionOpen = true;
+		if (id === 'files') filesOpen = true;
+		// The card has its open height before the page moves to it.
+		await tick();
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		document
+			.getElementById(`${uid}-${id}`)
+			?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+	}
+
+	// Below the row of the section buttons, which stays at the top.
+	const part = 'scroll-mt-16';
 </script>
 
 <form class="grid gap-6" onsubmit={submit} novalidate>
-	<Card title={m.recipe_about()}>
+	<!-- The negative margins take the row to the edges of the page on a phone. -->
+	<nav
+		aria-label={m.recipe_sections()}
+		class="sticky top-0 z-10 -mx-4 -my-2 overflow-x-auto bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6"
+	>
+		<ul class="flex w-max gap-1.5">
+			{#each sections as section (section.id)}
+				<li>
+					<button
+						type="button"
+						onclick={() => show(section.id)}
+						class="h-9 rounded-full border border-input bg-card px-3.5 text-sm font-medium whitespace-nowrap outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{section.label()}
+					</button>
+				</li>
+			{/each}
+		</ul>
+	</nav>
+
+	<Card title={m.recipe_about()} id="{uid}-about" class={part}>
 		<div class="grid gap-4">
 			<Field label={m.data_name()} bind:value={draft.name} required maxlength={256} />
-			<Textarea label={m.data_description_field()} bind:value={draft.description} rows={3} />
-			<div class="grid gap-4 sm:grid-cols-3">
+			<Textarea label={m.data_description_field()} bind:value={draft.description} rows={3} grow />
+			<div class="grid grid-cols-3 gap-3 sm:gap-4">
 				<Field
 					label={m.recipe_prep_time()}
 					bind:value={draft.prepTime}
@@ -97,7 +166,7 @@
 				<Field label={m.recipe_cook_time()} bind:value={draft.performTime} maxlength={64} />
 				<Field label={m.recipe_total_time()} bind:value={draft.totalTime} maxlength={64} />
 			</div>
-			<div class="grid gap-4 sm:grid-cols-3">
+			<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
 				<Field label={m.recipe_servings()} bind:value={draft.servings} inputmode="decimal" />
 				<Field
 					label={m.recipe_yield_quantity()}
@@ -106,6 +175,7 @@
 				/>
 				<Field
 					label={m.recipe_yield_text()}
+					class="col-span-2 sm:col-span-1"
 					bind:value={draft.yieldText}
 					maxlength={128}
 					placeholder={m.recipe_yield_placeholder()}
@@ -141,11 +211,11 @@
 		</div>
 	</Card>
 
-	<Card title={m.recipe_image()}>
+	<Card title={m.recipe_image()} id="{uid}-image" class={part}>
 		<ImageField current={saved?.image?.medium} bind:change={image} />
 	</Card>
 
-	<Card title={m.recipe_ingredients()}>
+	<Card title={m.recipe_ingredients()} id="{uid}-ingredients" class={part}>
 		<IngredientsEditor
 			bind:ingredients={draft.ingredients}
 			canCreate={organizer}
@@ -154,11 +224,16 @@
 		/>
 	</Card>
 
-	<Card title={m.recipe_instructions()} description={m.recipe_markdown_hint()}>
+	<Card
+		title={m.recipe_instructions()}
+		description={m.recipe_markdown_hint()}
+		id="{uid}-instructions"
+		class={part}
+	>
 		<StepsEditor bind:steps={draft.steps} ingredients={draft.ingredients} />
 	</Card>
 
-	<Card title={m.recipe_notes()}>
+	<Card title={m.recipe_notes()} id="{uid}-notes" class={part}>
 		<ol class="grid gap-3">
 			{#each draft.notes as note, i (note.key)}
 				{@const name = m.recipe_note_n({ n: i + 1 })}
@@ -173,7 +248,12 @@
 							onremove={() => (draft.notes = draft.notes.filter((x) => x.key !== note.key))}
 						/>
 					</div>
-					<Textarea label={m.recipe_note_text({ n: i + 1 })} hideLabel bind:value={note.text} />
+					<Textarea
+						label={m.recipe_note_text({ n: i + 1 })}
+						hideLabel
+						grow
+						bind:value={note.text}
+					/>
 				</li>
 			{/each}
 		</ol>
@@ -186,7 +266,16 @@
 		</Button>
 	</Card>
 
-	<Card title={m.recipe_nutrition()} description={m.recipe_nutrition_hint()}>
+	<CardDetails
+		title={m.recipe_nutrition()}
+		description={m.recipe_nutrition_hint()}
+		status={filledNutrients > 0
+			? m.recipe_nutrition_filled({ count: filledNutrients })
+			: m.recipe_part_empty()}
+		bind:open={nutritionOpen}
+		id="{uid}-nutrition"
+		class={part}
+	>
 		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
 			{#each NUTRIENTS as nutrient (nutrient)}
 				<Field
@@ -196,9 +285,18 @@
 				/>
 			{/each}
 		</div>
-	</Card>
+	</CardDetails>
 
-	<Card title={m.recipe_files()} description={m.recipe_files_hint()}>
+	<CardDetails
+		title={m.recipe_files()}
+		description={m.recipe_files_hint()}
+		status={assets.length > 0
+			? m.recipe_files_attached({ count: assets.length })
+			: m.recipe_part_empty()}
+		bind:open={filesOpen}
+		id="{uid}-files"
+		class={part}
+	>
 		{#if saved}
 			<div class="grid gap-4">
 				<AssetsEditor
@@ -211,9 +309,9 @@
 		{:else}
 			<p class="text-sm text-muted-foreground">{m.recipe_files_new_hint()}</p>
 		{/if}
-	</Card>
+	</CardDetails>
 
-	<Card title={m.recipe_settings()}>
+	<Card title={m.recipe_settings()} id="{uid}-settings" class={part}>
 		<div class="grid gap-3">
 			<Checkbox
 				label={m.recipe_setting_show_nutrition()}
@@ -228,11 +326,19 @@
 		</div>
 	</Card>
 
-	{#if problem || error}
-		<Alert tone="error">{problem || error}</Alert>
-	{/if}
-	<div class="flex gap-2">
-		<Button type="submit" disabled={busy}>{m.data_save()}</Button>
-		<Button variant="outline" onclick={oncancel}>{m.cancel()}</Button>
+	<!-- Save stays at the bottom of the screen, so it is in reach from every part. -->
+	<div
+		class="sticky bottom-0 z-10 -mx-4 -mb-4 grid gap-2 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6"
+	>
+		{#if problem || error}
+			<Alert tone="error">{problem || error}</Alert>
+		{/if}
+		<div class="flex flex-wrap items-center gap-2">
+			<Button type="submit" disabled={busy}>{m.data_save()}</Button>
+			<Button variant="outline" onclick={oncancel}>{m.cancel()}</Button>
+			{#if changed}
+				<p class="ml-1 text-sm text-muted-foreground">{m.recipe_unsaved()}</p>
+			{/if}
+		</div>
 	</div>
 </form>
