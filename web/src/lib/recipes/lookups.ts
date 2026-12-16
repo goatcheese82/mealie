@@ -94,3 +94,22 @@ export async function organizersByID(
 	const found = await Promise.all(ids.map(one));
 	return found.filter((o) => o !== undefined).map(option);
 }
+
+/** A tag, a category or a tool with the number of recipes that use it. */
+export type CountedOption = Option & { count: number };
+
+/** How many tags, categories or tools a filter list shows at once. */
+const FILTER_LIMIT = 100;
+
+/** Finds tags, categories or tools for a filter list, with their recipe counts. */
+export async function countedOrganizers(
+	kind: 'tags' | 'categories' | 'tools',
+	q: string
+): Promise<CountedOption[]> {
+	const params = { query: { q: q || undefined, limit: FILTER_LIMIT } };
+	const path = (
+		{ tags: '/api/v1/tags', categories: '/api/v1/categories', tools: '/api/v1/tools' } as const
+	)[kind];
+	const { data } = await api.GET(path, { params });
+	return (data?.items ?? []).map(({ id, name, recipeCount }) => ({ id, name, count: recipeCount }));
+}

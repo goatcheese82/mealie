@@ -62,3 +62,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function idsParam(params: Pick<URLSearchParams, 'getAll'>, key: string): string[] {
 	return [...new Set(params.getAll(key).filter((id) => UUID.test(id)))];
 }
+
+/** The choices of the longest total time, in minutes. */
+export const TIME_CHOICES = [15, 30, 45, 60, 120] as const;
+
+/** The address parameters that hold the longest total time and the household. */
+export const TIME_PARAM = 'time';
+export const HOUSEHOLD_PARAM = 'household';
+
+/** Reads the longest total time from the address. Returns "0" for no limit or a value that is not a choice. */
+export function timeParam(params: Pick<URLSearchParams, 'get'>): string {
+	const minutes = Number(params.get(TIME_PARAM));
+	return (TIME_CHOICES as readonly number[]).includes(minutes) ? String(minutes) : '0';
+}
+
+/** Reads the household from the address. Returns "" when there is none or the value is not an id. */
+export function householdParam(params: Pick<URLSearchParams, 'get'>): string {
+	const id = params.get(HOUSEHOLD_PARAM) ?? '';
+	return UUID.test(id) ? id : '';
+}
