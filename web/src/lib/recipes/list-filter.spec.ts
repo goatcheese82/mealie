@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { filterExpression, idsParam, sortParams } from './list-filter.js';
+import {
+	filterExpression,
+	householdParam,
+	idsParam,
+	sortParams,
+	timeParam
+} from './list-filter.js';
 
 const none = { tagIds: [], categoryIds: [], toolIds: [], maxMinutes: 0, householdId: '' };
 
@@ -58,5 +64,27 @@ describe('idsParam', () => {
 		params.append('tag', 'quick');
 		params.append('tag', b);
 		expect(idsParam(params, 'tag')).toEqual([b]);
+	});
+});
+
+describe('timeParam', () => {
+	it('reads a choice', () => {
+		expect(timeParam(new URLSearchParams('time=30'))).toBe('30');
+	});
+	it('is "0" without a value and for a value that is not a choice', () => {
+		expect(timeParam(new URLSearchParams(''))).toBe('0');
+		expect(timeParam(new URLSearchParams('time=31'))).toBe('0');
+		expect(timeParam(new URLSearchParams('time=soon'))).toBe('0');
+	});
+});
+
+describe('householdParam', () => {
+	it('reads an id', () => {
+		const id = '018f2f6e-7b1a-7c3d-9e4f-0123456789ab';
+		expect(householdParam(new URLSearchParams('household=' + id))).toBe(id);
+	});
+	it('is empty without a value and for text that is not an id', () => {
+		expect(householdParam(new URLSearchParams(''))).toBe('');
+		expect(householdParam(new URLSearchParams('household=mine'))).toBe('');
 	});
 });

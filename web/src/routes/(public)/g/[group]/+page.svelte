@@ -6,8 +6,10 @@
 	import Alert from '#lib/components/ui/alert.svelte';
 	import { buttonVariants } from '#lib/components/ui/button-variants.js';
 	import Button from '#lib/components/ui/button.svelte';
-	import MultiPicker from '#lib/components/ui/multi-picker.svelte';
-	import Select from '#lib/components/ui/select.svelte';
+	import CheckList from '#lib/components/ui/check-list.svelte';
+	import FilterPill from '#lib/components/ui/filter-pill.svelte';
+	import RadioList from '#lib/components/ui/radio-list.svelte';
+	import SearchField from '#lib/components/ui/search-field.svelte';
 	import { PagedList } from '#lib/data/paged-list.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Option, RecipeSummary } from '#lib/recipes/draft.js';
@@ -20,6 +22,7 @@
 		type SortChoice
 	} from '#lib/recipes/list-filter.js';
 	import RecipeCard from '#lib/recipes/RecipeCard.svelte';
+	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
 	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
@@ -95,14 +98,37 @@
 		return found;
 	});
 	list.q = start.get('q') ?? '';
-	const searchId = $props.id();
-	const filtered = $derived(
-		list.q.trim() !== '' ||
-			tags.length > 0 ||
-			categories.length > 0 ||
-			tools.length > 0 ||
-			householdId !== ''
+	const filtersOn = $derived(
+		tags.length > 0 || categories.length > 0 || tools.length > 0 || householdId !== ''
 	);
+	const filtered = $derived(list.q.trim() !== '' || filtersOn);
+
+	function clearFilters() {
+		tags = [];
+		categories = [];
+		tools = [];
+		householdId = '';
+	}
+
+	// Without a sort choice, the server puts the best match first when there is
+	// a search text, and sorts by name when there is none.
+	const sortOptions = $derived(
+		sorts.map((choice) => ({
+			value: choice,
+			label:
+				choice === '' && list.q.trim() !== ''
+					? m.recipes_sort_best_match()
+					: (sortLabels[choice]?.() ?? '')
+		}))
+	);
+	const sortLabel = $derived(sortOptions.find((o) => o.value === sort)?.label ?? '');
+
+	/** The text of the pill of a list filter: the name, the one pick, or the number of picks. */
+	function pickedLabel(name: string, options: Option[]): string {
+		if (options.length === 0) return name;
+		if (options.length === 1) return options[0].name;
+		return m.recipes_filter_picked({ list: name, count: options.length });
+	}
 
 	// Reloads at the start and whenever a filter or the sort changes.
 	$effect(() => {
@@ -195,44 +221,93 @@
 	</nav>
 {/if}
 
-<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-	<div class="grid gap-1.5">
-		<label for={searchId} class="text-sm font-medium">{m.data_search()}</label>
-		<input
-			id={searchId}
-			type="search"
-			value={list.q}
-			oninput={(e) => list.search(e.currentTarget.value)}
-			placeholder={m.recipes_search_placeholder()}
-			class="h-9 rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-		/>
+<div class="grid gap-3" role="search">
+	<SearchField
+		label={m.recipes_search_label()}
+		placeholder={m.recipes_search_placeholder()}
+		value={list.q}
+		onsearch={(q: string) => list.search(q)}
+	/>
+	<!-- "relative" places the panel of a pill below the whole row on a phone. -->
+	<div
+		class="relative flex flex-wrap items-center gap-2"
+		role="group"
+		aria-label={m.recipes_filters()}
+	>
+		{#if group.tags.length > 0}
+			<FilterPill label={pickedLabel(m.data_tags(), tags)} active={tags.length > 0}>
+				<CheckList
+					label={m.data_tags()}
+					hint={m.recipes_tags_hint()}
+					bind:values={tags}
+					load={within(group.tags)}
+				/>
+			</FilterPill>
+		{/if}
+		{#if group.categories.length > 0}
+			<FilterPill
+				label={pickedLabel(m.data_categories(), categories)}
+				active={categories.length > 0}
+			>
+				<CheckList
+					label={m.data_categories()}
+					hint={m.recipes_categories_hint()}
+					bind:values={categories}
+					load={within(group.categories)}
+				/>
+			</FilterPill>
+		{/if}
+		{#if group.tools.length > 0}
+			<FilterPill label={pickedLabel(m.data_tools(), tools)} active={tools.length > 0}>
+				<CheckList
+					label={m.data_tools()}
+					hint={m.recipes_tools_hint()}
+					bind:values={tools}
+					load={within(group.tools)}
+				/>
+			</FilterPill>
+		{/if}
+		{#if group.households.length > 1}
+			<FilterPill
+				label={group.households.find((h) => h.id === householdId)?.name ?? m.public_households()}
+				active={householdId !== ''}
+			>
+				{#snippet children(close)}
+					<RadioList
+						legend={m.public_households()}
+						options={[
+							{ value: '', label: m.public_all_households() },
+							...group.households.map((h) => ({ value: h.id, label: h.name }))
+						]}
+						bind:value={householdId}
+						onpicked={close}
+					/>
+				{/snippet}
+			</FilterPill>
+		{/if}
+		{#if filtersOn}
+			<button
+				type="button"
+				class="h-10 rounded-md px-2 text-sm text-link underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				onclick={clearFilters}
+			>
+				{m.recipes_clear_filters()}
+			</button>
+		{/if}
+		<FilterPill class="sm:ml-auto" align="end" prefix={m.recipes_sort_prefix()} label={sortLabel}>
+			{#snippet icon()}
+				<ArrowUpDown class="size-4 shrink-0" aria-hidden="true" />
+			{/snippet}
+			{#snippet children(close)}
+				<RadioList
+					legend={m.recipes_sort()}
+					options={sortOptions}
+					bind:value={sort}
+					onpicked={close}
+				/>
+			{/snippet}
+		</FilterPill>
 	</div>
-	<Select label={m.recipes_sort()} bind:value={sort}>
-		{#each sorts as choice (choice)}
-			<option value={choice}>{sortLabels[choice]?.()}</option>
-		{/each}
-	</Select>
-	{#if group.households.length > 1}
-		<Select label={m.public_households()} bind:value={householdId}>
-			<option value="">{m.public_all_households()}</option>
-			{#each group.households as h (h.id)}
-				<option value={h.id}>{h.name}</option>
-			{/each}
-		</Select>
-	{/if}
-	{#if group.tags.length > 0}
-		<MultiPicker label={m.data_tags()} bind:values={tags} search={within(group.tags)} />
-	{/if}
-	{#if group.categories.length > 0}
-		<MultiPicker
-			label={m.data_categories()}
-			bind:values={categories}
-			search={within(group.categories)}
-		/>
-	{/if}
-	{#if group.tools.length > 0}
-		<MultiPicker label={m.data_tools()} bind:values={tools} search={within(group.tools)} />
-	{/if}
 </div>
 
 {#if bookMissing}
@@ -240,9 +315,22 @@
 {:else if list.failed}
 	<Alert tone="error">{m.error_generic()}</Alert>
 {:else if list.items.length === 0 && !list.loading}
-	<p class="text-muted-foreground">
-		{filtered ? m.data_no_matches() : book ? m.public_cookbook_empty() : m.public_empty()}
-	</p>
+	<div class="grid justify-items-start gap-3">
+		<p class="text-muted-foreground">
+			{filtered ? m.data_no_matches() : book ? m.public_cookbook_empty() : m.public_empty()}
+		</p>
+		{#if filtered}
+			<Button
+				variant="outline"
+				onclick={() => {
+					clearFilters();
+					list.search('', 0);
+				}}
+			>
+				{m.recipes_clear_all()}
+			</Button>
+		{/if}
+	</div>
 {:else}
 	<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy={list.loading}>
 		{#each list.items as recipe (recipe.id)}
