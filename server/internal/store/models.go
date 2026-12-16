@@ -485,6 +485,13 @@ type User struct {
 	UpdatedAt          time.Time
 }
 
+type UserImage struct {
+	UserID    uuid.UUID
+	Data      []byte
+	Version   string
+	UpdatedAt time.Time
+}
+
 type Webhook struct {
 	ID          uuid.UUID
 	GroupID     uuid.UUID

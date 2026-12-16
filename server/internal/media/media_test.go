@@ -288,3 +288,47 @@ func TestJPEG(t *testing.T) {
 		t.Fatalf("without tools: %v", err)
 	}
 }
+
+func TestAvatar(t *testing.T) {
+	s := newStore(t)
+	ctx := context.Background()
+	dimensions := func(data []byte) [2]int {
+		t.Helper()
+		if imageExt(data) != ".webp" {
+			t.Fatal("the picture is not WebP")
+		}
+		path := t.TempDir() + "/avatar.webp"
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return s.mustDimensions(t, path)
+	}
+	// A wide photo with EXIF data becomes a square without it.
+	out, err := s.Avatar(ctx, bytes.NewReader(withOrientation(jpegBytes(t, 3000, 1500), 6)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := dimensions(out); got != [2]int{AvatarSide, AvatarSide} {
+		t.Fatalf("a wide photo: %v", got)
+	}
+	if bytes.Contains(out, []byte("Exif")) {
+		t.Fatal("the picture has EXIF data")
+	}
+	// A small picture has the same size as each other picture.
+	out, err = s.Avatar(ctx, bytes.NewReader(jpegBytes(t, 40, 80)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := dimensions(out); got != [2]int{AvatarSide, AvatarSide} {
+		t.Fatalf("a small picture: %v", got)
+	}
+	for name, data := range map[string][]byte{"empty": {}, "text": []byte("not an image"), "pdf": []byte("%PDF-1.7\n")} {
+		if _, err := s.Avatar(ctx, bytes.NewReader(data)); !errors.Is(err, ErrNotImage) {
+			t.Errorf("%s: %v, want ErrNotImage", name, err)
+		}
+	}
+	none := &Store{root: t.TempDir(), slots: make(chan struct{}, 1)}
+	if _, err := none.Avatar(ctx, bytes.NewReader(jpegBytes(t, 10, 10))); !errors.Is(err, ErrNoImageTools) {
+		t.Fatalf("without tools: %v", err)
+	}
+}

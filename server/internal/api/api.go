@@ -12,6 +12,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/admin"
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/avatar"
 	"github.com/goatcheese82/mealie/server/internal/backup"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
@@ -75,6 +76,8 @@ type Deps struct {
 	Backups *backup.Service
 	// Mail sends email. It is nil when the server only builds the OpenAPI spec.
 	Mail mail.Sender
+	// Avatars keeps the pictures of the users.
+	Avatars *avatar.Service
 }
 
 // Config returns the Huma configuration for the Mealie API.
@@ -102,6 +105,7 @@ func Register(a huma.API, d Deps) {
 	h.registerAuth(a)
 	h.registerOIDC(a)
 	h.registerMe(a)
+	h.registerUserImages(a)
 	h.registerHouseholds(a)
 	h.registerAdmin(a)
 	h.registerCatalog(a)

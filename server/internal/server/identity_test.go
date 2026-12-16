@@ -23,6 +23,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/avatar"
 	"github.com/goatcheese82/mealie/server/internal/backup"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
@@ -261,6 +262,7 @@ func newEnvConfig(t *testing.T, ec envConfig) *env {
 		BaseURL:      testBaseURL,
 		Admin:        admin.New(pool, files, dataDir, log),
 		Backups:      backup.New(pool, dataDir, "test", log),
+		Avatars:      avatar.New(pool, files),
 		Instance:     api.InstanceInfo{DataDir: dataDir, TimeZone: "test", AllowSignup: allowSignup, HTTPAllowHosts: []string{"127.0.0.1"}},
 		Mail:         box,
 	}

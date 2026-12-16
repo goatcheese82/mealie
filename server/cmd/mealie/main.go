@@ -20,6 +20,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/avatar"
 	"github.com/goatcheese82/mealie/server/internal/backup"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/config"
@@ -116,7 +117,7 @@ func run() error {
 
 	files := media.New(cfg.DataDir)
 	if !files.CanConvertImages() {
-		log.Warn("vipsthumbnail and vipsheader are not on the PATH: recipe image uploads are refused until the libvips tools are installed")
+		log.Warn("vipsthumbnail and vipsheader are not on the PATH: image uploads are refused until the libvips tools are installed")
 	}
 	fetcher, err := safehttp.New(safehttp.Config{AllowHosts: cfg.HTTPAllowHosts, DenyHosts: cfg.HTTPDenyHosts, Log: log})
 	if err != nil {
@@ -194,6 +195,7 @@ func run() error {
 		BaseURL:      cfg.BaseURL,
 		Admin:        admin.New(pool, files, cfg.DataDir, log),
 		Backups:      backup.New(pool, cfg.DataDir, version.Version, log),
+		Avatars:      avatar.New(pool, files),
 		Instance: api.InstanceInfo{
 			DataDir: cfg.DataDir, TimeZone: cfg.TimeZone, AllowSignup: cfg.AllowSignup,
 			HTTPAllowHosts: cfg.HTTPAllowHosts, NotifierServices: cfg.NotifierServices,
