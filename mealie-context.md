@@ -28,6 +28,7 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | `DATA_DIR` | No, set in compose | `/mnt/data` |
 | `LOG_LEVEL` | No | `info` |
 | `LOG_FORMAT` | No, set in compose | `json` |
+| `TZ` | No | `America/New_York`. A day of the meal plan ends at midnight here, and the webhook times are in this zone. Default `UTC` |
 | `ALLOW_SIGNUP` | No | `false`. When `true`, anyone can create an account and a new group without an invite |
 | `SESSION_DAYS` | No | `30`. A browser session ends this many days after its last use |
 | `MAX_LOGIN_ATTEMPTS` | No | `5`. Failed logins in a row that lock an account |
@@ -39,7 +40,8 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | `SMTP_FROM` | No | `mealie@euphoriatech.xyz` |
 | `SMTP_SECURITY` | No | `starttls`, `tls` (port 465) or `none` |
 | `HTTP_ALLOW_HOSTS` | No | Empty. Host names, addresses or ranges on the LAN that a recipe import can read, with commas: `recipes.lan,10.0.2.50` |
-| `HTTP_DENY_HOSTS` | No | Empty. Hosts that a recipe import must never read. Wins over the allow list |
+| `HTTP_DENY_HOSTS` | No | Empty. Hosts that the server must never read or send to. Wins over the allow list |
+| `NOTIFIER_SERVICES` | No | Empty allows all. Shoutrrr services that notifiers can use, with commas: `ntfy,discord` |
 | `AI_MODEL` | No | Empty turns the AI imports off. The model that makes a recipe from text, for example the name of a chat model of your provider |
 | `AI_BASE_URL` | No | `https://api.openai.com/v1`. An API that works as the OpenAI chat completions API does. A server on the LAN works too, for example `http://10.0.2.50:11434/v1` |
 | `AI_API_KEY` | No | Secret: Dockhand env editor only |
@@ -50,7 +52,41 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | `AI_TIMEOUT_SECONDS` | No | `300`. The longest time for one request to a model |
 | `YTDLP_COOKIES_FILE` | No | Empty. A cookie file under `/mnt/data` for video sites that want a sign-in |
 
-The compose file uses `${VAR:?...}` for the required ones, so the stack refuses to start without them.
+The compose file uses `${VAR:?...}` for the required ones, so the stack refuses to start without them. It passes every other variable through, so a variable set in Dockhand reaches the container. An empty value means the default.
+
+### Sign-in with LDAP, OpenID Connect or a reverse proxy (optional)
+
+All three are off by default, and passwords always work. A person without an account gets one on the first sign-in, in the household of `DEFAULT_GROUP` and `DEFAULT_HOUSEHOLD`. An existing account is found by its username or email, so imported people can use these too. `server/README.md` ("LDAP, OpenID Connect and a reverse proxy") has the details.
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `DEFAULT_GROUP`, `DEFAULT_HOUSEHOLD` | Empty: the oldest group and its oldest household | Where new people from these sign-ins go |
+| `OIDC_AUTH_ENABLED` | `false` | Sign in with an OpenID Connect provider, such as Authentik, Authelia or Keycloak |
+| `OIDC_CONFIGURATION_URL` | Empty | The issuer, for example `https://auth.example.com/application/o/mealie/` (Authentik) |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Empty | The client at the provider. The secret goes in Dockhand's env editor only |
+| `OIDC_PROVIDER_NAME` | `OAuth` | The name on the sign-in button |
+| `OIDC_SIGNUP_ENABLED` | `true` | Make accounts for new people |
+| `OIDC_REQUIRES_EMAIL_VERIFICATION` | `true` | Refuse an email that the provider did not verify |
+| `OIDC_USER_GROUP`, `OIDC_ADMIN_GROUP` | Empty | Provider groups that may sign in, and that are admins |
+| `OIDC_USER_CLAIM`, `OIDC_NAME_CLAIM`, `OIDC_GROUPS_CLAIM` | `email`, `name`, `groups` | The claims that find the account, give the name and list the groups |
+| `OIDC_SCOPES_OVERRIDE` | `openid profile email [groups]` | Other scopes, with spaces |
+| `OIDC_AUTO_REDIRECT` | `false` | Go straight to the provider. `/login?direct=1` still shows the password form |
+| `OIDC_TLS_CACERTFILE` | Empty | A PEM file of a private CA, under `/mnt/data` |
+| `LDAP_AUTH_ENABLED` | `false` | Check passwords with an LDAP directory |
+| `LDAP_SERVER_URL` | Empty | `ldap://host:389` or `ldaps://host:636` |
+| `LDAP_ENABLE_STARTTLS` | `false` | Upgrade an `ldap://` connection to TLS |
+| `LDAP_TLS_CACERTFILE`, `LDAP_TLS_INSECURE` | Empty, `false` | A PEM file of a private CA under `/mnt/data`; or no certificate check |
+| `LDAP_BASE_DN` | Empty | Where the people are: `ou=people,dc=example,dc=org` |
+| `LDAP_QUERY_BIND`, `LDAP_QUERY_PASSWORD` | Empty | The search account. Empty: an anonymous search. The password is a secret |
+| `LDAP_USER_FILTER`, `LDAP_ADMIN_FILTER` | Empty | Who may sign in, and who is an admin |
+| `LDAP_ID_ATTRIBUTE`, `LDAP_MAIL_ATTRIBUTE`, `LDAP_NAME_ATTRIBUTE` | `uid`, `mail`, `name` | The username, email and full name. OpenLDAP has `cn` for the name |
+| `REVERSE_PROXY_AUTH_ENABLED` | `false` | Trust a proxy that names the person in a header |
+| `REVERSE_PROXY_AUTH_HEADER` | `X-Forwarded-User` | The header with the username or email |
+| `REVERSE_PROXY_AUTH_SECRET` | Empty | Required when on, 16 characters or more. The proxy sends it with each request. A secret |
+| `REVERSE_PROXY_AUTH_SECRET_HEADER` | `X-Mealie-Reverse-Proxy-Secret` | The header of the secret |
+| `REVERSE_PROXY_AUTH_SIGNUP_ENABLED` | `false` | Make accounts for new people |
+
+For OpenID Connect, set the redirect URI at the provider to `BASE_URL/api/v1/auth/oidc/callback`, for example `https://mealie.euphoriatech.xyz/api/v1/auth/oidc/callback`. The server refuses to start when a sign-in method is on and a setting that it needs is missing, and the log says which one. Admin, Server lists the methods that are on.
 
 ## Pipeline
 
