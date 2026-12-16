@@ -66,8 +66,17 @@ func readManifest(zr *zip.Reader) (Manifest, error) {
 		}
 		return m, nil
 	}
+	for _, f := range zr.File {
+		if f.Name == oldMealieDatabase {
+			return Manifest{}, notBackup("it is a backup of the old Mealie. Copy it into an empty database with mealie-import, as mealie-context.md tells")
+		}
+	}
 	return Manifest{}, notBackup("the file has no %s", manifestName)
 }
+
+// oldMealieDatabase is the table dump at the root of a backup of the
+// Python Mealie. cmd/mealie-import reads such a backup.
+const oldMealieDatabase = "database.json"
 
 // Info is a backup in the backup folder with what its manifest says.
 type Info struct {

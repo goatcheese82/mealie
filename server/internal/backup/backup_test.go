@@ -99,6 +99,10 @@ func TestSave(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
+	oldMealie := archive(t, map[string]string{"database.json": "{}", "data/.secret": "x"})
+	if _, err := s.Save("old.zip", bytes.NewReader(oldMealie)); !errors.Is(err, ErrNotBackup) || !strings.Contains(err.Error(), "mealie-import") {
+		t.Errorf("a backup of the old Mealie: %v", err)
+	}
 	if _, err := s.Save("../x.zip", bytes.NewReader(nil)); !errors.Is(err, ErrBadName) {
 		t.Errorf("bad name: %v", err)
 	}
