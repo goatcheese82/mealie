@@ -60,7 +60,7 @@
 			accept="image/jpeg,image/png,image/webp,image/gif,image/tiff,image/heic,image/heif,image/avif,.heic,.heif,.avif"
 			aria-describedby="{inputId}-hint"
 			onchange={choose}
-			class="w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm file:font-medium"
+			class="w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:text-sm file:font-medium"
 		/>
 		<p id="{inputId}-hint" class="text-xs text-muted-foreground">{m.recipe_image_hint()}</p>
 		{#if tooBig}<Alert tone="error">{m.recipe_image_too_big()}</Alert>{/if}

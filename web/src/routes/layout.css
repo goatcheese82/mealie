@@ -2,73 +2,104 @@
 @import 'tw-animate-css';
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Colours. The --tb-* values are the Tapboox brand palette. The values below them are the
+ * tokens that the components use, made from the brand: paper ground, wine ink, rust for
+ * destructive actions and a deepened sky for links and focus.
+ *
+ * Sun and sky are graphic colours: they never carry text. Links use --link, a sky dark
+ * enough to read. Each pair of text and ground here has a contrast of 4.5:1 or more, and
+ * the edges of fields have 3:1.
+ */
 :root {
+	--tb-rust: #9e2b25;
+	--tb-rust-on-dark: #d4553f;
+	--tb-sun: #f2b23e;
+	--tb-sky: #4e9cc9;
+	--tb-sky-on-dark: #8cc8ea;
+	--tb-paper: #f7f3ee;
+	--tb-wine: #2b1620;
+
+	color-scheme: light;
 	--radius: 0.625rem;
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
-	--chart-1: oklch(0.646 0.222 41.116);
-	--chart-2: oklch(0.6 0.118 184.704);
-	--chart-3: oklch(0.398 0.07 227.392);
-	--chart-4: oklch(0.828 0.189 84.429);
-	--chart-5: oklch(0.769 0.188 70.08);
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.205 0 0);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.97 0 0);
-	--sidebar-accent-foreground: oklch(0.205 0 0);
-	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.708 0 0);
+	--background: var(--tb-paper);
+	--foreground: var(--tb-wine);
+	--card: #fffdfa;
+	--card-foreground: var(--tb-wine);
+	--popover: #fffdfa;
+	--popover-foreground: var(--tb-wine);
+	--primary: var(--tb-wine);
+	--primary-foreground: var(--tb-paper);
+	--secondary: #f1ebe3;
+	--secondary-foreground: var(--tb-wine);
+	--muted: #f1ebe3;
+	--muted-foreground: #72606a;
+	--accent: #ebe2d7;
+	--accent-foreground: var(--tb-wine);
+	--destructive: var(--tb-rust);
+	--destructive-foreground: var(--tb-paper);
+	--border: #e4dbd0;
+	--input: #93847a;
+	--ring: #266a97;
+	--link: #266a97;
+	--success: #276b42;
+	--success-border: #b5d4bc;
+	--success-background: #e8f2e6;
+	--star: var(--tb-sun);
+	--star-edge: #a8700f;
+	--favorite: var(--tb-rust);
+	--chart-1: var(--tb-rust);
+	--chart-2: var(--tb-sky);
+	--chart-3: var(--tb-sun);
+	--chart-4: #297045;
+	--chart-5: var(--tb-wine);
+	/* The bar at the top of each page: wine in both themes. */
+	--sidebar: var(--tb-wine);
+	--sidebar-foreground: #d9cdcb;
+	--sidebar-primary: var(--tb-sun);
+	--sidebar-primary-foreground: var(--tb-wine);
+	--sidebar-accent: #3a2230;
+	--sidebar-accent-foreground: var(--tb-paper);
+	--sidebar-border: rgb(247 243 238 / 14%);
+	--sidebar-ring: var(--tb-sun);
 }
 
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.269 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.371 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
-	--chart-1: oklch(0.488 0.243 264.376);
-	--chart-2: oklch(0.696 0.17 162.48);
-	--chart-3: oklch(0.769 0.188 70.08);
-	--chart-4: oklch(0.627 0.265 303.9);
-	--chart-5: oklch(0.645 0.246 16.439);
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.439 0 0);
+	color-scheme: dark;
+	--background: var(--tb-wine);
+	--foreground: var(--tb-paper);
+	--card: #36202c;
+	--card-foreground: var(--tb-paper);
+	--popover: #3a2230;
+	--popover-foreground: var(--tb-paper);
+	--primary: var(--tb-paper);
+	--primary-foreground: var(--tb-wine);
+	--secondary: #432a39;
+	--secondary-foreground: var(--tb-paper);
+	--muted: #432a39;
+	--muted-foreground: #b3a2a6;
+	--accent: #4d3142;
+	--accent-foreground: var(--tb-paper);
+	/* The brand rust for dark grounds, lightened until it reads as text on a card. */
+	--destructive: #e67c66;
+	--destructive-foreground: var(--tb-wine);
+	--border: rgb(247 243 238 / 14%);
+	--input: #9a8890;
+	--ring: var(--tb-sky-on-dark);
+	--link: var(--tb-sky-on-dark);
+	--success: #8fcfa3;
+	--success-border: rgb(143 207 163 / 35%);
+	--success-background: rgb(143 207 163 / 12%);
+	--star: var(--tb-sun);
+	--star-edge: var(--tb-sun);
+	--favorite: var(--tb-rust-on-dark);
+	--chart-1: var(--tb-rust-on-dark);
+	--chart-2: var(--tb-sky-on-dark);
+	--chart-3: var(--tb-sun);
+	--chart-4: #8fcfa3;
+	--chart-5: var(--tb-paper);
+	--sidebar: #20101a;
+	--sidebar-accent: #3a2230;
 }
 
 @theme inline {
@@ -94,6 +125,14 @@
 	--color-accent: var(--accent);
 	--color-accent-foreground: var(--accent-foreground);
 	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-link: var(--link);
+	--color-success: var(--success);
+	--color-success-border: var(--success-border);
+	--color-success-background: var(--success-background);
+	--color-star: var(--star);
+	--color-star-edge: var(--star-edge);
+	--color-favorite: var(--favorite);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
@@ -118,7 +157,11 @@
 	}
 
 	body {
-		@apply bg-background text-foreground;
+		@apply bg-background text-foreground antialiased;
+	}
+
+	::selection {
+		background: color-mix(in oklab, var(--link) 25%, transparent);
 	}
 }
 
@@ -140,7 +183,7 @@
 		@apply list-decimal;
 	}
 	.markdown a {
-		@apply underline;
+		@apply text-link underline;
 	}
 	.markdown blockquote {
 		@apply border-l-2 pl-3 text-muted-foreground;

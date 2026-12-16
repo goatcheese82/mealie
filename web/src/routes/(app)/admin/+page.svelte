@@ -89,7 +89,7 @@
 				<li class="grid gap-0.5 text-sm">
 					<p class="font-medium">
 						{check.label}
-						<span class={check.ok ? 'text-green-700 dark:text-green-400' : 'text-destructive'}>
+						<span class={check.ok ? 'text-success' : 'text-destructive'}>
 							{check.ok ? m.admin_check_ok() : m.admin_check_not_ok()}
 						</span>
 					</p>

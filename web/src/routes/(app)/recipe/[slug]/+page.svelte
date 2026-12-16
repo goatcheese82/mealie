@@ -158,7 +158,7 @@
 	<section aria-labelledby="timeline-title" class="grid max-w-3xl gap-3">
 		<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
 			<h2 id="timeline-title" class="text-lg font-semibold">{m.timeline_title()}</h2>
-			<a href={resolve('/(app)/timeline')} class="text-sm underline underline-offset-4">
+			<a href={resolve('/(app)/timeline')} class="text-sm text-link underline underline-offset-4">
 				{m.timeline_all_recipes()}
 			</a>
 		</div>

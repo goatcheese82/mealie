@@ -246,7 +246,7 @@
 							class={cn(
 								'rounded-md border px-2 py-0.5 text-xs font-medium',
 								item.status === 'done' &&
-									'border-emerald-600/30 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300',
+									'border-success-border bg-success-background text-success',
 								item.status === 'failed' &&
 									'border-destructive/40 bg-destructive/10 text-destructive',
 								item.status === 'running' && 'bg-accent',
@@ -258,7 +258,7 @@
 						{#if item.recipe}
 							<a
 								href={resolve('/(app)/recipe/[slug]', { slug: item.recipe.slug })}
-								class="font-medium text-primary underline-offset-4 hover:underline"
+								class="font-medium text-link underline-offset-4 hover:underline"
 							>
 								{item.recipe.name}
 							</a>

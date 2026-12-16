@@ -171,7 +171,7 @@
 	<p class="font-medium break-words">
 		<a
 			href="{resolve('/(app)/recipes')}?cookbook={encodeURIComponent(book.slug)}"
-			class="text-primary underline-offset-4 hover:underline"
+			class="text-link underline-offset-4 hover:underline"
 		>
 			{book.name}
 		</a>

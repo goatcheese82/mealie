@@ -49,7 +49,10 @@
 	{#if !invite && allowSignup === false}
 		<div class="grid gap-4">
 			<Alert>{m.register_closed()}</Alert>
-			<a class="text-sm underline-offset-4 hover:underline" href={resolve('/(auth)/login')}>
+			<a
+				class="text-sm text-link underline-offset-4 hover:underline"
+				href={resolve('/(auth)/login')}
+			>
 				{m.back_to_login()}
 			</a>
 		</div>
@@ -83,7 +86,10 @@
 				required
 			/>
 			<Button type="submit" disabled={busy}>{m.register_submit()}</Button>
-			<a class="text-sm underline-offset-4 hover:underline" href={resolve('/(auth)/login')}>
+			<a
+				class="text-sm text-link underline-offset-4 hover:underline"
+				href={resolve('/(auth)/login')}
+			>
 				{m.register_have_account()}
 			</a>
 		</form>

@@ -139,7 +139,7 @@
 				{m.recipe_source()}:
 				<!-- A link to another site. -->
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<a class="underline" href={source.href} target="_blank" rel="noopener noreferrer">
+				<a class="text-link underline" href={source.href} target="_blank" rel="noopener noreferrer">
 					{source.hostname}
 				</a>
 			</p>
@@ -191,7 +191,7 @@
 				{m.recipe_parse_offer()}
 				<!-- The page that uses this part gives an address that is ready. -->
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<a class="font-medium underline" href={parseHref}>{m.recipe_parse()}</a>
+				<a class="font-medium text-link underline" href={parseHref}>{m.recipe_parse()}</a>
 			</p>
 		{/if}
 		<ul class="grid gap-2">
@@ -221,7 +221,7 @@
 									{#if href}
 										<!-- The page that uses this part gives an address that is ready. -->
 										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-										<a class="underline" {href}>{p.name}</a>
+										<a class="text-link underline" {href}>{p.name}</a>
 									{:else}
 										{p.name}
 									{/if}

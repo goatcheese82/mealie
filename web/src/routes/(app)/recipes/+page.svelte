@@ -231,8 +231,8 @@
 			<p class="break-words whitespace-pre-line text-muted-foreground">{book.description}</p>
 		{/if}
 		<p class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-			<a class="underline" href={resolve('/(app)/cookbooks')}>{m.cookbooks_back()}</a>
-			<a class="underline" href={resolve('/(app)/recipes')}>{m.cookbooks_all_link()}</a>
+			<a class="text-link underline" href={resolve('/(app)/cookbooks')}>{m.cookbooks_back()}</a>
+			<a class="text-link underline" href={resolve('/(app)/recipes')}>{m.cookbooks_all_link()}</a>
 		</p>
 	</div>
 {/if}
@@ -246,7 +246,7 @@
 			value={list.q}
 			oninput={(e) => list.search(e.currentTarget.value)}
 			placeholder={m.recipes_search_placeholder()}
-			class="h-9 rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			class="h-9 rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 		/>
 	</div>
 	<Select label={m.recipes_sort()} bind:value={sort}>

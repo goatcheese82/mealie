@@ -49,7 +49,7 @@
 		ingredients_as_text: m.import_warning_ingredients_as_text
 	};
 	const fileInput =
-		'w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm file:font-medium';
+		'w-full min-w-0 text-sm file:mr-3 file:h-9 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:text-sm file:font-medium';
 	const modes: { mode: ImportMode; label: () => string }[] = [
 		{ mode: 'url', label: m.import_from_url },
 		{ mode: 'bulk', label: m.import_from_bulk },
@@ -597,7 +597,7 @@
 				<li class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 					<a
 						href={resolve('/(app)/recipes/import/[id]', { id: batch.id })}
-						class="font-medium text-primary underline-offset-4 hover:underline"
+						class="font-medium text-link underline-offset-4 hover:underline"
 					>
 						{m.import_recent_open({ date: fmt(batch.createdAt) })}
 					</a>

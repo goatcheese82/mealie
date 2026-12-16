@@ -2,6 +2,7 @@
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import { watchTheme } from '#lib/theme/theme.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -11,6 +12,8 @@
 		document.documentElement.lang = locale;
 		document.documentElement.dir = getTextDirection(locale);
 	});
+
+	$effect(() => watchTheme());
 </script>
 
 <svelte:head>

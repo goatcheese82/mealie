@@ -9,4 +9,4 @@
 <h1 class="text-3xl font-semibold tracking-tight">
 	{page.status === 404 ? m.error_not_found() : m.error_generic()}
 </h1>
-<p><a class="underline" href={resolve('/(app)/recipes')}>{m.error_to_recipes()}</a></p>
+<p><a class="text-link underline" href={resolve('/(app)/recipes')}>{m.error_to_recipes()}</a></p>

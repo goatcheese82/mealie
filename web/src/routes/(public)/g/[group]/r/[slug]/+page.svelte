@@ -14,7 +14,7 @@
 <article class="grid gap-6">
 	<header class="grid gap-2">
 		<p class="text-sm">
-			<a class="underline" href={resolve('/(public)/g/[group]', { group: group.slug })}>
+			<a class="text-link underline" href={resolve('/(public)/g/[group]', { group: group.slug })}>
 				{m.public_back_to_list({ group: group.name })}
 			</a>
 		</p>

@@ -143,7 +143,7 @@
 							<p>
 								<a
 									href="{resolve('/(app)/admin/households')}?group={group.id}"
-									class="text-primary underline-offset-4 hover:underline"
+									class="text-link underline-offset-4 hover:underline"
 								>
 									{m.admin_groups_households_link({ name: group.name })}
 								</a>

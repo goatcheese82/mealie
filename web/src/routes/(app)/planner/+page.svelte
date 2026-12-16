@@ -158,7 +158,7 @@
 								{#if entry.recipe}
 									<a
 										href={resolve('/(app)/recipe/[slug]', { slug: entry.recipe.slug })}
-										class="text-primary underline-offset-4 hover:underline"
+										class="text-link underline-offset-4 hover:underline"
 									>
 										{name}
 									</a>

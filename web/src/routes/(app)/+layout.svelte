@@ -4,8 +4,8 @@
 	import { page } from '$app/state';
 	import { api } from '#lib/api/client.js';
 	import { session } from '#lib/auth/session.svelte.js';
-	import Button from '#lib/components/ui/button.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import ThemeButton from '#lib/theme/ThemeButton.svelte';
 	import { cn } from '#lib/utils.js';
 	import type { LayoutProps } from './$types';
 
@@ -42,6 +42,12 @@
 		page.url.pathname === href ||
 		(sections[href] ?? []).some((prefix) => page.url.pathname.startsWith(prefix));
 
+	// The bar is wine in both themes, so its links have their own colours.
+	const linkClass =
+		'rounded-md border-b-2 border-transparent px-2 py-1.5 text-sm outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring';
+	const currentClass =
+		'border-sidebar-primary bg-sidebar-accent font-medium text-sidebar-accent-foreground';
+
 	async function signOut() {
 		await api.POST('/api/v1/auth/logout');
 		session.user = null;
@@ -50,17 +56,19 @@
 </script>
 
 <div class="min-h-svh">
-	<header class="border-b">
+	<header class="bg-sidebar text-sidebar-foreground">
 		<nav class="mx-auto flex max-w-4xl flex-wrap items-center gap-0.5 px-4 py-2">
-			<a href={resolve('/(app)')} class="mr-3 font-semibold">{m.app_name()}</a>
+			<a
+				href={resolve('/(app)')}
+				class="mr-3 rounded-md font-semibold text-sidebar-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+			>
+				{m.app_name()}
+			</a>
 			{#each links as link (link.href)}
 				<a
 					href={link.href}
 					aria-current={isCurrent(link.href) ? 'page' : undefined}
-					class={cn(
-						'rounded-md px-2.5 py-1.5 text-sm hover:bg-accent',
-						isCurrent(link.href) && 'bg-accent font-medium'
-					)}
+					class={cn(linkClass, isCurrent(link.href) && currentClass)}
 				>
 					{link.label()}
 				</a>
@@ -69,16 +77,22 @@
 				<a
 					href={adminLink.href}
 					aria-current={isCurrent(adminLink.href) ? 'page' : undefined}
-					class={cn(
-						'rounded-md px-2.5 py-1.5 text-sm hover:bg-accent',
-						isCurrent(adminLink.href) && 'bg-accent font-medium'
-					)}
+					class={cn(linkClass, isCurrent(adminLink.href) && currentClass)}
 				>
 					{adminLink.label()}
 				</a>
 			{/if}
-			<span class="ml-auto text-sm text-muted-foreground">{session.user?.username}</span>
-			<Button variant="ghost" size="sm" onclick={signOut}>{m.sign_out()}</Button>
+			<span class="ml-auto flex items-center gap-1">
+				<ThemeButton />
+				<span class="text-sm">{session.user?.username}</span>
+				<button
+					type="button"
+					class="rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-accent-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+					onclick={signOut}
+				>
+					{m.sign_out()}
+				</button>
+			</span>
 		</nav>
 	</header>
 	<main class="mx-auto grid max-w-4xl gap-6 p-4 sm:p-6">
