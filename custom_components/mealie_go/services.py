@@ -26,8 +26,11 @@ from .const import (
     ATTR_CONFIG_ENTRY_ID,
     ATTR_DAY,
     ATTR_END_DATE,
+    ATTR_LIMIT,
     ATTR_MEAL,
+    ATTR_MEAL_ID,
     ATTR_NOTE,
+    ATTR_QUERY,
     ATTR_RECIPE,
     ATTR_SCALE,
     ATTR_START_DATE,
@@ -45,6 +48,9 @@ SERVICE_GET_MEAL_PLAN = "get_meal_plan"
 SERVICE_GET_RECIPE = "get_recipe"
 SERVICE_ADD_MEAL = "add_meal"
 SERVICE_ADD_RANDOM_MEAL = "add_random_meal"
+SERVICE_UPDATE_MEAL = "update_meal"
+SERVICE_REMOVE_MEAL = "remove_meal"
+SERVICE_FIND_RECIPES = "find_recipes"
 
 _ENTRY = {vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string}
 _SCALE = vol.All(vol.Coerce(float), vol.Range(min=0.01, max=1000))
@@ -81,6 +87,32 @@ ADD_RANDOM_MEAL_SCHEMA = vol.Schema(
         vol.Required(ATTR_DAY): cv.date,
         vol.Required(ATTR_MEAL): vol.In(MEALS),
         vol.Optional(ATTR_WHOLE_WEEK, default=False): cv.boolean,
+    }
+)
+
+
+UPDATE_MEAL_SCHEMA = vol.Schema(
+    {
+        **_ENTRY,
+        vol.Required(ATTR_MEAL_ID): cv.string,
+        vol.Optional(ATTR_DAY): cv.date,
+        vol.Optional(ATTR_MEAL): vol.In(MEALS),
+        # An empty text takes the recipe off the entry.
+        vol.Optional(ATTR_RECIPE): cv.string,
+        vol.Optional(ATTR_TITLE): vol.All(cv.string, vol.Length(max=256)),
+        vol.Optional(ATTR_NOTE): vol.All(cv.string, vol.Length(max=2000)),
+        vol.Optional(ATTR_SCALE): _SCALE,
+        vol.Optional(ATTR_WHOLE_WEEK): cv.boolean,
+    }
+)
+REMOVE_MEAL_SCHEMA = vol.Schema({**_ENTRY, vol.Required(ATTR_MEAL_ID): cv.string})
+FIND_RECIPES_SCHEMA = vol.Schema(
+    {
+        **_ENTRY,
+        vol.Optional(ATTR_QUERY, default=""): vol.All(cv.string, vol.Length(max=200)),
+        vol.Optional(ATTR_LIMIT, default=10): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=50)
+        ),
     }
 )
 
@@ -185,7 +217,7 @@ async def _add_meal(call: ServiceCall) -> ServiceResponse:
         item = await client.add_entry(body)
     except MealieError as err:
         raise _error(err) from err
-    await entry.runtime_data.coordinator.async_request_refresh()
+    await entry.runtime_data.coordinator.async_refresh()
     return {"entry": _entry_out(entry, Entry.from_api(item))}
 
 
@@ -201,8 +233,88 @@ async def _add_random_meal(call: ServiceCall) -> ServiceResponse:
         )
     except MealieError as err:
         raise _error(err) from err
-    await entry.runtime_data.coordinator.async_request_refresh()
+    await entry.runtime_data.coordinator.async_refresh()
     return {"entry": _entry_out(entry, Entry.from_api(item))}
+
+
+def _no_meal() -> ServiceValidationError:
+    return ServiceValidationError(
+        translation_domain=DOMAIN, translation_key="meal_not_found"
+    )
+
+
+async def _update_meal(call: ServiceCall) -> ServiceResponse:
+    entry = _entry(call)
+    client = entry.runtime_data.client
+    data = call.data
+    try:
+        old = await client.entry(data[ATTR_MEAL_ID].strip())
+    except MealieNotFoundError as err:
+        raise _no_meal() from err
+    except MealieError as err:
+        raise _error(err) from err
+
+    # The server wants the whole entry, so the fields that the call leaves
+    # out keep what the entry has.
+    old_recipe = old.get("recipe") or {}
+    body: dict[str, Any] = {
+        "day": data[ATTR_DAY].isoformat() if ATTR_DAY in data else old["day"],
+        "entryType": data.get(ATTR_MEAL, old.get("entryType")),
+        "wholeWeek": data.get(ATTR_WHOLE_WEEK, bool(old.get("wholeWeek"))),
+        "title": data.get(ATTR_TITLE, old.get("title") or "").strip(),
+        "note": data.get(ATTR_NOTE, old.get("note") or ""),
+        "recipeScale": data.get(ATTR_SCALE, old.get("recipeScale") or 1),
+    }
+    recipe: str | None = data.get(ATTR_RECIPE)
+    try:
+        if recipe is None:
+            if old_recipe.get("id"):
+                body["recipeId"] = old_recipe["id"]
+        elif recipe.strip():
+            body["recipeId"] = (await client.recipe(recipe.strip()))["id"]
+        if "recipeId" not in body and not body["title"]:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="recipe_or_title"
+            )
+        try:
+            item = await client.update_entry(old["id"], body)
+        except MealieNotFoundError as err:
+            raise _no_meal() from err
+    except MealieError as err:
+        raise _error(err) from err
+    await entry.runtime_data.coordinator.async_refresh()
+    return {"entry": _entry_out(entry, Entry.from_api(item))}
+
+
+async def _remove_meal(call: ServiceCall) -> None:
+    entry = _entry(call)
+    try:
+        await entry.runtime_data.client.delete_entry(call.data[ATTR_MEAL_ID].strip())
+    except MealieNotFoundError as err:
+        raise _no_meal() from err
+    except MealieError as err:
+        raise _error(err) from err
+    await entry.runtime_data.coordinator.async_refresh()
+
+
+async def _find_recipes(call: ServiceCall) -> ServiceResponse:
+    entry = _entry(call)
+    try:
+        items = await entry.runtime_data.client.recipes(
+            call.data[ATTR_QUERY], call.data[ATTR_LIMIT]
+        )
+    except MealieError as err:
+        raise _error(err) from err
+    return {
+        "recipes": [
+            recipe_dict(
+                Recipe.from_api(item),
+                base_url=entry.runtime_data.client.url,
+                entry_id=entry.entry_id,
+            )
+            for item in items
+        ]
+    }
 
 
 @callback
@@ -235,4 +347,21 @@ def async_setup_services(hass: HomeAssistant) -> None:
         _add_random_meal,
         schema=ADD_RANDOM_MEAL_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_UPDATE_MEAL,
+        _update_meal,
+        schema=UPDATE_MEAL_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_REMOVE_MEAL, _remove_meal, schema=REMOVE_MEAL_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_FIND_RECIPES,
+        _find_recipes,
+        schema=FIND_RECIPES_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
     )

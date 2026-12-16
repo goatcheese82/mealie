@@ -1,6 +1,6 @@
 # Mealie (Go) for Home Assistant
 
-A Home Assistant integration for this server. It shows the meal plan of a household, and the recipes of the day with their pictures, ingredients and steps.
+A Home Assistant integration for this server. It shows the meal plan of a household, and the recipes of the day with their pictures, ingredients and steps. You can also change the plan from a dashboard.
 
 The integration of Home Assistant with the name "Mealie" is for the original Mealie, and does not work with this server. This one has the domain `mealie_go`, so the two can be in one Home Assistant.
 
@@ -8,11 +8,11 @@ The code is in [`custom_components/mealie_go`](../custom_components/mealie_go). 
 
 ## What you get
 
-- **Two dashboard cards.** "Recipe of the day" shows the recipe of a meal of today. "Meal plan" shows the next days, and a tap on a meal shows its recipe.
+- **Two dashboard cards.** "Recipe of the day" shows the recipe of a meal of today. "Meal plan" shows the next days with their pictures. A tap on a meal shows its recipe, and **Edit** lets you add, change, move and remove meals.
 - **Calendars.** One calendar with the whole plan, and one calendar for each meal.
 - **Sensors.** One sensor for each meal of today, with the recipe in its attributes, and one sensor with the plan of the next 7 days.
 - **Pictures.** One image entity for each meal of today.
-- **Actions.** Get the plan, get a recipe, add a meal, and add a random meal.
+- **Actions.** Get the plan, get a recipe, find recipes, and add, change or remove a meal.
 
 Home Assistant asks the server for the plan each 5 minutes, and at midnight. "Today" is the day in the time zone of Home Assistant.
 
@@ -84,6 +84,21 @@ meals:
 | `meals`           | Only these meals. All meals when absent          |
 | `hide_images`     | `true` leaves out the pictures                   |
 | `hide_empty_days` | `true` leaves out the days without a plan        |
+| `read_only`       | `true` leaves out the button **Edit**            |
+
+A tap on a meal opens it: the card shows the note, the times and the description of the recipe, and the link **Open in Mealie** opens the page of the recipe.
+
+**Edit** at the top of the card starts the editing. Then:
+
+- **Add** below a day opens a form for a new meal on that day. Type in the field **Recipe** to search the recipes of Mealie, and choose one. A meal can also have only a title, such as "Leftovers". **Pick for me** lets Mealie choose a recipe that fits the rules of the household.
+- The pencil beside a meal opens the same form for that meal. Change the day to move the meal. **Remove** takes the meal off the plan, after a question.
+- **Done** stops the editing.
+
+The card shows the days without a plan while you edit, also with `hide_empty_days`. The changes go to Mealie immediately, and the card, the sensors and the calendars show them at once.
+
+A person who can see the dashboard can change the plan. Set `read_only` on a card for a screen where that is not wanted, such as a tablet for guests.
+
+To change a recipe itself, use **Open in Mealie**.
 
 The cards read the pictures through Home Assistant, so a tablet on the wall needs no sign-in to Mealie.
 
@@ -141,12 +156,17 @@ content: >-
 
 Each action takes `config_entry_id`. It is necessary only with more than one household.
 
-| Action                      | What it does                                                                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| `mealie_go.get_meal_plan`   | Answers with the entries from `start_date` to `end_date`. Without dates: today and the next 6 days |
-| `mealie_go.get_recipe`      | Answers with a recipe. `recipe` is an id or a slug. `scale` changes the quantities                 |
-| `mealie_go.add_meal`        | Adds `recipe`, `title`, or the two, to a `day` and a `meal`. Also `note`, `scale` and `whole_week` |
-| `mealie_go.add_random_meal` | Lets Mealie pick a recipe that fits the rules of the household                                     |
+| Action                      | What it does                                                                                                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mealie_go.get_meal_plan`   | Answers with the entries from `start_date` to `end_date`. Without dates: today and the next 6 days                                           |
+| `mealie_go.get_recipe`      | Answers with a recipe. `recipe` is an id or a slug. `scale` changes the quantities                                                           |
+| `mealie_go.add_meal`        | Adds `recipe`, `title`, or the two, to a `day` and a `meal`. Also `note`, `scale` and `whole_week`                                           |
+| `mealie_go.add_random_meal` | Lets Mealie pick a recipe that fits the rules of the household                                                                               |
+| `mealie_go.update_meal`     | Changes the entry `meal_id`. The fields are those of `add_meal`, and an absent field keeps its value. An empty `recipe` takes the recipe off |
+| `mealie_go.remove_meal`     | Removes the entry `meal_id` from the plan                                                                                                    |
+| `mealie_go.find_recipes`    | Answers with the recipes that match `query`, at most `limit` (10 when absent, 50 at most)                                                    |
+
+`meal_id` is the `id` of an entry. The answer of `get_meal_plan` has it, and so has each entry in the attribute `entries` of a sensor.
 
 An automation that tells the phone what dinner is:
 
@@ -181,10 +201,11 @@ ruff --config ruff.toml format --check ../custom_components .
 | `custom_components/mealie_go/api.py`         | The client of the API                                   |
 | `custom_components/mealie_go/models.py`      | Entries and recipes, and the text of an ingredient line |
 | `custom_components/mealie_go/coordinator.py` | Reads the plan, and the recipes of today                |
+| `custom_components/mealie_go/services.py`    | The actions                                             |
 | `custom_components/mealie_go/frontend/`      | The two cards, in one file without a build step         |
 | `custom_components/mealie_go/http.py`        | Gives the pictures of recipes to the cards              |
 | `home-assistant/tests/`                      | The tests                                               |
 
 `models.py` writes an ingredient line with the rules of `web/src/lib/recipes/ingredient-text.ts`. Change the two together.
 
-The integration uses these operations of the API: `GET /api/v1/health`, `GET /api/v1/me`, `GET /api/v1/households/self`, `GET` and `POST /api/v1/meal-plan/entries`, `POST /api/v1/meal-plan/entries/random`, `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}` and `GET /api/v1/recipes/{id}/images/{file}`.
+The integration uses these operations of the API: `GET /api/v1/health`, `GET /api/v1/me`, `GET /api/v1/households/self`, `GET` and `POST /api/v1/meal-plan/entries`, `GET`, `PUT` and `DELETE /api/v1/meal-plan/entries/{id}`, `POST /api/v1/meal-plan/entries/random`, `GET /api/v1/recipes`, `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}` and `GET /api/v1/recipes/{id}/images/{file}`.

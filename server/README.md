@@ -583,11 +583,11 @@ The code is in `internal/integrations`. The sends to the webhooks are River jobs
 
 The repository has a Home Assistant integration in `custom_components/mealie_go`. It is a client of this API, and the server has no code and no setting for it. A person makes an API token on the page **API tokens** of the profile, and gives it to Home Assistant with the address of the server. `home-assistant/README.md` has the guide.
 
-The integration reads the meal plan of the household of the token each 5 minutes, and the recipes of the entries of today. It uses these operations:
+The integration reads the meal plan of the household of the token each 5 minutes, and the recipes of the entries of today. Its card for the meal plan can add, change and remove entries, and it searches the recipes for that. It uses these operations:
 
 - `GET /api/v1/health`, `GET /api/v1/me` and `GET /api/v1/households/self`
-- `GET` and `POST /api/v1/meal-plan/entries`, and `POST /api/v1/meal-plan/entries/random`
-- `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}` and `GET /api/v1/recipes/{id}/images/{file}`
+- `GET` and `POST /api/v1/meal-plan/entries`, `GET`, `PUT` and `DELETE /api/v1/meal-plan/entries/{id}`, and `POST /api/v1/meal-plan/entries/random`
+- `GET /api/v1/recipes` with `q` and `limit`, `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}` and `GET /api/v1/recipes/{id}/images/{file}`
 
 A change to the answer of one of them needs the same change in `custom_components/mealie_go/models.py`, and the tests in `home-assistant/tests` must pass.
 

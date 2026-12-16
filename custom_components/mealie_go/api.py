@@ -146,9 +146,34 @@ class MealieClient:
         slug = URL.build(path=id_or_slug.strip("/")).raw_path
         return await self._json("GET", f"/api/v1/recipes/slug/{slug}")
 
+    async def recipes(self, query: str = "", limit: int = 10) -> list[dict[str, Any]]:
+        """Return the recipes that have each word of the query. The best first."""
+        params = {"limit": str(limit)}
+        if query.strip():
+            params["q"] = query.strip()
+        data = await self._json("GET", "/api/v1/recipes", params=params)
+        return list(data.get("items") or [])
+
     async def add_entry(self, body: dict[str, Any]) -> dict[str, Any]:
         """Add an entry to the meal plan."""
         return await self._json("POST", "/api/v1/meal-plan/entries", json=body)
+
+    async def entry(self, entry_id: str) -> dict[str, Any]:
+        """Return one entry of the meal plan."""
+        return await self._json("GET", f"/api/v1/meal-plan/entries/{_id(entry_id)}")
+
+    async def update_entry(self, entry_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        """Change an entry of the meal plan. The body is the whole entry."""
+        return await self._json(
+            "PUT", f"/api/v1/meal-plan/entries/{_id(entry_id)}", json=body
+        )
+
+    async def delete_entry(self, entry_id: str) -> None:
+        """Remove an entry from the meal plan."""
+        response = await self._request(
+            "DELETE", f"/api/v1/meal-plan/entries/{_id(entry_id)}"
+        )
+        response.release()
 
     async def add_random_entry(self, body: dict[str, Any]) -> dict[str, Any]:
         """Add an entry with a recipe that the server picks."""
@@ -182,6 +207,13 @@ class MealieClient:
             response.release()
         data = b"".join(chunks)
         return data, content_type
+
+
+def _id(text: str) -> str:
+    """Return an id for a path. Raises for a text that is not an id."""
+    if not _is_uuid(text):
+        raise MealieNotFoundError("Not an id")
+    return text
 
 
 def _is_uuid(text: str) -> bool:

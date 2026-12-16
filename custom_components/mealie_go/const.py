@@ -37,5 +37,8 @@ ATTR_MEAL = "meal"
 ATTR_TITLE = "title"
 ATTR_NOTE = "note"
 ATTR_WHOLE_WEEK = "whole_week"
+ATTR_MEAL_ID = "meal_id"
+ATTR_QUERY = "query"
+ATTR_LIMIT = "limit"
 
 CARDS_URL = "/mealie_go/mealie-go-cards.js"
