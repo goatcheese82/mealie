@@ -1,106 +1,56 @@
-[![Latest Release][latest-release-shield]][latest-release-url]
-[![Contributors][contributors-shield]][contributors-url]
-[![Stargazers][stars-shield]][stars-url]
-[![Issues][issues-shield]][issues-url]
-[![AGPL License][license-shield]][license-url]
-[![Docker Pulls][docker-pull]][docker-url]
-[![GHCR Pulls][ghcr-pulls]][ghcr-url]
+# Mealie (Go + Svelte)
 
-<!-- PROJECT LOGO -->
-<br />
-<p align="center">
-  <a href="https://github.com/mealie-recipes/mealie">
-<svg style="width:100px;height:100px" viewBox="0 0 24 24">
-    <path fill="currentColor" d="M8.1,13.34L3.91,9.16C2.35,7.59 2.35,5.06 3.91,3.5L10.93,10.5L8.1,13.34M13.41,13L20.29,19.88L18.88,21.29L12,14.41L5.12,21.29L3.71,19.88L13.36,10.22L13.16,10C12.38,9.23 12.38,7.97 13.16,7.19L17.5,2.82L18.43,3.74L15.19,7L16.15,7.94L19.39,4.69L20.31,5.61L17.06,8.85L18,9.81L21.26,6.56L22.18,7.5L17.81,11.84C17.03,12.62 15.77,12.62 15,11.84L14.78,11.64L13.41,13Z" />
-</svg>
-  </a>
+A self-hosted recipe manager, meal planner and shopping list. This is a hard fork of [Mealie](https://github.com/mealie-recipes/mealie) 3.33.0, rewritten with a Go server on PostgreSQL and a SvelteKit UI. One binary serves the API and the UI.
 
-  <h3 align="center">Mealie</h3>
+## Features
 
-  <p align="center">
-    A Place For All Your Recipes
-    <br />
-    <a href="https://docs.mealie.io/"><strong>Explore the docs »</strong></a>
-  <a href="https://github.com/mealie-recipes/mealie">
-  </a>
-    <br />
-    <a href="https://demo.mealie.io/">View Demo</a>
-    ·
-    <a href="https://github.com/mealie-recipes/mealie/issues">Report Bug</a>
-    ·
-    <a href="https://github.com/mealie-recipes/mealie/pkgs/container/mealie">GitHub Container Registry</a>
-</p>
+- **Recipes:** write them by hand, or import them from a web page, pasted HTML or JSON, many addresses at once, a recipe file, a photo, a document or a video. With a language model you can also import pages that have no recipe data.
+- **Imports from other apps:** Mealie, Paprika, Tandoor, Nextcloud Cookbook, Chowdown, Copy Me That, Plan to Eat, Recipe Keeper, My Recipe Box and Cook'n.
+- **Ingredient reader:** a trained model reads quantity, unit, food and note from a line. It is a Go port of the model that Mealie uses, and it gives the same results.
+- **Meal planner:** with rules for random recipes and a calendar feed.
+- **Shopping lists:** items merge, and recipes add their ingredients.
+- **Cookbooks, tags, categories, tools, favorites, ratings, comments and a timeline.**
+- **Sharing:** share links and public pages for a group.
+- **Integrations:** webhooks, recipe actions and notifiers (Shoutrrr).
+- **Sign-in:** passwords, API tokens, LDAP, OpenID Connect and a reverse proxy.
+- **Admin:** people, groups and households, backups and restore, and maintenance.
 
+## Repository
 
+| Path                 | Contents                                                      |
+| -------------------- | ------------------------------------------------------------- |
+| `server/`            | The Go server: API, database, imports, jobs. See its README    |
+| `web/`               | The SvelteKit UI. The Go binary embeds its build              |
+| `docker-compose.yml` | The Dockhand stack                                            |
+| `.woodpecker.yml`    | Checks on every push, and the image build on a `vX.Y.Z` tag   |
+| `mealie-context.md`  | How to deploy, and how to move from Mealie to this server      |
 
+## Develop
 
-[![Product Name Screen Shot][product-screenshot]](https://docs.mealie.io)
+You need Go 1.27, Node 22, Docker and the libvips command-line tools.
 
-# About The Project
+```sh
+cd server
+make db-up       # PostgreSQL 18 on localhost:5432
+make run         # the server on :9000
+```
 
-Mealie is a self hosted recipe manager, meal planner and shopping list with a RestAPI backend and a reactive frontend built in Vue for a pleasant user experience for the whole family. Easily add recipes into your database by providing the URL and Mealie will automatically import the relevant data, or add a family recipe with the UI editor. Mealie also provides an API for interactions from 3rd party applications.
+In a second terminal:
 
-- [Remember to join the Discord](https://discord.gg/QuStdQGSGK)!
-- [Documentation](https://docs.mealie.io/)
+```sh
+cd web
+npm install
+npm run dev      # the UI with hot reload; /api goes to the Go server
+```
 
+`server/README.md` tells about the configuration, the API, the tests and the build. `web/README.md` tells about the UI.
 
-## Key Features
-- Recipe imports: Create recipes, by **importing from a URL** or entering data manually
-- Meal Planner: Use the **Meal Planner** to plan your what you'll cook for the next week
-- Shopping List: Put the necessary ingredients on your **Shopping List**, organised into sections of your local supermarket
-- Cookbooks: Group recipes into **Cookbooks** based on your own criteria
-- Docker: Easy **Docker** deployment
-- Localisation: **Translations** for 35+ languages
+## Move from Mealie
 
-<!-- CONTRIBUTING -->
-## Contributing
+Make a backup in Mealie 3.33, then copy it into an empty database with `mealie-import`. `mealie-context.md` has the steps.
 
-Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**. If you're going to be working on the code-base, you'll want to use the nightly documentation to ensure you get the latest information.
+The API is new and is not compatible with the Mealie API. Apps that use the Mealie API, such as the mobile apps, the browser extensions and the Home Assistant integration, do not work with this server.
 
-- See the [Contributors Guide](https://nightly.mealie.io/contributors/developers-guide/code-contributions/) for help getting started.
-- We use [VSCode Dev Containers](https://code.visualstudio.com/docs/remote/containers) to make it easy for contributors to get started!
-
-If you are not a coder, you can still contribute financially. Financial contributions help me prioritize working on this project over others and helps me know that there is a real demand for project development.
-
-<a href="https://www.buymeacoffee.com/haykot" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-green.png" alt="Buy Me A Coffee" style="height: 30px !important;width: 107px !important;" ></a>
-
-### Translations
-
-Translations can be a great way for **non-coders** to contribute to the project. We use [Crowdin](https://crowdin.com/project/mealie) to allow several contributors to work on translating Mealie. You can simply help by voting for your preferred translations, or even by completely translating Mealie into a new language.
-
-For more information, check out the translation page on the [contributor's guide](https://nightly.mealie.io/contributors/translating/).
-
-<!-- LICENSE -->
 ## License
-Distributed under the AGPL License. See `LICENSE` for more information.
 
-
-## Sponsors
-
-Huge thanks to all the sponsors of this project on [Github Sponsors](https://github.com/sponsors/hay-kot) and Buy Me a Coffee. Without you, this project would surely not be possible.
-
-Thanks to Depot for providing build instances for our Docker image builds.
-
-[![Built with Depot](https://depot.dev/badges/built-with-depot.svg)](https://depot.dev?utm_source=Mealie)
-
-
-
-<!-- MARKDOWN LINKS & IMAGES -->
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
-[contributors-shield]: https://img.shields.io/github/contributors/mealie-recipes/mealie.svg?style=flat-square
-[docker-pull]: https://img.shields.io/docker/pulls/hkotel/mealie?style=flat-square
-[docker-url]: https://hub.docker.com/r/hkotel/mealie
-[ghcr-pulls]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fipitio.github.io%2Fbackage%2Fmealie-recipes%2Fmealie%2Fmealie.json&query=%24.downloads&style=flat-square&label=ghcr%20pulls
-[ghcr-url]: https://github.com/mealie-recipes/mealie/pkgs/container/mealie
-[contributors-url]: https://github.com/mealie-recipes/mealie/graphs/contributors
-[stars-shield]: https://img.shields.io/github/stars/mealie-recipes/mealie.svg?style=flat-square
-[stars-url]: https://github.com/mealie-recipes/mealie/stargazers
-[issues-shield]: https://img.shields.io/github/issues/mealie-recipes/mealie.svg?style=flat-square
-[issues-url]: https://github.com/mealie-recipes/mealie/issues
-[latest-release-shield]: https://img.shields.io/github/v/release/mealie-recipes/mealie?style=flat-square&label=latest%20release
-[latest-release-url]: https://github.com/mealie-recipes/mealie/releases
-[license-shield]: https://img.shields.io/github/license/mealie-recipes/mealie.svg?style=flat-square
-[license-url]: https://github.com/mealie-recipes/mealie/blob/mealie-next/LICENSE
-[linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=flat-square&logo=linkedin&colorB=555
-[linkedin-url]: https://linkedin.com/in/hay-kot
-[product-screenshot]: docs/docs/assets/img/home_screenshot.png
+AGPL-3.0, the same as Mealie. See `LICENSE`. This project starts from the work of the Mealie authors and contributors. The ingredient reader is a port of [ingredient-parser-nlp](https://github.com/strangetom/ingredient-parser) (MIT); `server/internal/ingredient/nlp/NOTICE.md` has the details.

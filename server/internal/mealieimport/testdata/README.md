@@ -17,12 +17,12 @@ The passwords in it are test values. The first admin has Mealie's default passwo
 
 ## Make the file again
 
-Do this when the import must read a new Mealie version. You need a checkout of that Mealie version (the Python application) with its dependencies.
+Do this when the import must read a new Mealie version. Run that version of Mealie with an empty data folder. The Mealie image is the simplest way:
 
-**[dev]** Start Mealie with an empty data folder:
+**[dev]**
 
 ```sh
-PRODUCTION=true DATA_DIR=/tmp/mealie-fixture API_PORT=9020 uv run python mealie/app.py
+docker run --rm -p 9020:9000 ghcr.io/mealie-recipes/mealie:v3.33.0
 ```
 
 **[dev]** In a second terminal, in this folder:

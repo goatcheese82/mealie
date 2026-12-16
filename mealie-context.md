@@ -16,7 +16,7 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | Files | `/mnt/tower/appdata/mealie/data` mounted at `/mnt/data` |
 | Health | `GET /health` (also `GET /api/v1/health`) |
 | Browser access | Cloudflare Tunnel, for example `mealie.euphoriatech.xyz` → `http://10.0.2.166:9000` |
-| Source | `server/` (Go), `web/` (SvelteKit). The old Python app in `mealie/` and `frontend/` is reference only |
+| Source | `server/` (Go), `web/` (SvelteKit) |
 
 ## Environment variables (set in Dockhand)
 
@@ -62,7 +62,7 @@ The compose file uses `${VAR:?...}` for the required ones, so the stack refuses 
 
 ## First sign-in
 
-On a new database every page sends you to `/setup`. The form there makes the first group, household and admin account. After that, `/setup` refuses, and new people join with an invite link from the Household page. An admin can unlock an account or make a reset link with `POST /api/v1/admin/users/{id}/unlock` and `POST /api/v1/admin/users/{id}/reset-link` (the admin pages come later).
+On a new database every page sends you to `/setup`. The form there makes the first group, household and admin account. After that, `/setup` refuses, and new people join with an invite link from the Household page. An admin can unlock an account or make a reset link on the Admin, People page.
 
 ## Bring-up checklist
 
@@ -141,8 +141,30 @@ If the import says that the database is not empty, the database has an account a
 | Two-stage Alpine Dockerfile | Three stages: Node (UI), Go, Alpine runtime | The Go binary embeds the UI build |
 | Runtime image has only the binary | Runtime has `vips-tools`, `vips-heif`, `poppler-utils` and `yt-dlp` | Recipe images, PDF import and video recipes |
 
+## Cut over from the old Mealie
+
+The import copies the old data one time. A change in the old Mealie after the import does not come across. So the old Mealie stays the place of record until the switch.
+
+1. **Trial.** Deploy the new server next to the old Mealie, on its own port and tunnel host name, for example `mealie-next.euphoriatech.xyz`. Import a backup as in "Import the data of the old Mealie". Keep the old Mealie running as it is.
+2. **Use it for a while.** Each person signs in with their old email and password. Check these, and write down what is wrong or missing:
+    - Recipes open with their images, files, notes and nutrition. Search and the filters find what you expect.
+    - Meal plans and their rules, the shopping lists with their labels, and the cookbooks are there.
+    - An import from a web page works, and "Read the ingredients" in the editor fills in the units and foods.
+    - The calendar feed, the share links, the webhooks and the notifiers work. Notifiers come across switched off, with their Apprise addresses: give each a Shoutrrr address on the Notifiers page, then switch it on.
+    - Admin, Backups makes a backup, and the backup downloads.
+3. **Switch.**
+    1. Tell the household to stop using the old Mealie.
+    2. **Old Mealie, in the browser:** make a last backup and download it.
+    3. Start the new database again and import the last backup. The last paragraph of "Import the data of the old Mealie" has the steps.
+    4. **Cloudflare:** point the main host name at `http://10.0.2.166:9000`. Remove the trial host name.
+    5. **Dockhand:** stop the old Mealie stack. Do not delete its data folder or its database yet.
+    6. **[dev]** Merge the pull request that removes the Python app from the repository.
+4. **Clean up, a month later.** When nobody misses anything, delete the stack, the data folder and the database of the old Mealie. Keep the last backup zip somewhere safe and private: it has the password hashes and the secret keys of the old instance.
+
+If the trial goes wrong, nothing changes for the old Mealie. Stop the new stack, and keep using the old Mealie.
+
 ## Open items
 
-- Confirm port 9000 on Voltron.
-- Choose the tunnel hostname.
+- Confirm port 9000 on Voltron. The old Mealie can use port 9000 too: during the trial, give one of them another port.
+- Choose the tunnel host names for the trial and after the switch.
 - The registry image has not been built yet. The first tag build is the first full test of `server/Dockerfile`.

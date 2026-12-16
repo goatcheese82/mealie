@@ -21,8 +21,8 @@ NLTK_ALLOW_PROXIED_URLOPEN=1 /tmp/nlp/bin/python -c "import nltk; nltk.download(
   read with no custom units:
 
 ```fish
-python tools/gen_golden.py mealie/repos/seed/resources/units/locales/en-US.json mealie < corpus.jsonl
-python tools/gen_golden.py mealie/repos/seed/resources/units/locales/en-US.json none < manual.jsonl
+python tools/gen_golden.py ../../seed/data/units/en-US.json mealie < corpus.jsonl
+python tools/gen_golden.py ../../seed/data/units/en-US.json none < manual.jsonl
 ```
 
 Pass a third argument to also write each token's features. `TestGolden`
