@@ -10,25 +10,31 @@
 	import Card from '#lib/components/ui/card.svelte';
 	import Checkbox from '#lib/components/ui/checkbox.svelte';
 	import Field from '#lib/components/ui/field.svelte';
+	import Select from '#lib/components/ui/select.svelte';
 	import Textarea from '#lib/components/ui/textarea.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { loadImportOptions } from '#lib/recipes/import-options.js';
 	import {
+		IMPORT_APPS,
 		IMPORT_KEY,
+		MAX_APP_BYTES,
 		MAX_BULK_URLS,
 		MAX_DOCUMENT_BYTES,
 		MAX_FILE_BYTES,
 		MAX_PHOTO_BYTES,
 		NO_AI,
 		RETRY_KEY,
+		appName,
 		availableModes,
 		bulkLines,
 		documentAccept,
+		parseApp,
 		parseImportChoices,
 		settled,
 		startURL,
 		tooBig,
+		type ImportApp,
 		type ImportBatchSummary,
 		type ImportMode,
 		type ImportWarning,
@@ -49,10 +55,33 @@
 		{ mode: 'bulk', label: m.import_from_bulk },
 		{ mode: 'text', label: m.import_from_text },
 		{ mode: 'file', label: m.import_from_file },
+		{ mode: 'app', label: m.import_from_app },
 		{ mode: 'photo', label: m.import_from_photo },
 		{ mode: 'document', label: m.import_from_document },
 		{ mode: 'video', label: m.import_from_video }
 	];
+
+	const appHint: Record<ImportApp, () => string> = {
+		chowdown: m.import_app_hint_chowdown,
+		cookn: m.import_app_hint_cookn,
+		copymethat: m.import_app_hint_copymethat,
+		myrecipebox: m.import_app_hint_myrecipebox,
+		nextcloud: m.import_app_hint_nextcloud,
+		paprika: m.import_app_hint_paprika,
+		plantoeat: m.import_app_hint_plantoeat,
+		recipekeeper: m.import_app_hint_recipekeeper,
+		tandoor: m.import_app_hint_tandoor
+	};
+	// Where the browser keeps the app of the last export.
+	const APP_KEY = 'mealie.import.app.v1';
+
+	function storedApp(): string | null {
+		try {
+			return localStorage.getItem(APP_KEY);
+		} catch {
+			return null;
+		}
+	}
 
 	function stored(): string | null {
 		// A browser can refuse storage. The page then starts with the choices off.
@@ -90,6 +119,9 @@
 	let file = $state<File | null>(null);
 	let photos = $state<File[]>([]);
 	let video = $state('');
+	let appChoice = $state<string>(parseApp(storedApp()));
+	const app = $derived(parseApp(appChoice));
+	const appAccept = $derived(IMPORT_APPS.find((a) => a.app === app)?.accept ?? '');
 	let choices = $state(parseImportChoices(stored()));
 	let busy = $state(false);
 	let error = $state('');
@@ -102,6 +134,7 @@
 	// These imports run in the background, and the page of the import shows them.
 	const background = $derived(
 		mode === 'bulk' ||
+			mode === 'app' ||
 			mode === 'photo' ||
 			mode === 'document' ||
 			mode === 'video' ||
@@ -179,6 +212,36 @@
 		await goto(resolve('/(app)/recipes/import/[id]', { id: result.data.id }));
 	}
 
+	/** Sends the export file of an app. The server reads it, and imports its recipes in the background. */
+	async function runApp(upload: File) {
+		busy = true;
+		error = '';
+		partial = undefined;
+		try {
+			localStorage.setItem(APP_KEY, app);
+		} catch {
+			// The page starts with Paprika next time.
+		}
+		const result = await api
+			.POST('/api/v1/recipes/import/apps', {
+				params: {
+					query: { app, importTags: choices.importTags, importCategories: choices.importCategories }
+				},
+				// The generated type names the file as text. The serializer sends the file itself.
+				body: upload.name,
+				bodySerializer: () => upload,
+				headers: { 'Content-Type': 'application/octet-stream' }
+			})
+			.catch(() => undefined);
+		busy = false;
+		if (!result?.data) {
+			// A broken connection has no answer, for example when a proxy refuses a large file.
+			error = problemMessage(result?.error, m.upload_failed());
+			return;
+		}
+		await goto(resolve('/(app)/recipes/import/[id]', { id: result.data.id }));
+	}
+
 	/** Sends photos or a document. A model reads them in the background. */
 	async function runFiles(files: File[]) {
 		busy = true;
@@ -221,6 +284,12 @@
 		}
 		if (mode === 'video') {
 			await runAddresses([video.trim()], 'videos');
+			return;
+		}
+		if (mode === 'app') {
+			if (!file) error = m.import_file_missing();
+			else if (file.size > MAX_APP_BYTES) error = m.import_app_too_big();
+			else await runApp(file);
 			return;
 		}
 		if (mode === 'photo') {
@@ -359,6 +428,28 @@
 				/>
 				<p id="import-file-hint" class="text-xs text-muted-foreground">{m.import_file_hint()}</p>
 			</div>
+		{:else if mode === 'app'}
+			<Select label={m.import_app()} bind:value={appChoice} class="max-w-sm">
+				{#each IMPORT_APPS as choice (choice.app)}
+					<option value={choice.app}>{choice.name}</option>
+				{/each}
+			</Select>
+			<div class="grid gap-1.5">
+				<label for="import-app-file" class="text-sm font-medium">{m.import_app_file()}</label>
+				<input
+					id="import-app-file"
+					type="file"
+					accept={appAccept}
+					aria-describedby="import-app-hint import-app-limits"
+					onchange={(e) => {
+						file = e.currentTarget.files?.[0] ?? null;
+						error = file && file.size > MAX_APP_BYTES ? m.import_app_too_big() : '';
+					}}
+					class={fileInput}
+				/>
+				<p id="import-app-hint" class="text-xs text-muted-foreground">{appHint[app]()}</p>
+				<p id="import-app-limits" class="text-xs text-muted-foreground">{m.import_app_limits()}</p>
+			</div>
 		{:else if mode === 'photo'}
 			<div class="grid gap-1.5">
 				<label for="import-photos" class="text-sm font-medium">{m.import_photos()}</label>
@@ -434,11 +525,17 @@
 			/>
 		{/if}
 
-		{#if mode === 'url' || mode === 'bulk' || mode === 'text'}
+		{#if mode === 'url' || mode === 'bulk' || mode === 'text' || mode === 'app'}
 			<div class="grid gap-2">
-				<Checkbox label={m.import_tags()} bind:checked={choices.importTags} />
-				<Checkbox label={m.import_categories()} bind:checked={choices.importCategories} />
-				{#if options.aiPages && mode !== 'text'}
+				<Checkbox
+					label={mode === 'app' ? m.import_app_tags() : m.import_tags()}
+					bind:checked={choices.importTags}
+				/>
+				<Checkbox
+					label={mode === 'app' ? m.import_app_categories() : m.import_categories()}
+					bind:checked={choices.importCategories}
+				/>
+				{#if options.aiPages && (mode === 'url' || mode === 'bulk')}
 					<Checkbox label={m.import_use_ai()} bind:checked={choices.useAI} />
 				{/if}
 			</div>
@@ -459,7 +556,11 @@
 			</a>
 			<!-- The text is always in the page, so a screen reader hears when it changes. -->
 			<p class="text-sm text-muted-foreground" role="status">
-				{busy && !background ? m.import_busy() : ''}
+				{busy && mode === 'app'
+					? m.import_app_reading()
+					: busy && !background
+						? m.import_busy()
+						: ''}
 			</p>
 		</div>
 	</form>
@@ -500,6 +601,9 @@
 					>
 						{m.import_recent_open({ date: fmt(batch.createdAt) })}
 					</a>
+					{#if batch.source}
+						<span class="font-medium">{m.import_recent_app({ app: appName(batch.source) })}</span>
+					{/if}
 					<span class="text-muted-foreground">
 						{batch.finished
 							? m.import_recent_finished({ done: batch.done, failed: batch.failed })

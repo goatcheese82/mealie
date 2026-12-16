@@ -3871,6 +3871,22 @@
             },
             "type": "array"
           },
+          "source": {
+            "description": "The app of an export file, or empty for the other batches",
+            "enum": [
+              "",
+              "chowdown",
+              "cookn",
+              "copymethat",
+              "myrecipebox",
+              "nextcloud",
+              "paprika",
+              "plantoeat",
+              "recipekeeper",
+              "tandoor"
+            ],
+            "type": "string"
+          },
           "total": {
             "description": "The number of items",
             "format": "int64",
@@ -3888,6 +3904,7 @@
           "importTags",
           "importCategories",
           "useAI",
+          "source",
           "total",
           "done",
           "failed",
@@ -3925,6 +3942,22 @@
           "importTags": {
             "type": "boolean"
           },
+          "source": {
+            "description": "The app of an export file, or empty for the other batches",
+            "enum": [
+              "",
+              "chowdown",
+              "cookn",
+              "copymethat",
+              "myrecipebox",
+              "nextcloud",
+              "paprika",
+              "plantoeat",
+              "recipekeeper",
+              "tandoor"
+            ],
+            "type": "string"
+          },
           "total": {
             "description": "The number of items",
             "format": "int64",
@@ -3941,6 +3974,7 @@
           "importTags",
           "importCategories",
           "useAI",
+          "source",
           "total",
           "done",
           "failed",
@@ -3977,7 +4011,7 @@
         "additionalProperties": false,
         "properties": {
           "error": {
-            "description": "Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the source has no recipe. too_large: the page or the file is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server. ai_off: the server has no model for this import. ai_failed: the provider of the model did not answer, or answered with httpStatus. ai_rate_limited: the provider refused the request because of a limit. ai_bad_answer: the model refused, or its answer was not usable. bad_file: the server cannot read the file. tool_missing: a program that the import needs is not installed on the server. video_failed: the server could not get the video. video_too_long: the video is longer than 2 hours or is a live stream. video_no_text: the video has no subtitles and no speech that the server can write down.",
+            "description": "Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the source has no recipe. too_large: the page or the file is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server. ai_off: the server has no model for this import. ai_failed: the provider of the model did not answer, or answered with httpStatus. ai_rate_limited: the provider refused the request because of a limit. ai_bad_answer: the model refused, or its answer was not usable. bad_file: the server cannot read the file, or the recipe in the export file. tool_missing: a program that the import needs is not installed on the server. video_failed: the server could not get the video. video_too_long: the video is longer than 2 hours or is a live stream. video_no_text: the video has no subtitles and no speech that the server can write down.",
             "enum": [
               "bad_url",
               "blocked",
@@ -4001,7 +4035,7 @@
             "type": "string"
           },
           "files": {
-            "description": "The names of the uploaded files, for images and document",
+            "description": "The names of the uploaded files, for images and document. For app, the files that the server keeps until the import ends.",
             "items": {
               "type": "string"
             },
@@ -4016,12 +4050,13 @@
             "type": "string"
           },
           "kind": {
-            "description": "url: a web page. video: a video on the web. images: the photos of one recipe. document: one document.",
+            "description": "url: a web page. video: a video on the web. images: the photos of one recipe. document: one document. app: one recipe of the export file of another app.",
             "enum": [
               "url",
               "video",
               "images",
-              "document"
+              "document",
+              "app"
             ],
             "type": "string"
           },
@@ -4040,7 +4075,7 @@
             "type": "string"
           },
           "url": {
-            "description": "The web address. For a line without a web address, the line as you sent it. Empty for images and document.",
+            "description": "The web address. For a line without a web address, the line as you sent it. Empty for images and document. For app, the name of the recipe in the file.",
             "type": "string"
           },
           "warnings": {
@@ -16044,6 +16079,142 @@
           }
         ],
         "summary": "Create a recipe",
+        "tags": [
+          "Recipes"
+        ]
+      }
+    },
+    "/api/v1/recipes/import/apps": {
+      "post": {
+        "description": "Starts the import of the export file of another recipe app and returns at once with a batch that has an item for each recipe of the file. The server imports the recipes after that, two at a time. Follow the batch as for a list of web addresses. You own the new recipes.\n\nSend the file as the body of the request, as it is. The files that each app exports:\n\n- chowdown: a zip file of the Chowdown site, with the folders _recipes and images.\n- cookn: a zip file of a Cook'n cookbook (.dsv files), or a zip file of such zip files.\n- copymethat: the zip file that Copy Me That exports, with an HTML file and the folder images.\n- myrecipebox: the CSV file that My Recipe Box exports.\n- nextcloud: a zip file of the folders of Nextcloud Cookbook, each with recipe.json and full.jpg.\n- paprika: the .paprikarecipes file that Paprika 3 exports, or a zip file of .paprikarecipe files.\n- plantoeat: the CSV file that Plan to Eat exports, or a zip file with it.\n- recipekeeper: the zip file that Recipe Keeper exports, with recipes.html and the folder images.\n- tandoor: the zip file that Tandoor Recipes exports: a zip file of the zip file of each recipe.\n\nThe file can be 4 GB and have 10,000 recipes. A recipe that the server cannot read is an item that failed with bad_file. A picture that the file only links to is downloaded. The answer is 422 when the file is not an export of the app.",
+        "operationId": "create-recipe-import-from-app",
+        "parameters": [
+          {
+            "description": "The app that made the file",
+            "explode": false,
+            "in": "query",
+            "name": "app",
+            "required": true,
+            "schema": {
+              "description": "The app that made the file",
+              "enum": [
+                "chowdown",
+                "cookn",
+                "copymethat",
+                "myrecipebox",
+                "nextcloud",
+                "paprika",
+                "plantoeat",
+                "recipekeeper",
+                "tandoor"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Add the tags of the recipes, or what the app has in place of tags",
+            "explode": false,
+            "in": "query",
+            "name": "importTags",
+            "schema": {
+              "description": "Add the tags of the recipes, or what the app has in place of tags",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Add the categories of the recipes",
+            "explode": false,
+            "in": "query",
+            "name": "importCategories",
+            "schema": {
+              "description": "Add the categories of the recipes",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "The export file"
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeImportBatchOut"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Import the recipes of another app",
         "tags": [
           "Recipes"
         ]
