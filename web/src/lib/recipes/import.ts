@@ -13,7 +13,7 @@ export type ItemWarning = ImportItem['warnings'][number];
 export type ImportOptions = components['schemas']['RecipeImportOptionsOut'];
 
 /** Where the recipe to import is. */
-export type ImportMode = 'url' | 'bulk' | 'text' | 'file' | 'photo' | 'document' | 'video';
+export type ImportMode = 'url' | 'bulk' | 'text' | 'file' | 'app' | 'photo' | 'document' | 'video';
 
 /** The modes that need an AI model on the server. */
 export const AI_MODES: readonly ImportMode[] = ['photo', 'document', 'video'];
@@ -30,7 +30,7 @@ export const NO_AI: ImportOptions = {
 
 /** The modes that the import page offers on a server with these options. */
 export function availableModes(options: ImportOptions): ImportMode[] {
-	const modes: ImportMode[] = ['url', 'bulk', 'text', 'file'];
+	const modes: ImportMode[] = ['url', 'bulk', 'text', 'file', 'app'];
 	if (options.photos) modes.push('photo');
 	if (options.documents.length > 0) modes.push('document');
 	if (options.videos) modes.push('video');
@@ -47,6 +47,35 @@ export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 
 /** The largest document. It is the limit of the server. */
 export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
+
+/** An app whose export files the server reads. */
+export type ImportApp = Exclude<ImportBatchSummary['source'], ''>;
+
+/** The apps, with their names and the files that the file field offers. */
+export const IMPORT_APPS: readonly { app: ImportApp; name: string; accept: string }[] = [
+	{ app: 'chowdown', name: 'Chowdown', accept: '.zip' },
+	{ app: 'cookn', name: "Cook'n", accept: '.zip' },
+	{ app: 'copymethat', name: 'Copy Me That', accept: '.zip' },
+	{ app: 'myrecipebox', name: 'My Recipe Box', accept: '.csv,.txt' },
+	{ app: 'nextcloud', name: 'Nextcloud Cookbook', accept: '.zip' },
+	{ app: 'paprika', name: 'Paprika', accept: '.paprikarecipes,.paprikarecipe,.zip' },
+	{ app: 'plantoeat', name: 'Plan to Eat', accept: '.csv,.txt,.zip' },
+	{ app: 'recipekeeper', name: 'Recipe Keeper', accept: '.zip' },
+	{ app: 'tandoor', name: 'Tandoor Recipes', accept: '.zip' }
+];
+
+/** The name of an app, or the text when it is not one. */
+export function appName(app: string): string {
+	return IMPORT_APPS.find((a) => a.app === app)?.name ?? app;
+}
+
+/** Reads an app from text, such as a stored choice. Paprika when the text is not an app. */
+export function parseApp(text: string | null | undefined): ImportApp {
+	return IMPORT_APPS.find((a) => a.app === text)?.app ?? 'paprika';
+}
+
+/** The largest export file of an app. It is the limit of the server. */
+export const MAX_APP_BYTES = 4 * 1024 * 1024 * 1024;
 
 /** What an item of a batch is: its address, or the names of its files. */
 export function itemSource(item: Pick<ImportItem, 'kind' | 'url' | 'files'>): string {

@@ -108,7 +108,7 @@ func (w *urlWorker) Work(ctx context.Context, job *river.Job[urlArgs]) error {
 	if err := s.q.FinishImportItem(ctx, finish); err != nil {
 		return err
 	}
-	if item.Kind == KindImages || item.Kind == KindDocument {
+	if item.Kind == KindImages || item.Kind == KindDocument || item.Kind == KindApp {
 		s.removeFiles(ctx, item.ID)
 	}
 	s.notify(item.BatchID)
@@ -173,6 +173,8 @@ func (w *urlWorker) importItem(ctx context.Context, item store.ClaimImportItemRo
 			return scrape.Result{}, err
 		}
 		return w.s.ai.FromImages(ctx, actor, photos, opts)
+	case KindApp:
+		return w.importApp(ctx, actor, item, opts)
 	case KindDocument:
 		docs, err := w.s.files(item)
 		if err != nil {
@@ -215,7 +217,7 @@ func classify(err error) (code string, httpStatus int) {
 		return CodeToolMissing, 0
 	case errors.Is(err, doctext.ErrTooLarge):
 		return CodeTooLarge, 0
-	case errors.Is(err, errFilesGone), errors.Is(err, doctext.ErrUnsupported), errors.Is(err, doctext.ErrUnreadable), errors.Is(err, doctext.ErrNoText),
+	case errors.Is(err, errFilesGone), errors.Is(err, errBadItem), errors.Is(err, doctext.ErrUnsupported), errors.Is(err, doctext.ErrUnreadable), errors.Is(err, doctext.ErrNoText),
 		errors.Is(err, media.ErrNotImage), errors.Is(err, media.ErrTooManyPixels), errors.Is(err, aiimport.ErrTooManyImages):
 		return CodeBadFile, 0
 	case errors.Is(err, scrape.ErrBadURL):

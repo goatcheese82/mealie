@@ -1,6 +1,7 @@
 // Package imports imports recipes after the request returns. A batch is a
-// list of web addresses, or the photos or the document of one recipe. Each
-// address, and each set of files, is an item. A River worker imports each
+// list of web addresses, the photos or the document of one recipe, or the
+// export file of another recipe app. Each address, each set of files and
+// each recipe of an export is an item. A River worker imports each
 // item, and the batch shows how far the work is.
 package imports
 
@@ -28,6 +29,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/media"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/scrape"
+	"github.com/goatcheese82/mealie/server/internal/social"
 	"github.com/goatcheese82/mealie/server/internal/store"
 )
 
@@ -67,6 +69,8 @@ const (
 	KindImages = "images"
 	// KindDocument is one document.
 	KindDocument = "document"
+	// KindApp is one recipe of the export file of another app.
+	KindApp = "app"
 )
 
 // The reasons that an item failed.
@@ -102,6 +106,13 @@ const (
 	CodeVideoNoText = "video_no_text"
 )
 
+// appFile is the name of the file of the recipe of an item of an app, and
+// appImage that of its picture. The list of an item shows these names.
+const (
+	appFile  = "recipe.json"
+	appImage = "picture"
+)
+
 var (
 	// ErrNotFound means the batch does not exist in the caller's household.
 	ErrNotFound = errors.New("imports: not found")
@@ -122,6 +133,9 @@ var (
 	// ErrFileTooLarge means a file is over its limit.
 	ErrFileTooLarge = errors.New("imports: a file is too large")
 )
+
+// MaxAppFileBytes is the largest export file of an app.
+const MaxAppFileBytes = 4 << 30
 
 // Item is one address of a batch, or the files of one recipe.
 type Item struct {
@@ -150,7 +164,9 @@ type Summary struct {
 	ImportTags       bool
 	ImportCategories bool
 	// UseAI is true when a model reads the pages that have no recipe data.
-	UseAI  bool
+	UseAI bool
+	// Source is the app of an export file, or empty.
+	Source string
 	Total  int
 	Done   int
 	Failed int
@@ -175,14 +191,23 @@ type Options struct {
 	Videos bool
 }
 
-// Importer saves the recipe of one page. *scrape.Service is one.
+// Importer saves the recipe of one page, and a recipe that is a draft
+// already. *scrape.Service is one.
 type Importer interface {
 	FromURL(ctx context.Context, a recipes.Actor, text string, opts scrape.Options) (scrape.Result, error)
+	// SaveDraft saves a draft with its picture, or with the picture at its
+	// ImageURL when image is nil.
+	SaveDraft(ctx context.Context, a recipes.Actor, d scrape.Draft, image []byte, opts scrape.Options) (scrape.Result, error)
+}
+
+// Rater sets the rating of a person for a recipe. *social.Service is one.
+type Rater interface {
+	Rate(ctx context.Context, a recipes.Actor, recipeID uuid.UUID, rating *float64) (social.Marks, error)
 }
 
 // AIImporter saves recipes that a language model makes. *aiimport.Service is one.
 type AIImporter interface {
-	Importer
+	FromURL(ctx context.Context, a recipes.Actor, text string, opts scrape.Options) (scrape.Result, error)
 	Abilities() aiimport.Abilities
 	FromVideo(ctx context.Context, a recipes.Actor, text string, opts scrape.Options) (scrape.Result, error)
 	FromImages(ctx context.Context, a recipes.Actor, photos [][]byte, opts scrape.Options) (scrape.Result, error)
@@ -202,6 +227,7 @@ type Service struct {
 	q        *store.Queries
 	importer Importer
 	ai       AIImporter
+	rater    Rater
 	// filesDir is where the uploaded files of the items wait.
 	filesDir string
 	log      *slog.Logger
@@ -226,11 +252,12 @@ func (q quiet) WithAttrs(attrs []slog.Attr) slog.Handler { return quiet{q.Handle
 func (q quiet) WithGroup(name string) slog.Handler { return quiet{q.Handler.WithGroup(name)} }
 
 // New returns a Service. Call Start to run the workers. ai makes the
-// recipes that need a language model. dataDir is the data folder of the
-// server: the uploaded files wait in its folder "imports".
-func New(pool *pgxpool.Pool, importer Importer, ai AIImporter, dataDir string, log *slog.Logger) (*Service, error) {
+// recipes that need a language model, and rater keeps the ratings of the
+// recipes of an export. dataDir is the data folder of the server: the
+// uploaded files wait in its folder "imports".
+func New(pool *pgxpool.Pool, importer Importer, ai AIImporter, rater Rater, dataDir string, log *slog.Logger) (*Service, error) {
 	s := &Service{
-		pool: pool, q: store.New(pool), importer: importer, ai: ai, filesDir: filepath.Join(dataDir, "imports"), log: log,
+		pool: pool, q: store.New(pool), importer: importer, ai: ai, rater: rater, filesDir: filepath.Join(dataDir, "imports"), log: log,
 		watchers: map[uuid.UUID]map[chan struct{}]struct{}{}, closing: make(chan struct{}),
 	}
 	registry := river.NewWorkers()
@@ -402,7 +429,7 @@ func (s *Service) Create(ctx context.Context, a recipes.Actor, lines []string, o
 		if err := q.DeleteOldImportBatches(ctx, a.HouseholdID); err != nil {
 			return err
 		}
-		waiting, err := q.CountWaitingImportItems(ctx, a.HouseholdID)
+		waiting, err := q.CountWaitingImportItems(ctx, store.CountWaitingImportItemsParams{HouseholdID: a.HouseholdID})
 		if err != nil {
 			return err
 		}
@@ -456,7 +483,7 @@ func (s *Service) Get(ctx context.Context, sc catalog.Scope, id uuid.UUID) (Batc
 	b := Batch{
 		Summary: Summary{
 			ID: row.ID, CreatedAt: row.CreatedAt, ImportTags: row.ImportTags, ImportCategories: row.ImportCategories,
-			UseAI: row.UseAi, Total: len(rows),
+			UseAI: row.UseAi, Source: row.Source, Total: len(rows),
 		},
 		Items: make([]Item, len(rows)),
 	}
@@ -497,7 +524,7 @@ func (s *Service) List(ctx context.Context, sc catalog.Scope) ([]Summary, error)
 	for i, r := range rows {
 		out[i] = Summary{
 			ID: r.ID, CreatedAt: r.CreatedAt, ImportTags: r.ImportTags, ImportCategories: r.ImportCategories,
-			UseAI: r.UseAi, Total: int(r.Total), Done: int(r.Done), Failed: int(r.Failed),
+			UseAI: r.UseAi, Source: r.Source, Total: int(r.Total), Done: int(r.Done), Failed: int(r.Failed),
 		}
 	}
 	return out, nil
@@ -579,7 +606,7 @@ func (s *Service) CreateFromFiles(ctx context.Context, a recipes.Actor, uploads 
 		if err := q.DeleteOldImportBatches(ctx, a.HouseholdID); err != nil {
 			return err
 		}
-		waiting, err := q.CountWaitingImportItems(ctx, a.HouseholdID)
+		waiting, err := q.CountWaitingImportItems(ctx, store.CountWaitingImportItemsParams{HouseholdID: a.HouseholdID})
 		if err != nil {
 			return err
 		}

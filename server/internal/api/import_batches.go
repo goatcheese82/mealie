@@ -21,13 +21,13 @@ import (
 // RecipeImportItemOut is one web address of a batch, or the files of one recipe.
 type RecipeImportItemOut struct {
 	ID         uuid.UUID     `json:"id"`
-	Kind       string        `json:"kind" enum:"url,video,images,document" doc:"url: a web page. video: a video on the web. images: the photos of one recipe. document: one document."`
-	URL        string        `json:"url" doc:"The web address. For a line without a web address, the line as you sent it. Empty for images and document."`
-	Files      []string      `json:"files" nullable:"false" doc:"The names of the uploaded files, for images and document"`
+	Kind       string        `json:"kind" enum:"url,video,images,document,app" doc:"url: a web page. video: a video on the web. images: the photos of one recipe. document: one document. app: one recipe of the export file of another app."`
+	URL        string        `json:"url" doc:"The web address. For a line without a web address, the line as you sent it. Empty for images and document. For app, the name of the recipe in the file."`
+	Files      []string      `json:"files" nullable:"false" doc:"The names of the uploaded files, for images and document. For app, the files that the server keeps until the import ends."`
 	Status     string        `json:"status" enum:"pending,running,done,failed" doc:"pending: it waits. running: the server imports it now."`
 	Recipe     *RecipeRefOut `json:"recipe,omitempty" doc:"The recipe that the import made. Absent when the item is not done, and when the recipe was deleted."`
 	Warnings   []string      `json:"warnings" nullable:"false" enum:"no_recipe_data,image_failed,made_by_ai" doc:"What to know about an item that is done. made_by_ai: a language model wrote the recipe from the source, so examine it. For the others, see the import of one address."`
-	Error      string        `json:"error,omitempty" enum:"bad_url,blocked,no_recipe,too_large,fetch_failed,invalid_recipe,user_gone,interrupted,internal,ai_off,ai_failed,ai_rate_limited,ai_bad_answer,bad_file,tool_missing,video_failed,video_too_long,video_no_text" doc:"Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the source has no recipe. too_large: the page or the file is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server. ai_off: the server has no model for this import. ai_failed: the provider of the model did not answer, or answered with httpStatus. ai_rate_limited: the provider refused the request because of a limit. ai_bad_answer: the model refused, or its answer was not usable. bad_file: the server cannot read the file. tool_missing: a program that the import needs is not installed on the server. video_failed: the server could not get the video. video_too_long: the video is longer than 2 hours or is a live stream. video_no_text: the video has no subtitles and no speech that the server can write down."`
+	Error      string        `json:"error,omitempty" enum:"bad_url,blocked,no_recipe,too_large,fetch_failed,invalid_recipe,user_gone,interrupted,internal,ai_off,ai_failed,ai_rate_limited,ai_bad_answer,bad_file,tool_missing,video_failed,video_too_long,video_no_text" doc:"Why the item failed. bad_url: the line has no web address. blocked: the server may not open the address. no_recipe: the source has no recipe. too_large: the page or the file is too large. fetch_failed: the site did not answer, or answered with httpStatus. invalid_recipe: the server could not save the recipe. user_gone: the person who started the batch left the household. interrupted: the server stopped during the import too many times. internal: an error of the server. ai_off: the server has no model for this import. ai_failed: the provider of the model did not answer, or answered with httpStatus. ai_rate_limited: the provider refused the request because of a limit. ai_bad_answer: the model refused, or its answer was not usable. bad_file: the server cannot read the file, or the recipe in the export file. tool_missing: a program that the import needs is not installed on the server. video_failed: the server could not get the video. video_too_long: the video is longer than 2 hours or is a live stream. video_no_text: the video has no subtitles and no speech that the server can write down."`
 	HTTPStatus int           `json:"httpStatus,omitempty" doc:"The status of the answer of the site (fetch_failed) or of the provider (ai_failed), when there was an answer"`
 }
 
@@ -38,6 +38,7 @@ type RecipeImportBatchSummaryOut struct {
 	ImportTags       bool      `json:"importTags"`
 	ImportCategories bool      `json:"importCategories"`
 	UseAI            bool      `json:"useAI" doc:"True when a language model reads the sources that have no recipe data"`
+	Source           string    `json:"source" enum:",chowdown,cookn,copymethat,myrecipebox,nextcloud,paprika,plantoeat,recipekeeper,tandoor" doc:"The app of an export file, or empty for the other batches"`
 	Total            int       `json:"total" doc:"The number of items"`
 	Done             int       `json:"done" doc:"The number of items that became a recipe"`
 	Failed           int       `json:"failed" doc:"The number of items that failed"`
@@ -58,7 +59,7 @@ type RecipeImportBatchesOut struct {
 func recipeImportSummaryOut(s imports.Summary) RecipeImportBatchSummaryOut {
 	return RecipeImportBatchSummaryOut{
 		ID: s.ID, CreatedAt: s.CreatedAt, ImportTags: s.ImportTags, ImportCategories: s.ImportCategories, UseAI: s.UseAI,
-		Total: s.Total, Done: s.Done, Failed: s.Failed, Finished: s.Finished(),
+		Source: s.Source, Total: s.Total, Done: s.Done, Failed: s.Failed, Finished: s.Finished(),
 	}
 }
 

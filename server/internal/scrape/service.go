@@ -235,6 +235,29 @@ func (s *Service) Save(ctx context.Context, a recipes.Actor, d Draft, opts Optio
 	return res, nil
 }
 
+// SaveDraft saves a draft for the actor with its picture: image, or the
+// picture at the draft's ImageURL when image is nil. A picture that does
+// not work is a warning.
+func (s *Service) SaveDraft(ctx context.Context, a recipes.Actor, d Draft, image []byte, opts Options) (Result, error) {
+	if image == nil {
+		return s.Save(ctx, a, d, opts)
+	}
+	d.ImageURL = ""
+	res, err := s.Save(ctx, a, d, opts)
+	if err != nil {
+		return Result{}, err
+	}
+	if _, err := s.recipes.SetImage(ctx, a, res.Recipe.ID, bytes.NewReader(image)); err != nil {
+		s.log.WarnContext(ctx, "the image of an imported recipe was not saved", "recipe", res.Recipe.ID, "error", err)
+		res.Warnings = append(res.Warnings, WarnImageFailed)
+		return res, nil
+	}
+	if res.Recipe, err = s.recipes.Get(ctx, a, res.Recipe.ID); err != nil {
+		return Result{}, err
+	}
+	return res, nil
+}
+
 func (s *Service) image(ctx context.Context, a recipes.Actor, r recipes.Recipe, address string) error {
 	file, err := s.fetch.Get(ctx, address, acceptImage, maxImageBytes)
 	if err != nil {

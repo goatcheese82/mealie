@@ -44,7 +44,9 @@ type Querier interface {
 	CountTagRecipes(ctx context.Context, tagID uuid.UUID) (int64, error)
 	CountToolRecipes(ctx context.Context, toolID uuid.UUID) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
-	CountWaitingImportItems(ctx context.Context, householdID uuid.UUID) (int64, error)
+	// The recipes of the files of apps wait apart from the other items: one
+	// file can have many recipes, and it does not stop the import of a page.
+	CountWaitingImportItems(ctx context.Context, arg CountWaitingImportItemsParams) (int64, error)
 	CountWebhooks(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) (CreateAPITokenRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
@@ -56,6 +58,10 @@ type Querier interface {
 	CreateFood(ctx context.Context, arg CreateFoodParams) (Food, error)
 	CreateGroup(ctx context.Context, arg CreateGroupParams) (Group, error)
 	CreateHousehold(ctx context.Context, arg CreateHouseholdParams) (Household, error)
+	// The recipes of the export file of an app. The caller makes the ids,
+	// because the files of an item are in a folder with that name before the
+	// row exists. A recipe that the server cannot read has no files and failed.
+	CreateImportAppItems(ctx context.Context, arg CreateImportAppItemsParams) error
 	// An item that still waits six hours after its batch was made will not be
 	// imported: the server stopped while it worked on it too many times. The
 	// queries below show such an item as failed with the code "interrupted".
@@ -189,7 +195,9 @@ type Querier interface {
 	ImportLabel(ctx context.Context, arg []ImportLabelParams) *ImportLabelBatchResults
 	ImportMealPlanEntry(ctx context.Context, arg []ImportMealPlanEntryParams) *ImportMealPlanEntryBatchResults
 	ImportMealPlanRule(ctx context.Context, arg []ImportMealPlanRuleParams) *ImportMealPlanRuleBatchResults
+	ImportNotifier(ctx context.Context, arg []ImportNotifierParams) *ImportNotifierBatchResults
 	ImportRecipe(ctx context.Context, arg []ImportRecipeParams) *ImportRecipeBatchResults
+	ImportRecipeAction(ctx context.Context, arg []ImportRecipeActionParams) *ImportRecipeActionBatchResults
 	ImportRecipeCategory(ctx context.Context, arg []ImportRecipeCategoryParams) *ImportRecipeCategoryBatchResults
 	ImportRecipeComment(ctx context.Context, arg []ImportRecipeCommentParams) *ImportRecipeCommentBatchResults
 	ImportRecipeEvent(ctx context.Context, arg []ImportRecipeEventParams) *ImportRecipeEventBatchResults
@@ -215,6 +223,7 @@ type Querier interface {
 	ImportTool(ctx context.Context, arg []ImportToolParams) *ImportToolBatchResults
 	ImportUnit(ctx context.Context, arg []ImportUnitParams) *ImportUnitBatchResults
 	ImportUser(ctx context.Context, arg []ImportUserParams) *ImportUserBatchResults
+	ImportWebhook(ctx context.Context, arg []ImportWebhookParams) *ImportWebhookBatchResults
 	InsertFoodSubstitutions(ctx context.Context, arg InsertFoodSubstitutionsParams) error
 	InsertRecipeCategories(ctx context.Context, arg InsertRecipeCategoriesParams) error
 	InsertRecipeIngredientSubstitutions(ctx context.Context, arg InsertRecipeIngredientSubstitutionsParams) error

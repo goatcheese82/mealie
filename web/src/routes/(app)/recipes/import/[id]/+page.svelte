@@ -11,6 +11,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import {
 		RETRY_KEY,
+		appName,
 		itemSource,
 		parseBatchEvent,
 		retryText,
@@ -63,6 +64,7 @@
 		if (item.kind === 'video') return m.import_kind_video({ url: text });
 		if (item.kind === 'images') return m.import_kind_images({ names: text });
 		if (item.kind === 'document') return m.import_kind_document({ name: text });
+		if (item.kind === 'app') return m.import_kind_app({ name: text });
 		return text;
 	}
 
@@ -79,6 +81,9 @@
 	let lost = $state(false);
 	let confirming = $state(false);
 	let error = $state('');
+	const title = $derived(
+		batch.source ? m.import_batch_title_app({ app: appName(batch.source) }) : m.import_batch_title()
+	);
 
 	const fmt = (d: string) =>
 		new Date(d).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
@@ -147,10 +152,10 @@
 	}
 </script>
 
-<svelte:head><title>{m.import_batch_title()} · {m.app_name()}</title></svelte:head>
+<svelte:head><title>{title} · {m.app_name()}</title></svelte:head>
 
 <div>
-	<h1 class="text-3xl font-semibold tracking-tight">{m.import_batch_title()}</h1>
+	<h1 class="text-3xl font-semibold tracking-tight">{title}</h1>
 	<p class="mt-1 text-sm text-muted-foreground">
 		{m.import_batch_started({ date: fmt(batch.createdAt) })}
 	</p>
@@ -259,14 +264,17 @@
 							</a>
 						{/if}
 					</div>
-					<p
-						class={cn(
-							'text-xs break-all text-muted-foreground',
-							item.kind === 'url' && 'font-mono'
-						)}
-					>
-						{source(item)}
-					</p>
+					<!-- A saved recipe of an app shows its name already. -->
+					{#if item.kind !== 'app' || !item.recipe}
+						<p
+							class={cn(
+								'text-xs break-all text-muted-foreground',
+								item.kind === 'url' && 'font-mono'
+							)}
+						>
+							{source(item)}
+						</p>
+					{/if}
 					{#if item.status === 'failed'}
 						<p class="text-destructive">{why(item)}</p>
 					{:else if item.status === 'done' && !item.recipe}

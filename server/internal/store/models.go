@@ -282,6 +282,7 @@ type RecipeImportBatch struct {
 	ImportCategories bool
 	CreatedAt        time.Time
 	UseAi            bool
+	Source           string
 }
 
 type RecipeImportItem struct {

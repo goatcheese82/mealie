@@ -112,6 +112,7 @@ func Register(a huma.API, d Deps) {
 	h.registerRecipeBulk(a)
 	h.registerRecipeImports(a)
 	h.registerRecipeImportBatches(a)
+	h.registerRecipeImportApps(a)
 	h.registerRecipeFiles(a)
 	h.registerMealPlans(a)
 	h.registerMealPlanFeed(a)

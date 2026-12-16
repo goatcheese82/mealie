@@ -137,7 +137,8 @@ func run() error {
 			"videos", can.Videos, "speech", can.Speech)
 	}
 	// The workers import web addresses and uploaded files in the background.
-	importSvc, err := imports.New(pool, scrapeSvc, aiSvc, cfg.DataDir, log)
+	socialSvc := social.New(pool)
+	importSvc, err := imports.New(pool, scrapeSvc, aiSvc, socialSvc, cfg.DataDir, log)
 	if err != nil {
 		return err
 	}
@@ -145,7 +146,6 @@ func run() error {
 		return fmt.Errorf("start the import workers: %w", err)
 	}
 	ingredientSvc := ingredient.NewService(pool)
-	socialSvc := social.New(pool)
 	zone, err := cfg.Location()
 	if err != nil {
 		return err
