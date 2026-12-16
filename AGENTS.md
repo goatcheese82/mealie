@@ -7,7 +7,7 @@ A self-hosted recipe manager, meal planner and shopping list. It is a hard fork 
 - `server/`: Go 1.27 module `github.com/goatcheese82/mealie/server`. Huma v2 on the standard library `http.ServeMux`, pgx v5 and sqlc, goose migrations, River for background jobs. PostgreSQL only.
 - `web/`: SvelteKit with Svelte 5, built as a static SPA with `adapter-static`. Tailwind 4 and shadcn-svelte (Bits UI). Paraglide for text. The Go binary embeds the build from `server/internal/web/dist`.
 - One container serves the API under `/api` and the UI for every other path.
-- `custom_components/mealie_go/`: the Home Assistant integration, in Python. It is a client of the API and is not part of the container. HACS installs it from this repository, so the folder stays at the root. `home-assistant/` has its guide and its tests.
+- `custom_components/mealie_go/`: the Home Assistant integration, in Python. It is a client of the API and is not part of the container. The Marketplace of Home Assistant (HACS before Home Assistant 2026.11) installs it from this repository, so the folder and `hacs.json` stay at the root. `home-assistant/` has its guide and its tests.
 
 `server/README.md` is the reference for the API, the configuration and each feature. Read the section of the feature before you change it, and keep the section true after the change.
 

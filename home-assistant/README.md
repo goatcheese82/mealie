@@ -20,14 +20,23 @@ Home Assistant asks the server for the plan each 5 minutes, and at midnight. "To
 
 You need Home Assistant 2026.10 or later.
 
-With [HACS](https://hacs.xyz):
+Home Assistant 2026.11 and later have the [Marketplace](https://www.home-assistant.io/integrations/marketplace/), which replaced HACS:
 
-1. Open HACS, open the menu with the three dots, and choose **Custom repositories**.
-2. Add `https://github.com/goatcheese82/mealie` with the type **Integration**.
-3. Find **Mealie (Go)** in HACS and download it.
-4. Restart Home Assistant.
+1. Open **Settings > Marketplace**. The first time, Home Assistant shows a warning that you must accept.
+2. Select **Add from link** in the upper-right corner.
+3. Under **GitHub link**, give `https://github.com/goatcheese82/mealie` and select **Add**. Home Assistant asks you to connect a GitHub account, if you did not do that before. If it asks for a type, choose **Integration**.
+4. Open **Mealie (Go)** in the Marketplace and install it.
+5. Restart Home Assistant. A repair reminds you.
 
-Without HACS: copy the folder `custom_components/mealie_go` into the folder `custom_components` of your Home Assistant configuration, and restart Home Assistant.
+The Marketplace looks for a new version each 48 hours. A new version shows in **Settings > Updates**. Restart Home Assistant after an update.
+
+This repository has no published release, so the Marketplace installs the newest commit of the branch `mealie-next`. When the repository gets a published release, the Marketplace installs the newest release.
+
+Home Assistant 2026.10 does not have the Marketplace. Use [HACS](https://hacs.xyz) there: open the menu with the three dots, choose **Custom repositories**, add the same address with the type **Integration**, download **Mealie (Go)**, and restart Home Assistant.
+
+Without the two: copy the folder `custom_components/mealie_go` into the folder `custom_components` of your Home Assistant configuration, and restart Home Assistant.
+
+The file `hacs.json` at the root of this repository is for the Marketplace and for HACS. The Marketplace reads the file with that name too.
 
 ## Connect
 

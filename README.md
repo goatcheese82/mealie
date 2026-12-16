@@ -22,7 +22,7 @@ A self-hosted recipe manager, meal planner and shopping list. This is a hard for
 | -------------------- | ----------------------------------------------------------- |
 | `server/`            | The Go server: API, database, imports, jobs. See its README |
 | `web/`               | The SvelteKit UI. The Go binary embeds its build            |
-| `custom_components/` | The Home Assistant integration `mealie_go`, for HACS        |
+| `custom_components/` | The Home Assistant integration `mealie_go`                  |
 | `home-assistant/`    | The guide and the tests of the Home Assistant integration   |
 | `docker-compose.yml` | The Dockhand stack                                          |
 | `.woodpecker.yml`    | Checks on every push, and the image build on a `vX.Y.Z` tag |
@@ -56,7 +56,7 @@ The API is new and is not compatible with the Mealie API. Apps that use the Meal
 
 ## Home Assistant
 
-This repository has its own Home Assistant integration, Mealie (Go). It shows the meal plan as calendars and sensors, and it has two dashboard cards: the recipe of the day, and the plan of the next days. Add this repository to HACS as a custom repository of the type Integration. [`home-assistant/README.md`](home-assistant/README.md) has the steps, the entities, the cards and the actions.
+This repository has its own Home Assistant integration, Mealie (Go). It shows the meal plan as calendars and sensors, and it has two dashboard cards: the recipe of the day, and the plan of the next days. Add this repository to the Marketplace of Home Assistant with **Add from link**. [`home-assistant/README.md`](home-assistant/README.md) has the steps, the entities, the cards and the actions.
 
 ## License
 
