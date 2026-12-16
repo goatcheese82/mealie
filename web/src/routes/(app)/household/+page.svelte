@@ -189,6 +189,15 @@
 				</a>
 				<p class="text-muted-foreground">{m.household_webhooks_hint()}</p>
 			</li>
+			<li>
+				<a
+					href={resolve('/(app)/household/notifiers')}
+					class="font-medium text-primary underline-offset-4 hover:underline"
+				>
+					{m.household_notifiers_link()}
+				</a>
+				<p class="text-muted-foreground">{m.household_notifiers_hint()}</p>
+			</li>
 		{/if}
 	</ul>
 </Card>

@@ -32,11 +32,12 @@ const StatusClientClosed = 499
 // fail maps a service error to an HTTP error. It logs every error that becomes a 500.
 func (h *handlers) fail(ctx context.Context, op string, err error) error {
 	var (
-		badFilter *filter.Error
-		badRecipe *recipes.InvalidError
-		noPage    *scrape.FetchError
-		noModel   *ai.ProviderError
-		ready     huma.StatusError
+		badFilter  *filter.Error
+		badRecipe  *recipes.InvalidError
+		noPage     *scrape.FetchError
+		noModel    *ai.ProviderError
+		badAddress *integrations.AddressError
+		ready      huma.StatusError
 	)
 	switch {
 	case errors.As(err, &ready):
@@ -68,6 +69,10 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error404NotFound("Not found.")
 	case errors.Is(err, sharing.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
+	case errors.As(err, &badAddress):
+		return huma.Error422UnprocessableEntity("The address of the notifier does not work: " + badAddress.Detail + ".")
+	case errors.Is(err, integrations.ErrBadEvent):
+		return huma.Error422UnprocessableEntity("A notifier can get only the kinds of events in eventTypes.")
 	case errors.Is(err, integrations.ErrNotFound):
 		return huma.Error404NotFound("Not found.")
 	case errors.Is(err, integrations.ErrNoName):

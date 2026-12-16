@@ -160,6 +160,21 @@ type MealPlanRule struct {
 	UpdatedAt   time.Time
 }
 
+type Notifier struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	HouseholdID uuid.UUID
+	Name        string
+	Url         string
+	Enabled     bool
+	Events      []string
+	LastSentAt  *time.Time
+	LastProblem string
+	LastDetail  string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type OidcSignIn struct {
 	StateHash  []byte
 	Nonce      string
