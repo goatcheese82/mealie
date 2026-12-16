@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/store"
@@ -180,6 +181,7 @@ func (h *handlers) registerMealPlans(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "create meal plan entry", err)
 		}
+		h.emit(ctx, integrations.MealPlanCreated, mealName(entry), "/planner")
 		return &entryOutput{Body: mealPlanEntryOut(entry)}, nil
 	})
 
@@ -207,6 +209,7 @@ func (h *handlers) registerMealPlans(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "create random meal plan entry", err)
 		}
+		h.emit(ctx, integrations.MealPlanCreated, mealName(entry), "/planner")
 		return &entryOutput{Body: mealPlanEntryOut(entry)}, nil
 	})
 
@@ -246,6 +249,7 @@ func (h *handlers) registerMealPlans(a huma.API) {
 		if err != nil {
 			return nil, h.fail(ctx, "update meal plan entry", err)
 		}
+		h.emit(ctx, integrations.MealPlanUpdated, mealName(entry), "/planner")
 		return &entryOutput{Body: mealPlanEntryOut(entry)}, nil
 	})
 
@@ -258,9 +262,14 @@ func (h *handlers) registerMealPlans(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		old, err := h.Planner.Get(ctx, who, in.ID)
+		if err != nil {
+			return nil, h.fail(ctx, "delete meal plan entry", err)
+		}
 		if err := h.Planner.Delete(ctx, who, in.ID); err != nil {
 			return nil, h.fail(ctx, "delete meal plan entry", err)
 		}
+		h.emit(ctx, integrations.MealPlanDeleted, mealName(old), "/planner")
 		return nil, nil
 	})
 

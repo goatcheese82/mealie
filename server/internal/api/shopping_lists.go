@@ -8,6 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
+	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/shopping"
 )
 
@@ -227,6 +228,9 @@ func (h *handlers) registerShoppingLists(a huma.API) {
 			return nil, err
 		}
 		l, err := h.Shopping.Create(ctx, who, in.Body.Name)
+		if err == nil {
+			h.emit(ctx, integrations.ShoppingListCreated, l.Name, shoppingPath(l.ID))
+		}
 		return answer(ctx, "create shopping list", l, err)
 	})
 
@@ -289,6 +293,9 @@ func (h *handlers) registerShoppingLists(a huma.API) {
 			return nil, err
 		}
 		l, err := h.Shopping.Rename(ctx, who, in.ID, in.Body.Name)
+		if err == nil {
+			h.emit(ctx, integrations.ShoppingListUpdated, l.Name, shoppingPath(l.ID))
+		}
 		return answer(ctx, "rename shopping list", l, err)
 	})
 
@@ -301,9 +308,14 @@ func (h *handlers) registerShoppingLists(a huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		old, err := h.Shopping.Get(ctx, who, in.ID)
+		if err != nil {
+			return nil, h.fail(ctx, "delete shopping list", err)
+		}
 		if err := h.Shopping.Delete(ctx, who, in.ID); err != nil {
 			return nil, h.fail(ctx, "delete shopping list", err)
 		}
+		h.emit(ctx, integrations.ShoppingListDeleted, old.Name, "")
 		return nil, nil
 	})
 
@@ -327,6 +339,9 @@ func (h *handlers) registerShoppingLists(a huma.API) {
 			items[i] = b.input()
 		}
 		l, err := h.Shopping.AddItems(ctx, who, in.ID, items)
+		if err == nil {
+			h.emit(ctx, integrations.ShoppingListUpdated, l.Name, shoppingPath(l.ID))
+		}
 		return answer(ctx, "add shopping list items", l, err)
 	})
 
@@ -458,6 +473,9 @@ func (h *handlers) registerShoppingLists(a huma.API) {
 			recipes[i] = shopping.RecipeInput{RecipeID: r.RecipeID, Scale: r.Scale, IngredientIDs: r.IngredientIDs}
 		}
 		l, err := h.Shopping.AddRecipes(ctx, who, in.ID, recipes)
+		if err == nil {
+			h.emit(ctx, integrations.ShoppingListUpdated, l.Name, shoppingPath(l.ID))
+		}
 		return answer(ctx, "add shopping list recipes", l, err)
 	})
 
@@ -478,3 +496,6 @@ func (h *handlers) registerShoppingLists(a huma.API) {
 		return answer(ctx, "remove shopping list recipe", l, err)
 	})
 }
+
+// shoppingPath is the page of a shopping list in the web app.
+func shoppingPath(id uuid.UUID) string { return "/shopping/" + id.String() }

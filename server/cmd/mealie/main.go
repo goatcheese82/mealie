@@ -156,11 +156,13 @@ func run() error {
 	plannerSvc := planner.New(pool, recipeSvc)
 	// The workers send the meal plan of the day to the webhooks.
 	integrationSvc, err := integrations.New(integrations.Config{
-		Pool: pool, HTTP: fetcher, Planner: plannerSvc, BaseURL: cfg.BaseURL, Zone: zone, Log: log,
+		Pool: pool, HTTP: fetcher, Planner: plannerSvc, BaseURL: cfg.BaseURL, Zone: zone,
+		NotifierServices: cfg.NotifierServices, Log: log,
 	})
 	if err != nil {
 		return err
 	}
+	recipeSvc.OnChange(integrationSvc.RecipeChanged)
 	if err := integrationSvc.Start(ctx); err != nil {
 		return fmt.Errorf("start the webhook workers: %w", err)
 	}
@@ -186,7 +188,7 @@ func run() error {
 		Backups:      backup.New(pool, cfg.DataDir, version.Version, log),
 		Instance: api.InstanceInfo{
 			DataDir: cfg.DataDir, TimeZone: cfg.TimeZone, AllowSignup: cfg.AllowSignup,
-			HTTPAllowHosts: cfg.HTTPAllowHosts,
+			HTTPAllowHosts: cfg.HTTPAllowHosts, NotifierServices: cfg.NotifierServices,
 		},
 		Mail: sender,
 	}

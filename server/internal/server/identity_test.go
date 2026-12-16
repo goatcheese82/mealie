@@ -236,6 +236,7 @@ func newEnvConfig(t *testing.T, ec envConfig) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	recipeSvc.OnChange(integrationSvc.RecipeChanged)
 	if err := integrationSvc.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}

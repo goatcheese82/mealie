@@ -44,8 +44,9 @@ npm run dev
 | `SMTP_USER`, `SMTP_PASSWORD`            | empty                                                              | SMTP login                                                                                                                                                |
 | `SMTP_FROM`                             | `mealie@localhost`                                                 | Sender address                                                                                                                                            |
 | `SMTP_SECURITY`                         | `starttls`                                                         | `starttls`, `tls` or `none`                                                                                                                               |
-| `HTTP_ALLOW_HOSTS`                      | empty                                                              | Private hosts that a recipe import can read, and that a webhook or a recipe action can send to. See below                                                 |
+| `HTTP_ALLOW_HOSTS`                      | empty                                                              | Private hosts that a recipe import can read, and that a webhook, a recipe action or a notifier can send to. See below                                     |
 | `HTTP_DENY_HOSTS`                       | empty                                                              | Hosts that the server must never read or send to                                                                                                          |
+| `NOTIFIER_SERVICES`                     | empty                                                              | Shoutrrr services that notifiers can use, with commas, such as `ntfy,discord`. Empty allows all                                                           |
 | `AI_MODEL`                              | empty                                                              | Model that makes a recipe from text. Empty turns the AI imports off. See “Import with an AI model”                                                        |
 | `AI_BASE_URL`                           | `https://api.openai.com/v1`                                        | Address of an API that works as the OpenAI chat completions API does                                                                                      |
 | `AI_API_KEY`                            | empty                                                              | Key for that API. A secret                                                                                                                                |
@@ -550,6 +551,40 @@ Two ways to send data of a household to another program, such as a home automati
 
 The code is in `internal/integrations`. The sends to the webhooks are River jobs in the queue `integrations`.
 
+## Notifiers
+
+A notifier sends a short message to a chat or push service when something happens in a household. The server sends through [Shoutrrr](https://shoutrrr.nickfedor.com/latest/services/overview/) (the maintained fork, `github.com/nicholas-fedor/shoutrrr`), so it needs no other program.
+
+| Endpoint                               | What it does                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------- |
+| `GET /api/v1/notifiers`                | The notifiers of your household, the kinds of events, and the services |
+| `POST /api/v1/notifiers`               | Makes a notifier                                                       |
+| `PUT`, `DELETE /api/v1/notifiers/{id}` | Changes or deletes a notifier                                          |
+| `POST /api/v1/notifiers/{id}/test`     | Sends a test message now, also when the notifier is off                |
+
+- The address is a Shoutrrr address, such as `ntfy://ntfy.sh/kitchen`, `discord://token@channel` or `gotify://gotify.lan/token`. Mealie's Apprise addresses (`ntfys://`, `json://`, `mailto://`) do not work: write the Shoutrrr address of the same service. The server checks the address when a person saves it.
+- The address has the secret of the service in it, so the API never gives it back. The list shows the service, such as `ntfy`. To change the address, write a new one; a change without `url` keeps the old one. An error of a service is kept without the parts of the address.
+- `NOTIFIER_SERVICES` limits the services, such as `ntfy,discord`. The service `logger` is never one, and `generic` posts to any web address that the guard allows, so leave it out to stop that. The server does not start with a name that is not a Shoutrrr service.
+- The address guard is on every send, also for services that connect without HTTP, such as `smtp` and `mqtt`: the server sends only to public addresses, and an address on the home network must be in `HTTP_ALLOW_HOSTS`.
+- Only a person who can manage the household can read and change the notifiers. A household can have 20.
+
+**Events.** Each notifier gets the kinds of events that a person chose for it. The message has a title, a sentence with the name of the person, and the address of the page when the thing has one.
+
+| Kind                                                       | When                                                                                                                                    |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipe.created`, `recipe.updated`, `recipe.deleted`       | A person makes, saves or deletes a recipe. An import from the web or from files makes recipes too; the import from Mealie sends nothing |
+| `mealPlan.created`, `mealPlan.updated`, `mealPlan.deleted` | An entry of the meal plan is made (also a random one), changed or deleted                                                               |
+| `shoppingList.created`, `shoppingList.deleted`             | A list is made or deleted                                                                                                               |
+| `shoppingList.updated`                                     | A list gets a new name, new items, or the ingredients of a recipe. Checking and changing an item send nothing                           |
+| `cookbook.*`, `tag.*`, `category.*`, `label.*`             | Made, changed or deleted                                                                                                                |
+| `user.signup`                                              | A person joins the household with an invite                                                                                             |
+
+- An event reaches the notifiers of the household where it happened. Tags, categories and labels are of the group, and their events go to the household of the person who changed them.
+- The server gives each message to a River job in the queue `integrations` and does not wait for it. When the service does not take a message, the server tries again after 1, 16 and 81 seconds. The notifier page shows how the last message ended: `blocked`, or `failed` with the error of the service.
+- Mealie also had events for data imports and exports. They come with the backups and the importers.
+
+The code is in `internal/integrations/notifiers.go`.
+
 ## Admin pages
 
 An instance admin (the person of the first setup, and anybody an admin gives the permission) has the pages under Admin in the web app. Every endpoint under `/api/v1/admin` answers 403 to anybody else.
@@ -697,7 +732,7 @@ Not copied in this version: recipe actions, webhooks, notifiers, invites, API to
 | `internal/cookbooks`    | Cookbooks: named filters on the recipes of the group                   |
 | `internal/social`       | Favorites, ratings, comments and the timeline of the recipes           |
 | `internal/sharing`      | Share links and the public data of a group                             |
-| `internal/integrations` | Recipe actions, and webhooks that get the meal plan of the day         |
+| `internal/integrations` | Recipe actions, webhooks that get the meal plan of the day, notifiers  |
 | `internal/planner`      | The meal plan of a household and its rules for random recipes          |
 | `internal/shopping`     | Shopping lists: items that merge, unit conversion, recipes on a list   |
 | `internal/imports`      | Imports addresses and uploaded files in the background (River workers) |
