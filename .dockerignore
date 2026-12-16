@@ -20,4 +20,6 @@ server/bin
 server/data
 
 **/__pycache__
+custom_components
+home-assistant
 .venv

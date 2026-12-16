@@ -1,0 +1,204 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Mealie",
+        "description": "Make an API token in Mealie first: open your profile and choose API tokens. The meal plan in Home Assistant is the one of the household of that user.",
+        "data": {
+          "url": "Address of Mealie",
+          "api_token": "API token",
+          "verify_ssl": "Check the certificate"
+        },
+        "data_description": {
+          "url": "The address that Home Assistant can reach, such as http://192.168.1.20:9090",
+          "api_token": "Mealie shows the token one time, when you make it",
+          "verify_ssl": "Turn this off only for an https address with a certificate that you signed yourself"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Mealie needs a new API token",
+        "description": "Mealie at {url} refused the token. Make a new one in your Mealie profile under API tokens.",
+        "data": {
+          "api_token": "API token"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection to Mealie",
+        "data": {
+          "url": "Address of Mealie",
+          "api_token": "API token",
+          "verify_ssl": "Check the certificate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Home Assistant cannot reach that address.",
+      "invalid_auth": "Mealie refused the token.",
+      "invalid_url": "The address must start with http:// or https://.",
+      "not_mealie_go": "Something answers at that address, but it is not this Mealie server. The Mealie integration of Home Assistant is the one for the original Mealie."
+    },
+    "abort": {
+      "already_configured": "This household is already in Home Assistant.",
+      "reauth_successful": "The new token works.",
+      "reconfigure_successful": "The connection is changed.",
+      "wrong_household": "That token is for another household. Use a token of a user of the household that is already here."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Times of the meals",
+        "description": "A meal with a time is an event at that time in the calendars. A meal without a time is an event for the whole day.",
+        "data": {
+          "breakfast": "Breakfast",
+          "lunch": "Lunch",
+          "dinner": "Dinner",
+          "side": "Side",
+          "snack": "Snack",
+          "drink": "Drink",
+          "dessert": "Dessert",
+          "event_minutes": "Length of an event with a time"
+        }
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "meal_plan": { "name": "Meal plan" },
+      "breakfast": { "name": "Breakfast" },
+      "lunch": { "name": "Lunch" },
+      "dinner": { "name": "Dinner" },
+      "side": { "name": "Side" },
+      "snack": { "name": "Snack" },
+      "drink": { "name": "Drink" },
+      "dessert": { "name": "Dessert" }
+    },
+    "image": {
+      "breakfast": { "name": "Breakfast today" },
+      "lunch": { "name": "Lunch today" },
+      "dinner": { "name": "Dinner today" },
+      "side": { "name": "Side today" },
+      "snack": { "name": "Snack today" },
+      "drink": { "name": "Drink today" },
+      "dessert": { "name": "Dessert today" }
+    },
+    "sensor": {
+      "meals_today": {
+        "name": "Meals today",
+        "unit_of_measurement": "meals"
+      },
+      "breakfast": { "name": "Breakfast today" },
+      "lunch": { "name": "Lunch today" },
+      "dinner": { "name": "Dinner today" },
+      "side": { "name": "Side today" },
+      "snack": { "name": "Snack today" },
+      "drink": { "name": "Drink today" },
+      "dessert": { "name": "Dessert today" }
+    }
+  },
+  "selector": {
+    "meal": {
+      "options": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "side": "Side",
+        "snack": "Snack",
+        "drink": "Drink",
+        "dessert": "Dessert"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": { "message": "Mealie refused the API token." },
+    "update_failed": { "message": "No answer from Mealie: {error}" },
+    "not_found": { "message": "Mealie has no recipe with that id or slug." },
+    "refused": { "message": "Mealie refused the request: {error}" },
+    "end_before_start": { "message": "The end date is before the start date." },
+    "range_too_long": { "message": "The range can be {days} days at most." },
+    "recipe_or_title": { "message": "Give a recipe, a title, or the two." }
+  },
+  "services": {
+    "get_meal_plan": {
+      "name": "Get the meal plan",
+      "description": "Gets the entries of the meal plan for a range of days.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Household",
+          "description": "Necessary only with more than one household."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "The first day. Today when empty."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "The last day. Six days after the start when empty."
+        }
+      }
+    },
+    "get_recipe": {
+      "name": "Get a recipe",
+      "description": "Gets a recipe with its ingredients and steps.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Household",
+          "description": "Necessary only with more than one household."
+        },
+        "recipe": {
+          "name": "Recipe",
+          "description": "The id of the recipe, or the slug from the address of its page."
+        },
+        "scale": {
+          "name": "Scale",
+          "description": "2 gives the ingredients of a double batch."
+        }
+      }
+    },
+    "add_meal": {
+      "name": "Add a meal to the plan",
+      "description": "Adds a recipe, a title, or the two to the meal plan.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Household",
+          "description": "Necessary only with more than one household."
+        },
+        "day": { "name": "Day", "description": "The day of the meal." },
+        "meal": { "name": "Meal", "description": "The meal of the day." },
+        "recipe": {
+          "name": "Recipe",
+          "description": "The id of the recipe, or the slug from the address of its page."
+        },
+        "title": {
+          "name": "Title",
+          "description": "A text such as Leftovers. Necessary without a recipe."
+        },
+        "note": { "name": "Note", "description": "A note for the cook." },
+        "scale": {
+          "name": "Scale",
+          "description": "How many batches of the recipe the meal needs."
+        },
+        "whole_week": {
+          "name": "For the whole week",
+          "description": "Plans the meal for the 7 days that start on the day."
+        }
+      }
+    },
+    "add_random_meal": {
+      "name": "Add a random meal to the plan",
+      "description": "Lets Mealie pick a recipe that fits the rules of the household, and adds it to the meal plan.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Household",
+          "description": "Necessary only with more than one household."
+        },
+        "day": { "name": "Day", "description": "The day of the meal." },
+        "meal": { "name": "Meal", "description": "The meal of the day." },
+        "whole_week": {
+          "name": "For the whole week",
+          "description": "Plans the meal for the 7 days that start on the day."
+        }
+      }
+    }
+  }
+}

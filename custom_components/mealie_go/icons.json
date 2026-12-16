@@ -1,0 +1,30 @@
+{
+  "entity": {
+    "calendar": {
+      "meal_plan": { "default": "mdi:silverware-fork-knife" },
+      "breakfast": { "default": "mdi:coffee" },
+      "lunch": { "default": "mdi:food-apple" },
+      "dinner": { "default": "mdi:silverware-fork-knife" },
+      "side": { "default": "mdi:bowl-mix" },
+      "snack": { "default": "mdi:cookie" },
+      "drink": { "default": "mdi:cup" },
+      "dessert": { "default": "mdi:cupcake" }
+    },
+    "sensor": {
+      "meals_today": { "default": "mdi:calendar-today" },
+      "breakfast": { "default": "mdi:coffee" },
+      "lunch": { "default": "mdi:food-apple" },
+      "dinner": { "default": "mdi:silverware-fork-knife" },
+      "side": { "default": "mdi:bowl-mix" },
+      "snack": { "default": "mdi:cookie" },
+      "drink": { "default": "mdi:cup" },
+      "dessert": { "default": "mdi:cupcake" }
+    }
+  },
+  "services": {
+    "get_meal_plan": { "service": "mdi:calendar-week" },
+    "get_recipe": { "service": "mdi:book-open-variant" },
+    "add_meal": { "service": "mdi:calendar-plus" },
+    "add_random_meal": { "service": "mdi:dice-5" }
+  }
+}
