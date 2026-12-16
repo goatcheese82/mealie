@@ -28,6 +28,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/doctext"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
+	"github.com/goatcheese82/mealie/server/internal/ingredient/nlp"
 	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
@@ -146,6 +147,13 @@ func run() error {
 		return fmt.Errorf("start the import workers: %w", err)
 	}
 	ingredientSvc := ingredient.NewService(pool)
+	// The model of the nlp ingredient reader takes a moment to read, so
+	// the first request does not wait for it.
+	go func() {
+		if _, err := nlp.Load(); err != nil {
+			log.Error("load the nlp ingredient reader", "error", err)
+		}
+	}()
 	zone, err := cfg.Location()
 	if err != nil {
 		return err

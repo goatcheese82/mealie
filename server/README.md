@@ -625,7 +625,7 @@ An instance admin (the person of the first setup, and anybody an admin gives the
 - Only a group or household without people can be deleted, and a group keeps at least one household. A delete takes the recipes, plans, lists and cookbooks of the group or household with it, and removes the image and file folders of its recipes.
 - A new name of a group keeps its slug, so the addresses of its public pages keep working.
 - The clean-up removes folders under `DATA_DIR/recipes` whose recipe is gone, and image and backup uploads that did not finish, when they are older than an hour. It also removes the folder of a restore that stopped, after a day. Other files stay.
-- The Checks page also tries the ingredient reader (`POST /api/v1/ingredients/parse`) with the rules or the model.
+- The Checks page also tries the ingredient reader (`POST /api/v1/ingredients/parse`) with the trained model, the rules or the AI model, and shows how sure the trained model is of each part.
 - The settings themselves (`BASE_URL`, SMTP, AI, `TZ`) are env vars in Dockhand. The pages show them and do not change them.
 
 The code is in `internal/admin` and `internal/api/admin.go`.
@@ -653,11 +653,31 @@ The code is in `internal/backup` and `internal/api/backups.go`.
 
 ## Ingredient parser
 
-`POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
+`POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**, and a shopping list uses it for a new item.
 
-With `reader: "ai"`, a language model splits each line, and the server then finds the unit and the food of the group with the same rules. This needs `AI_MODEL`, and the editor then shows the button **Read with AI**. Without a model the answer is 409.
+There are three readers. Each one splits the line; the server then finds the unit and the food of the group in the same way.
 
-The default reader is in `internal/ingredient`. It works with rules, not with a language model:
+- `reader: "nlp"`, the default, is Mealie's "nlp" parser: a trained model labels each word of the line. It is described below.
+- `reader: "rules"` works with rules. It is described after that.
+- `reader: "ai"`: a language model splits each line. This needs `AI_MODEL`, and the editor then shows the button **Read with AI**. Without a model the answer is 409.
+
+### The nlp reader
+
+`internal/ingredient/nlp` is a Go port of the English parser of [ingredient-parser-nlp](https://github.com/strangetom/ingredient-parser) 2.10.0, the version that Mealie pins: the same conditional random field model, NLTK's part of speech tagger, a Snowball stemmer, and the library's pre- and post-processing. Its output matches the Python library's, word for word, on the 3,316 sentences in `testdata/golden.jsonl.gz` and on all 88,160 sentences of the library's training data. `tools/README.md` says how to make the data and the golden file again. The model is in the binary; the server reads it when it starts, which takes about a third of a second, and a line then takes about half a millisecond.
+
+The answer is built as Mealie builds it:
+
+- The quantity is the smaller number of a range. A second measure of the same ingredient, as the `(42 g)` in `3 tablespoons (42g) butter`, goes to the start of the note in parentheses.
+- The unit is the name that the model gives a common unit (`tablespoon` for `Tbsp`, `gram` for `g`), or the unit as the line writes it. The units of the group, with their plural names and abbreviations, count as units too.
+- The note is the size, the preparation, the comment and the purpose, in that order.
+- An alternative, as the broth in `1 cup stock or broth`, is in `substitutions`. One with only a name that is a food of the group is that food; any other is a note. The recipe editor adds them to the line's substitutions.
+- `confidence` says how sure the model is of the quantity, the unit, the food and the note, from 0 to 1, and `average` is the mean of the parts that the line has.
+
+The model reads English. For a line in another language, use the AI reader.
+
+### The rules reader
+
+The rules reader is in `internal/ingredient`. It works with rules, not with a language model:
 
 - **Quantity.** Whole and decimal numbers (`1.5`, `1,5`), fractions (`1/2`, `½`, `1 1/2`, `1½`), the English words for one to twelve, `a`, `an` and `half`. For a range (`2-3`, `2 to 3`) the quantity is the smaller number and the range goes to the note.
 - **Unit.** A word is a unit when it is a name, a plural name, an abbreviation or an alias of a unit of the group, or a spelling of a common English unit (`tbsp`, `lbs`, `fl oz`). The units of the group come first. A unit that the group does not have is in `unitText`, with a name for it in `unitName`, and `unit` is absent.

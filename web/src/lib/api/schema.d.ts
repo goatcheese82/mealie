@@ -982,9 +982,11 @@ export interface paths {
          * Read ingredient lines
          * @description Reads ingredient lines such as "2 cups flour, sifted" into a quantity, a unit, a food and a note. It saves nothing.
          *
-         *     With reader "ai", a language model reads the lines. It knows more languages and more ways to write a line than the rules, and it takes some seconds. It needs a model on the server: see aiPages in GET /api/v1/recipes/import/options. The server then finds the unit and the food of your group in the same way for both readers. The lines go to the provider of the model.
+         *     With reader "nlp", which is the default, a trained model reads the lines, as Mealie's "nlp" parser does: it is a Go port of ingredient-parser-nlp. It reads English lines, finds alternatives such as the broth in "stock or broth", and says how sure it is of each part.
          *
-         *     With reader "rules", which is the default, the reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.
+         *     With reader "ai", a language model reads the lines. It knows more languages and more ways to write a line than the rules, and it takes some seconds. It needs a model on the server: see aiPages in GET /api/v1/recipes/import/options. The server then finds the unit and the food of your group in the same way for every reader. The lines go to the provider of the model.
+         *
+         *     With reader "rules", the reader works with rules. It knows whole numbers, decimal numbers, fractions (1/2, ½, 1 1/2), ranges (2-3) and the English words for one to twelve. It finds a unit when the word is a name, an abbreviation or an alias of a unit of your group, or a common English unit. It compares the name of the food with the names, plural names and aliases of the foods of your group, and it accepts a small spelling difference.
          *
          *     When your group does not have the unit or the food, unit or food is absent, and unitText or foodText has the text. Words that say how the food is, such as "large" or "chopped", go to the note when the rest is a food of your group.
          */
@@ -3630,10 +3632,10 @@ export interface components {
             lines: string[] | null;
             /**
              * @description What reads the lines
-             * @default rules
+             * @default nlp
              * @enum {string}
              */
-            reader: "rules" | "ai";
+            reader: "nlp" | "rules" | "ai";
         };
         InviteOut: {
             /** Format: date-time */
@@ -4128,20 +4130,39 @@ export interface components {
             /** @description Cursor of the next page. Absent on the last page. */
             nextCursor?: string;
         };
+        ParseConfidenceOut: {
+            /**
+             * Format: double
+             * @description The mean of the parts that the line has
+             */
+            average: number;
+            /** Format: double */
+            food: number;
+            /** Format: double */
+            note: number;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            unit: number;
+        };
         ParsedIngredientOut: {
+            /** @description How sure the reader is of each part, from 0 to 1. Only the nlp reader gives it. */
+            confidence?: components["schemas"]["ParseConfidenceOut"];
             /** @description The food of your group. Absent when your group does not have the food. */
             food?: components["schemas"]["IngredientFoodOut"];
             /** @description The name of the food as the line writes it */
             foodText: string;
             /** @description The line as you sent it */
             input: string;
-            /** @description The rest of the line: how to prepare the food, sizes and alternatives */
+            /** @description The rest of the line: how to prepare the food, sizes and other measures */
             note: string;
             /**
              * Format: double
              * @description Absent when the line has no quantity. For a range such as 2-3, the smaller number.
              */
             quantity?: number;
+            /** @description The alternatives in the line, as the broth in "stock or broth". Only the nlp reader finds them; the list is empty for the others. */
+            substitutions: components["schemas"]["SubstitutionOut"][];
             /** @description The unit of your group. Absent when the line has no unit, or your group does not have the unit. */
             unit?: components["schemas"]["IngredientUnitOut"];
             /** @description A name for the unit, in the singular. Use it to make the unit when unit is absent. */

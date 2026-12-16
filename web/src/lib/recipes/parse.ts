@@ -1,5 +1,6 @@
 import type { components } from '#lib/api/schema.js';
 import type { IngredientDraft, IngredientFood, IngredientUnit } from './draft.js';
+import { substitutionDrafts } from '#lib/data/substitutions.js';
 import { quantityInput } from './quantity.js';
 
 /** One ingredient line as the server read it. */
@@ -74,7 +75,9 @@ export function applyParsed(
 			unit: line.unit ?? null,
 			food: line.food ?? null,
 			note,
-			originalText: ing.originalText.trim() || parsed.input
+			originalText: ing.originalText.trim() || parsed.input,
+			// The alternatives in the line, as the broth in "stock or broth".
+			substitutions: [...ing.substitutions, ...substitutionDrafts(parsed.substitutions ?? [])]
 		},
 		row: { line, before: { ...ing }, note, held }
 	};

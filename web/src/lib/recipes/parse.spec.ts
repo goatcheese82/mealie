@@ -29,6 +29,7 @@ function parsed(over: Partial<ParsedLine>): ParsedLine {
 		unitPluralName: '',
 		foodText: '',
 		note: '',
+		substitutions: [],
 		...over
 	};
 }
@@ -83,6 +84,21 @@ describe('applyParsed', () => {
 		expect(ing.key).toBe(before.key);
 		expect(row.before).toEqual(before);
 		expect(row.held).toBeUndefined();
+	});
+
+	it('adds the alternatives in the line as substitutions', () => {
+		const { ing } = applyParsed(
+			blankIngredient('1 cup stock or broth'),
+			parsed({
+				input: '1 cup stock or broth',
+				quantity: 1,
+				foodText: 'stock',
+				substitutions: [{ food: { id: 'f3', name: 'broth', pluralName: '' }, note: '' }]
+			})
+		);
+		expect(ing.substitutions).toHaveLength(1);
+		expect(ing.substitutions[0]).toMatchObject({ note: '' });
+		expect(ing.substitutions[0].food?.id).toBe('f3');
 	});
 
 	it('sets the original text when the line has none', () => {

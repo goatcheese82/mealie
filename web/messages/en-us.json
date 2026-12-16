@@ -1166,5 +1166,12 @@
 	"notifiers_test": "Send a test",
 	"notifiers_test_named": "Send a test to {name}",
 	"notifiers_test_ok": "The service took the test message.",
-	"notifiers_test_failed": "The test failed. {problem}"
+	"notifiers_test_failed": "The test failed. {problem}",
+	"admin_parser_nlp": "Trained model (NLP)",
+	"admin_parser_alternatives": "Alternatives",
+	"admin_parser_confidence": "Confidence",
+	"admin_parser_conf_quantity": "quantity {value}",
+	"admin_parser_conf_unit": "unit {value}",
+	"admin_parser_conf_food": "food {value}",
+	"admin_parser_conf_note": "note {value}"
 }

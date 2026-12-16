@@ -19,8 +19,13 @@ type parsedLine struct {
 			Food *struct{ ID, Name string }
 		}
 	}
-	FoodText string
-	Note     string
+	FoodText      string
+	Note          string
+	Substitutions []struct {
+		Note string
+		Food *struct{ ID, Name string }
+	}
+	Confidence *struct{ Average, Quantity, Unit, Food, Note float64 }
 }
 
 func TestParseIngredients(t *testing.T) {
@@ -46,10 +51,11 @@ func TestParseIngredients(t *testing.T) {
 	evesFlour := create(eve, "/api/v1/foods", obj{"name": "flour"})
 	create(eve, "/api/v1/units", obj{"name": "glug", "pluralName": "glugs"})
 
-	parse := func(c *client, lines ...string) []parsedLine {
+	read := func(c *client, body obj, lines ...string) []parsedLine {
 		t.Helper()
+		body["lines"] = lines
 		var out struct{ Items []parsedLine }
-		c.want(200, "POST", "/api/v1/ingredients/parse", obj{"lines": lines}, &out)
+		c.want(200, "POST", "/api/v1/ingredients/parse", body, &out)
 		if len(out.Items) != len(lines) {
 			t.Fatalf("%d items for %d lines", len(out.Items), len(lines))
 		}
@@ -59,6 +65,14 @@ func TestParseIngredients(t *testing.T) {
 			}
 		}
 		return out.Items
+	}
+	parse := func(c *client, lines ...string) []parsedLine {
+		t.Helper()
+		return read(c, obj{"reader": "rules"}, lines...)
+	}
+	parseNLP := func(c *client, lines ...string) []parsedLine {
+		t.Helper()
+		return read(c, obj{}, lines...)
 	}
 
 	t.Run("finds the unit and the food of the group", func(t *testing.T) {
@@ -137,6 +151,59 @@ func TestParseIngredients(t *testing.T) {
 		admin.want(422, "POST", "/api/v1/ingredients/parse", obj{}, nil)
 		admin.want(422, "POST", "/api/v1/ingredients/parse", obj{"lines": []string{strings.Repeat("a", 2049)}}, nil)
 		parse(admin, strings.Repeat("a", 2048))
+	})
+
+	t.Run("the nlp reader is the default", func(t *testing.T) {
+		items := parseNLP(admin, "2 cups flour, sifted", "3 tablespoons (42g) butter", "1 cup butter or margarine",
+			"1 cup chicken stock or vegetable broth", "500g flour", "Salt to taste", "")
+		a := items[0]
+		if a.Quantity == nil || *a.Quantity != 2 || a.Unit == nil || a.Unit.ID != cup || a.UnitText != "cups" ||
+			a.Food == nil || a.Food.ID != flour || a.Note != "sifted" || len(a.Substitutions) != 0 {
+			t.Errorf("line 1: %+v", a)
+		}
+		if c := a.Confidence; c == nil || c.Average < 0.9 || c.Quantity < 0.9 || c.Unit < 0.9 || c.Food < 0.9 || c.Note < 0.9 {
+			t.Errorf("line 1 confidence: %+v", a.Confidence)
+		}
+		// The other measure of the butter goes to the note.
+		b := items[1]
+		if b.Quantity == nil || *b.Quantity != 3 || b.Unit == nil || b.Unit.Name != "tablespoon" || b.Food == nil || b.Food.ID != butter || b.Note != "(42 g)" {
+			t.Errorf("line 2: %+v", b)
+		}
+		// An alternative that is a food of the group is a substitution with the food.
+		c := items[2]
+		if c.Food == nil || c.Food.ID != butter || len(c.Substitutions) != 1 || c.Substitutions[0].Food == nil || c.Substitutions[0].Food.ID != margarine {
+			t.Errorf("line 3: %+v", c)
+		}
+		// One that is not is a note.
+		d := items[3]
+		if d.Food != nil || d.FoodText != "chicken stock" || len(d.Substitutions) != 1 || d.Substitutions[0].Food != nil || d.Substitutions[0].Note != "vegetable broth" {
+			t.Errorf("line 4: %+v", d)
+		}
+		// pint's name for a common unit that the group does not have.
+		if f := items[4]; f.Quantity == nil || *f.Quantity != 500 || f.Unit != nil || f.UnitText != "g" || f.UnitName != "gram" || f.Food == nil || f.Food.ID != flour {
+			t.Errorf("line 5: %+v", f)
+		}
+		if g := items[5]; g.Quantity != nil || g.Unit != nil || g.FoodText != "Salt" || g.Note != "to taste" {
+			t.Errorf("line 6: %+v", g)
+		}
+		if h := items[6]; h.Quantity != nil || h.FoodText != "" || h.Note != "" || h.Confidence != nil || h.Substitutions == nil {
+			t.Errorf("line 7: %+v", h)
+		}
+		// The rules give no confidence and no alternatives.
+		if r := parse(admin, "1 cup butter or margarine")[0]; r.Confidence != nil || r.Substitutions == nil || len(r.Substitutions) != 0 {
+			t.Errorf("rules: %+v", r)
+		}
+	})
+
+	t.Run("the nlp reader knows the units of the group", func(t *testing.T) {
+		// "glugs" is a unit of Eve's group only.
+		if a := parseNLP(eve, "3 glugs butter")[0]; a.Unit == nil || a.Unit.Name != "glug" || a.UnitText != "glugs" || a.FoodText != "butter" {
+			t.Errorf("eve: %+v", a)
+		}
+		if a := parseNLP(admin, "3 glugs butter")[0]; a.Unit != nil {
+			t.Errorf("ben: %+v", a)
+		}
+		parseNLP(admin, strings.Repeat("a", 2048))
 	})
 
 	t.Run("needs a login", func(t *testing.T) {
