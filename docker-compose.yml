@@ -85,7 +85,7 @@ services:
       REVERSE_PROXY_AUTH_SECRET_HEADER: "${REVERSE_PROXY_AUTH_SECRET_HEADER:-}"
       REVERSE_PROXY_AUTH_SIGNUP_ENABLED: "${REVERSE_PROXY_AUTH_SIGNUP_ENABLED:-}"
     volumes:
-      - /mnt/tower/appdata/mealie/data:/mnt/data
+      - /mnt/tower/appdata/mealie-go/data:/mnt/data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9090/health"]
       interval: 30s

@@ -13,7 +13,7 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 | Host | Voltron, one Dockhand stack from the root `docker-compose.yml` |
 | Port | `9090` on Voltron and in the container (9000 is taken on Voltron) |
 | Database | pg18 on Unraid, database `mealie-go`, role `mealie_go`. The old Mealie has its own database, often named `mealie`, on the same server: never drop that one |
-| Files | `/mnt/tower/appdata/mealie/data` mounted at `/mnt/data` |
+| Files | `/mnt/tower/appdata/mealie-go/data` mounted at `/mnt/data` (`/mnt/user/appdata/mealie-go/data` on Unraid). The old Mealie keeps its files in `appdata/mealie`: never delete that folder |
 | Health | `GET /health` (also `GET /api/v1/health`) |
 | Browser access | Cloudflare Tunnel, for example `mealie.euphoriatech.xyz` → `http://10.0.2.166:9090` |
 | Source | `server/` (Go), `web/` (SvelteKit) |
@@ -117,9 +117,9 @@ On a new database every page sends you to `/setup`. The form there makes the fir
 3. **[Unraid]** Create the data directory:
 
     ```bash
-    mkdir -p /mnt/user/appdata/mealie/data
-    chown -R 99:100 /mnt/user/appdata/mealie/data
-    chmod -R 775 /mnt/user/appdata/mealie/data
+    mkdir -p /mnt/user/appdata/mealie-go/data
+    chown -R 99:100 /mnt/user/appdata/mealie-go/data
+    chmod -R 775 /mnt/user/appdata/mealie-go/data
     ```
 
 4. **[Voltron]** Check that port 9090 is free: `docker ps --format 'table {{.Names}}\t{{.Ports}}'`. If it is not, change both sides of the port mapping and `PORT` in `docker-compose.yml`.
@@ -164,7 +164,7 @@ The image has `/mealie-import`. It copies a backup of Mealie 3.33 into the new d
 
 6. Sign in with an email address and password from the old Mealie, and open some recipes.
 
-If the import says that the database is not empty, the database has an account already. To start again, stop the stack in Dockhand. On **[Unraid]**, drop the new database with `DROP DATABASE "mealie-go";`, create it again with step 2 of the bring-up checklist, and delete `/mnt/user/appdata/mealie/data/recipes`. Then deploy the stack again. Drop only `mealie-go`, never the database of the old Mealie. This deletes all data of the new Mealie, so do it only when that data is of no use.
+If the import says that the database is not empty, the database has an account already. To start again, stop the stack in Dockhand. On **[Unraid]**, drop the new database with `DROP DATABASE "mealie-go";`, create it again with step 2 of the bring-up checklist, and delete `/mnt/user/appdata/mealie-go/data/recipes`. Then deploy the stack again. Drop only `mealie-go`, never the database of the old Mealie. This deletes all data of the new Mealie, so do it only when that data is of no use.
 
 ## Where Mealie differs from the Tapbox defaults
 
@@ -195,7 +195,7 @@ The import copies the old data one time. A change in the old Mealie after the im
     4. **Cloudflare:** point the main host name at `http://10.0.2.166:9090`. Remove the trial host name.
     5. **Dockhand:** stop the old Mealie stack. Do not delete its data folder or its database yet.
     6. **[dev]** Merge the pull request that removes the Python app from the repository.
-4. **Clean up, a month later.** When nobody misses anything, delete the stack, the data folder and the database of the old Mealie. Check the names twice: the new server uses the database `mealie-go` and `/mnt/user/appdata/mealie/data`. Keep the last backup zip somewhere safe and private: it has the password hashes and the secret keys of the old instance.
+4. **Clean up, a month later.** When nobody misses anything, delete the stack, the data folder and the database of the old Mealie. Check the names twice: the new server uses the database `mealie-go` and `/mnt/user/appdata/mealie-go/data`. Keep the last backup zip somewhere safe and private: it has the password hashes and the secret keys of the old instance.
 
 If the trial goes wrong, nothing changes for the old Mealie. Stop the new stack, and keep using the old Mealie.
 
