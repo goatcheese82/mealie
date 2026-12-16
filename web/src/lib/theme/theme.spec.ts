@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDark, nextThemeChoice, parseThemeChoice } from './theme.js';
+import { isDark, parseThemeChoice } from './theme.js';
 
 describe('parseThemeChoice', () => {
 	it('keeps a stored choice', () => {
@@ -24,13 +24,5 @@ describe('isDark', () => {
 	it('lets a fixed choice win over the device', () => {
 		expect(isDark('light', true)).toBe(false);
 		expect(isDark('dark', false)).toBe(true);
-	});
-});
-
-describe('nextThemeChoice', () => {
-	it('steps through the three choices and starts again', () => {
-		expect(nextThemeChoice('system')).toBe('light');
-		expect(nextThemeChoice('light')).toBe('dark');
-		expect(nextThemeChoice('dark')).toBe('system');
 	});
 });

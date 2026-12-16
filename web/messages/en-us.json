@@ -44,7 +44,6 @@
 	"reset_submit": "Set password",
 	"reset_done": "Your password is set. Sign in with it now.",
 	"reset_missing": "This page needs the link from your reset email.",
-	"nav_home": "Home",
 	"nav_household": "Household",
 	"nav_profile": "Profile",
 	"nav_tokens": "API tokens",
@@ -1178,5 +1177,12 @@
 	"theme_light": "Light",
 	"theme_dark": "Dark",
 	"theme_hint": "Saved in this browser only.",
-	"theme_button": "Theme: {name}. Change the theme."
+	"nav_label": "Main menu",
+	"nav_menu": "Menu",
+	"nav_open_menu": "More in {section}",
+	"nav_account": "your account",
+	"nav_profile_of": "Profile of {name}",
+	"nav_all_recipes": "All recipes",
+	"nav_meal_plan": "Meal plan",
+	"nav_household_settings": "Settings and members"
 }
