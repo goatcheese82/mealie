@@ -88,6 +88,51 @@ type Config struct {
 	// YTDLPCookiesFile is a cookie file in the Netscape format that yt-dlp
 	// uses for video sites that want a login.
 	YTDLPCookiesFile string `env:"YTDLP_COOKIES_FILE"`
+
+	// DefaultGroup and DefaultHousehold name the household that people
+	// join when LDAP, OpenID Connect or a reverse proxy makes their account.
+	// Empty means the oldest group and its oldest household.
+	DefaultGroup     string `env:"DEFAULT_GROUP"`
+	DefaultHousehold string `env:"DEFAULT_HOUSEHOLD"`
+
+	// LDAP checks passwords with a directory.
+	LDAPEnabled       bool   `env:"LDAP_AUTH_ENABLED"`
+	LDAPServerURL     string `env:"LDAP_SERVER_URL"`
+	LDAPTLSInsecure   bool   `env:"LDAP_TLS_INSECURE"`
+	LDAPTLSCACertFile string `env:"LDAP_TLS_CACERTFILE"`
+	LDAPStartTLS      bool   `env:"LDAP_ENABLE_STARTTLS"`
+	LDAPBaseDN        string `env:"LDAP_BASE_DN"`
+	LDAPQueryBind     string `env:"LDAP_QUERY_BIND"`
+	LDAPQueryPassword string `env:"LDAP_QUERY_PASSWORD"`
+	LDAPUserFilter    string `env:"LDAP_USER_FILTER"`
+	LDAPAdminFilter   string `env:"LDAP_ADMIN_FILTER"`
+	LDAPIDAttribute   string `env:"LDAP_ID_ATTRIBUTE" envDefault:"uid"`
+	LDAPMailAttribute string `env:"LDAP_MAIL_ATTRIBUTE" envDefault:"mail"`
+	LDAPNameAttribute string `env:"LDAP_NAME_ATTRIBUTE" envDefault:"name"`
+
+	// OpenID Connect signs people in with a provider such as Authentik.
+	OIDCEnabled          bool     `env:"OIDC_AUTH_ENABLED"`
+	OIDCConfigurationURL string   `env:"OIDC_CONFIGURATION_URL"`
+	OIDCClientID         string   `env:"OIDC_CLIENT_ID"`
+	OIDCClientSecret     string   `env:"OIDC_CLIENT_SECRET"`
+	OIDCProviderName     string   `env:"OIDC_PROVIDER_NAME" envDefault:"OAuth"`
+	OIDCSignup           bool     `env:"OIDC_SIGNUP_ENABLED" envDefault:"true"`
+	OIDCRequireVerified  bool     `env:"OIDC_REQUIRES_EMAIL_VERIFICATION" envDefault:"true"`
+	OIDCUserGroup        string   `env:"OIDC_USER_GROUP"`
+	OIDCAdminGroup       string   `env:"OIDC_ADMIN_GROUP"`
+	OIDCAutoRedirect     bool     `env:"OIDC_AUTO_REDIRECT"`
+	OIDCUserClaim        string   `env:"OIDC_USER_CLAIM" envDefault:"email"`
+	OIDCNameClaim        string   `env:"OIDC_NAME_CLAIM" envDefault:"name"`
+	OIDCGroupsClaim      string   `env:"OIDC_GROUPS_CLAIM" envDefault:"groups"`
+	OIDCScopes           []string `env:"OIDC_SCOPES_OVERRIDE" envSeparator:" "`
+	OIDCTLSCACertFile    string   `env:"OIDC_TLS_CACERTFILE"`
+
+	// A reverse proxy names the person in a header.
+	ProxyEnabled      bool   `env:"REVERSE_PROXY_AUTH_ENABLED"`
+	ProxyHeader       string `env:"REVERSE_PROXY_AUTH_HEADER" envDefault:"X-Forwarded-User"`
+	ProxySignup       bool   `env:"REVERSE_PROXY_AUTH_SIGNUP_ENABLED"`
+	ProxySecret       string `env:"REVERSE_PROXY_AUTH_SECRET"`
+	ProxySecretHeader string `env:"REVERSE_PROXY_AUTH_SECRET_HEADER" envDefault:"X-Mealie-Reverse-Proxy-Secret"`
 }
 
 // Load reads the configuration from the environment.
@@ -120,7 +165,47 @@ func Load() (Config, error) {
 	if cfg.LogFormat != "text" && cfg.LogFormat != "json" {
 		return Config{}, fmt.Errorf("LOG_FORMAT must be text or json, got %q", cfg.LogFormat)
 	}
+	if err := cfg.checkSignIn(); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
+}
+
+// checkSignIn checks the settings of LDAP, OpenID Connect and the proxy.
+func (c Config) checkSignIn() error {
+	if c.LDAPEnabled {
+		if !strings.HasPrefix(c.LDAPServerURL, "ldap://") && !strings.HasPrefix(c.LDAPServerURL, "ldaps://") {
+			return fmt.Errorf("LDAP_SERVER_URL must start with ldap:// or ldaps://, got %q", c.LDAPServerURL)
+		}
+		if strings.TrimSpace(c.LDAPBaseDN) == "" {
+			return fmt.Errorf("LDAP_AUTH_ENABLED needs LDAP_BASE_DN")
+		}
+		if c.LDAPStartTLS && strings.HasPrefix(c.LDAPServerURL, "ldaps://") {
+			return fmt.Errorf("LDAP_ENABLE_STARTTLS is for ldap:// addresses; ldaps:// is TLS already")
+		}
+	}
+	if c.OIDCEnabled {
+		if !strings.HasPrefix(c.OIDCConfigurationURL, "https://") && !strings.HasPrefix(c.OIDCConfigurationURL, "http://") {
+			return fmt.Errorf("OIDC_CONFIGURATION_URL must be the address of the provider, got %q", c.OIDCConfigurationURL)
+		}
+		if strings.TrimSpace(c.OIDCClientID) == "" {
+			return fmt.Errorf("OIDC_AUTH_ENABLED needs OIDC_CLIENT_ID")
+		}
+		if (c.OIDCUserGroup != "" || c.OIDCAdminGroup != "") && strings.TrimSpace(c.OIDCGroupsClaim) == "" {
+			return fmt.Errorf("OIDC_USER_GROUP and OIDC_ADMIN_GROUP need OIDC_GROUPS_CLAIM")
+		}
+	}
+	if c.ProxyEnabled {
+		if strings.TrimSpace(c.ProxyHeader) == "" || strings.TrimSpace(c.ProxySecretHeader) == "" {
+			return fmt.Errorf("REVERSE_PROXY_AUTH_HEADER and REVERSE_PROXY_AUTH_SECRET_HEADER must not be empty")
+		}
+		// Without a secret, any request that reaches the server without
+		// the proxy could name any person.
+		if len(c.ProxySecret) < 16 {
+			return fmt.Errorf("REVERSE_PROXY_AUTH_ENABLED needs REVERSE_PROXY_AUTH_SECRET of at least 16 characters, which the proxy sends in %s", c.ProxySecretHeader)
+		}
+	}
+	return nil
 }
 
 // or returns value, or fallback when value is empty.

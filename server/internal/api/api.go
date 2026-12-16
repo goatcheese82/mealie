@@ -9,13 +9,16 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/goatcheese82/mealie/server/internal/admin"
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/backup"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/integrations"
+	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
@@ -43,10 +46,16 @@ type Deps struct {
 	Scrape        *scrape.Service
 	Imports       *imports.Service
 	SecureCookies bool
-	Ingredients   *ingredient.Service
-	EmailEnabled  bool
-	Log           *slog.Logger
-	RecipeFiles   *recipezip.Service
+	// SignIn says which other sign-in methods are on.
+	SignIn SignInInfo
+	// OIDC signs people in with an OpenID Connect provider. Nil when off.
+	OIDC *auth.OIDC
+	// Proxy trusts a reverse proxy that names the person. Nil when off.
+	Proxy        *auth.ProxyConfig
+	Ingredients  *ingredient.Service
+	EmailEnabled bool
+	Log          *slog.Logger
+	RecipeFiles  *recipezip.Service
 	// AI asks a language model. It is nil when the server has no model.
 	AI        *ai.Client
 	Planner   *planner.Service
@@ -58,6 +67,14 @@ type Deps struct {
 	Integrations *integrations.Service
 	// BaseURL is the public address of the server, without a slash at the end.
 	BaseURL string
+	// Admin does the work of the instance admin.
+	Admin *admin.Service
+	// Instance is the configuration that the admin pages show.
+	Instance InstanceInfo
+	// Backups makes and restores backups.
+	Backups *backup.Service
+	// Mail sends email. It is nil when the server only builds the OpenAPI spec.
+	Mail mail.Sender
 }
 
 // Config returns the Huma configuration for the Mealie API.
@@ -83,6 +100,7 @@ func Register(a huma.API, d Deps) {
 	a.UseMiddleware(h.authenticate)
 	registerHealth(a, d)
 	h.registerAuth(a)
+	h.registerOIDC(a)
 	h.registerMe(a)
 	h.registerHouseholds(a)
 	h.registerAdmin(a)

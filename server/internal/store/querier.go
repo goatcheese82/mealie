@@ -13,12 +13,24 @@ import (
 type Querier interface {
 	AddCategoriesToRecipes(ctx context.Context, arg AddCategoriesToRecipesParams) error
 	AddTagsToRecipes(ctx context.Context, arg AddTagsToRecipesParams) error
+	AdminCreateUser(ctx context.Context, arg AdminCreateUserParams) (uuid.UUID, error)
+	AdminDeleteUser(ctx context.Context, id uuid.UUID) (int64, error)
+	AdminGetGroup(ctx context.Context, id uuid.UUID) (AdminGetGroupRow, error)
+	AdminGetHousehold(ctx context.Context, id uuid.UUID) (AdminGetHouseholdRow, error)
+	AdminGetUser(ctx context.Context, id uuid.UUID) (AdminGetUserRow, error)
+	AdminListGroups(ctx context.Context) ([]AdminListGroupsRow, error)
+	AdminListHouseholds(ctx context.Context) ([]AdminListHouseholdsRow, error)
+	AdminListUsers(ctx context.Context) ([]AdminListUsersRow, error)
+	AdminStatistics(ctx context.Context) (AdminStatisticsRow, error)
+	AdminUpdateHousehold(ctx context.Context, arg AdminUpdateHouseholdParams) (int64, error)
+	AdminUpdateUser(ctx context.Context, arg AdminUpdateUserParams) error
 	// The webhooks whose time of day has come and that the server did not
 	// look at for this day. The server marks them, so each webhook is here one
 	// time a day.
 	ClaimDueWebhooks(ctx context.Context, arg ClaimDueWebhooksParams) ([]ClaimDueWebhooksRow, error)
 	// A worker takes an item. An item that another run left as "running" is taken again.
 	ClaimImportItem(ctx context.Context, id uuid.UUID) (ClaimImportItemRow, error)
+	CountAdmins(ctx context.Context) (int64, error)
 	CountCategoryRecipes(ctx context.Context, categoryID uuid.UUID) (int64, error)
 	CountCookbooks(ctx context.Context, householdID uuid.UUID) (int64, error)
 	CountMealPlanRules(ctx context.Context, householdID uuid.UUID) (int64, error)
@@ -38,6 +50,9 @@ type Querier interface {
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
 	// The new cookbook goes after the other cookbooks of the household.
 	CreateCookbook(ctx context.Context, arg CreateCookbookParams) (uuid.UUID, error)
+	// A person whose password another system checks: LDAP, an OpenID Connect
+	// provider or a reverse proxy. An admin gets every permission.
+	CreateExternalUser(ctx context.Context, arg CreateExternalUserParams) (User, error)
 	CreateFood(ctx context.Context, arg CreateFoodParams) (Food, error)
 	CreateGroup(ctx context.Context, arg CreateGroupParams) (Group, error)
 	CreateHousehold(ctx context.Context, arg CreateHouseholdParams) (Household, error)
@@ -54,6 +69,7 @@ type Querier interface {
 	CreateMealPlanEntry(ctx context.Context, arg CreateMealPlanEntryParams) (MealPlanEntry, error)
 	CreateMealPlanRule(ctx context.Context, arg CreateMealPlanRuleParams) (MealPlanRule, error)
 	CreateNotifier(ctx context.Context, arg CreateNotifierParams) (Notifier, error)
+	CreateOIDCSignIn(ctx context.Context, arg CreateOIDCSignInParams) error
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
 	CreateRecipeAction(ctx context.Context, arg CreateRecipeActionParams) (RecipeAction, error)
@@ -68,13 +84,17 @@ type Querier interface {
 	CreateUnit(ctx context.Context, arg CreateUnitParams) (Unit, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	CreateWebhook(ctx context.Context, arg CreateWebhookParams) (Webhook, error)
+	DatabaseInfo(ctx context.Context) (DatabaseInfoRow, error)
 	DeleteAPIToken(ctx context.Context, arg DeleteAPITokenParams) (int64, error)
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
 	DeleteCookbook(ctx context.Context, arg DeleteCookbookParams) (int64, error)
+	DeleteExpiredOIDCSignIns(ctx context.Context) error
 	DeleteExpiredRecipeShareLinks(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteFood(ctx context.Context, arg DeleteFoodParams) (int64, error)
 	DeleteFoodSubstitutions(ctx context.Context, arg DeleteFoodSubstitutionsParams) error
+	DeleteGroup(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteHousehold(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteImportBatch(ctx context.Context, arg DeleteImportBatchParams) (int64, error)
 	DeleteInvite(ctx context.Context, arg DeleteInviteParams) (int64, error)
 	DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error)
@@ -207,6 +227,7 @@ type Querier interface {
 	InsertShoppingListItemRecipes(ctx context.Context, arg InsertShoppingListItemRecipesParams) error
 	InsertShoppingListLabels(ctx context.Context, arg InsertShoppingListLabelsParams) (int64, error)
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ListAPITokensRow, error)
+	ListAllRecipeIDs(ctx context.Context) ([]uuid.UUID, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
 	// The cookbooks of a household in their order.
@@ -267,6 +288,8 @@ type Querier interface {
 	ListRecipeAssets(ctx context.Context, recipeID uuid.UUID) ([]RecipeAsset, error)
 	ListRecipeCategories(ctx context.Context, recipeIds []uuid.UUID) ([]ListRecipeCategoriesRow, error)
 	ListRecipeComments(ctx context.Context, arg ListRecipeCommentsParams) ([]ListRecipeCommentsRow, error)
+	ListRecipeIDsOfGroup(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
+	ListRecipeIDsOfHousehold(ctx context.Context, householdID uuid.UUID) ([]uuid.UUID, error)
 	ListRecipeIngredientIDs(ctx context.Context, recipeID uuid.UUID) ([]uuid.UUID, error)
 	ListRecipeIngredientSubstitutions(ctx context.Context, recipeID uuid.UUID) ([]ListRecipeIngredientSubstitutionsRow, error)
 	ListRecipeIngredients(ctx context.Context, recipeID uuid.UUID) ([]ListRecipeIngredientsRow, error)
@@ -308,6 +331,11 @@ type Querier interface {
 	// The items with files that a worker can still take.
 	ListWaitingImportFileItems(ctx context.Context) ([]uuid.UUID, error)
 	ListWebhooks(ctx context.Context, householdID uuid.UUID) ([]Webhook, error)
+	// The queries of the instance admin. They see every group.
+	// Serializes the changes of users, groups and households by an admin, so
+	// that the checks before a change (the last admin, a group without
+	// people) still hold when it is written.
+	LockAdmin(ctx context.Context) error
 	// One change at a time for the cookbooks of a household, so two requests
 	// cannot give the same position.
 	LockCookbooks(ctx context.Context, householdID uuid.UUID) error
@@ -353,6 +381,8 @@ type Querier interface {
 	RecordFailedLogin(ctx context.Context, arg RecordFailedLoginParams) (RecordFailedLoginRow, error)
 	// The worker stopped before the import ended. The item waits again.
 	ReleaseImportItem(ctx context.Context, id uuid.UUID) error
+	// The slug stays: it is in the addresses of the public pages.
+	RenameGroup(ctx context.Context, arg RenameGroupParams) (int64, error)
 	RenameShoppingList(ctx context.Context, arg RenameShoppingListParams) (ShoppingList, error)
 	ResetFailedLogins(ctx context.Context, id uuid.UUID) error
 	// rows is a JSON array of {name, plural_name, label_name}.
@@ -378,8 +408,13 @@ type Querier interface {
 	SetRecipeSettings(ctx context.Context, arg SetRecipeSettingsParams) (Recipe, error)
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
+	SetUserAdmin(ctx context.Context, arg SetUserAdminParams) (User, error)
 	// How a send to the webhook ended.
 	SetWebhookResult(ctx context.Context, arg SetWebhookResultParams) error
+	// The household that new people from another sign-in system join: the one
+	// with the names, or else the oldest group and its oldest household.
+	SignupHousehold(ctx context.Context, arg SignupHouseholdParams) (SignupHouseholdRow, error)
+	TakeOIDCSignIn(ctx context.Context, stateHash []byte) (TakeOIDCSignInRow, error)
 	TouchAPIToken(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	// The time of the clock and not of the transaction: of two changes, the one

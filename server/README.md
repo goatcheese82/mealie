@@ -64,6 +64,49 @@ npm run dev
 - Cross-site POST, PUT and DELETE requests get 403 (`http.CrossOriginProtection`), so the cookie cannot be used for CSRF.
 - Every user belongs to one household in one group. Queries take the group and household from the signed-in user, never from the request. A composite foreign key keeps a user's household inside their group.
 
+### LDAP, OpenID Connect and a reverse proxy
+
+Besides passwords, the server can sign people in with an LDAP directory, an OpenID Connect provider (Authentik, Authelia, Keycloak, Google and others) or a reverse proxy that signs them in first. The settings are env vars in Dockhand; the secrets among them (`LDAP_QUERY_PASSWORD`, `OIDC_CLIENT_SECRET`, `REVERSE_PROXY_AUTH_SECRET`) never go in the repo. The admin page Server lists the methods that are on.
+
+A person without an account gets one on the first sign-in, in the household of `DEFAULT_GROUP` and `DEFAULT_HOUSEHOLD` (empty: the oldest group and its oldest household), with no permissions, or with all of them when the other system makes them an admin. An existing account is found by its username or email, so a person with a password account can also sign in through the other system.
+
+| Variable                                   | Default                         | Use                                                                                                    |
+| ------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `DEFAULT_GROUP`, `DEFAULT_HOUSEHOLD`       | empty                           | The household of new people from LDAP, OpenID Connect or the proxy                                     |
+| `LDAP_AUTH_ENABLED`                        | `false`                         | Check passwords with an LDAP directory                                                                 |
+| `LDAP_SERVER_URL`                          | empty                           | `ldap://host:389` or `ldaps://host:636`                                                                |
+| `LDAP_ENABLE_STARTTLS`                     | `false`                         | Upgrade an `ldap://` connection to TLS                                                                 |
+| `LDAP_TLS_CACERTFILE`, `LDAP_TLS_INSECURE` | empty, `false`                  | A PEM file of a private CA; or no check of the certificate at all                                      |
+| `LDAP_BASE_DN`                             | empty                           | Where the people are, such as `ou=people,dc=example,dc=org`                                            |
+| `LDAP_QUERY_BIND`, `LDAP_QUERY_PASSWORD`   | empty                           | The account that searches. Empty: an anonymous search                                                  |
+| `LDAP_USER_FILTER`                         | empty                           | Who may sign in, such as `(memberOf=cn=mealie,ou=groups,dc=example,dc=org)`                            |
+| `LDAP_ADMIN_FILTER`                        | empty                           | Who is an admin. Empty leaves it to the admin pages                                                    |
+| `LDAP_ID_ATTRIBUTE`, `LDAP_MAIL_ATTRIBUTE` | `uid`, `mail`                   | The username and the email                                                                             |
+| `LDAP_NAME_ATTRIBUTE`                      | `name`                          | The full name. OpenLDAP has `cn`                                                                       |
+| `OIDC_AUTH_ENABLED`                        | `false`                         | Sign in with an OpenID Connect provider                                                                |
+| `OIDC_CONFIGURATION_URL`                   | empty                           | The issuer, with or without `/.well-known/openid-configuration`                                        |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`     | empty                           | The client at the provider. The redirect URI there is `BASE_URL/api/v1/auth/oidc/callback`             |
+| `OIDC_PROVIDER_NAME`                       | `OAuth`                         | The name on the button                                                                                 |
+| `OIDC_SIGNUP_ENABLED`                      | `true`                          | Make accounts for new people                                                                           |
+| `OIDC_REQUIRES_EMAIL_VERIFICATION`         | `true`                          | Refuse an email that the provider did not verify, so nobody takes over an account with a made-up email |
+| `OIDC_USER_GROUP`, `OIDC_ADMIN_GROUP`      | empty                           | The groups of the provider who may sign in and who are admins                                          |
+| `OIDC_USER_CLAIM`, `OIDC_NAME_CLAIM`       | `email`, `name`                 | The claim that finds the account, and the full name                                                    |
+| `OIDC_GROUPS_CLAIM`                        | `groups`                        | The claim with the groups                                                                              |
+| `OIDC_SCOPES_OVERRIDE`                     | `openid profile email [groups]` | Other scopes, separated by spaces                                                                      |
+| `OIDC_AUTO_REDIRECT`                       | `false`                         | Send the sign-in page to the provider at once. `/login?direct=1` still shows the password form         |
+| `OIDC_TLS_CACERTFILE`                      | empty                           | A PEM file of a private CA                                                                             |
+| `REVERSE_PROXY_AUTH_ENABLED`               | `false`                         | Trust a proxy that names the person in a header                                                        |
+| `REVERSE_PROXY_AUTH_HEADER`                | `X-Forwarded-User`              | The header with the username or email                                                                  |
+| `REVERSE_PROXY_AUTH_SECRET`                | empty                           | Required, 16 characters or more. The proxy sends it with every request                                 |
+| `REVERSE_PROXY_AUTH_SECRET_HEADER`         | `X-Mealie-Reverse-Proxy-Secret` | The header of the secret                                                                               |
+| `REVERSE_PROXY_AUTH_SIGNUP_ENABLED`        | `false`                         | Make accounts for new people                                                                           |
+
+- **LDAP**: the sign-in form stays the same. The directory checks the password of a person without an account and of an account that came from LDAP; a password account keeps its password. Wrong passwords count toward the lock as for passwords. An empty password is refused, because an LDAP server takes it as an anonymous bind. The login is matched with the id attribute or the mail attribute.
+- **OpenID Connect**: the sign-in page gets a button. The server uses the code flow with PKCE, a nonce and a state that the browser keeps in a cookie and the database keeps for 10 minutes. A failed sign-in comes back to `/login?error=` with a reason that the page explains. Signing out of the app does not sign out of the provider.
+- **Reverse proxy**: the proxy must set the header itself, removing one that the browser sent, and add the secret. Without the right secret, the server ignores the header and logs a warning, so a request that goes around the proxy names nobody. A bearer token or a session cookie still works beside the proxy. A request through the proxy has no session, so signing out of the app does nothing; sign out at the proxy.
+
+The code is in `internal/auth` (`ldap.go`, `oidc.go`, `proxy.go`, `external.go`) and `internal/api/oidc.go`.
+
 ## Lists
 
 Every list endpoint takes `q` (search), `limit` (1 to 200, default 50) and `cursor`, and returns `{"items": [...], "nextCursor": "..."}`. Send `nextCursor` back as `cursor` for the next page. The last page has no `nextCursor`. Search ignores case and accents; exact matches come first, then names that start with the text, then other matches.
@@ -534,6 +577,57 @@ A notifier sends a short message to a chat or push service when something happen
 
 The code is in `internal/integrations/notifiers.go`.
 
+## Admin pages
+
+An instance admin (the person of the first setup, and anybody an admin gives the permission) has the pages under Admin in the web app. Every endpoint under `/api/v1/admin` answers 403 to anybody else.
+
+| Endpoint                                             | What it does                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `GET /api/v1/admin/about`                            | Version, database, settings of the environment, the AI models, and counts of things |
+| `POST /api/v1/admin/email-test`                      | Sends a test email through the SMTP settings                                        |
+| `GET`, `POST /api/v1/admin/users`                    | Every person of every group; makes an account with a password                       |
+| `GET`, `PUT`, `DELETE /api/v1/admin/users/{id}`      | A person: account, group, household and permissions                                 |
+| `POST /api/v1/admin/users/{id}/unlock`               | Clears the lock after failed sign-ins                                               |
+| `POST /api/v1/admin/users/{id}/reset-link`           | A one-time link to choose a new password, for a server without email                |
+| `GET`, `POST /api/v1/admin/groups`                   | Every group with its counts; makes a group with its first household                 |
+| `GET`, `PUT`, `DELETE /api/v1/admin/groups/{id}`     | Renames or deletes a group                                                          |
+| `GET`, `POST /api/v1/admin/households`               | Every household of every group; makes a household in a group                        |
+| `GET`, `PUT`, `DELETE /api/v1/admin/households/{id}` | Changes the name and settings, or deletes a household                               |
+| `GET /api/v1/admin/maintenance`                      | Sizes of the data folder, and what the clean-up would remove                        |
+| `POST /api/v1/admin/maintenance/clean`               | The clean-up                                                                        |
+| `POST /api/v1/admin/ai/check`                        | Asks the text or image model a short question                                       |
+
+- An admin can move a person to a household of another group. Their recipes, plans and lists stay where they are. An admin cannot take away their own admin permission or delete their own account, so the server always has an admin.
+- A deleted account takes its sessions, API tokens, favorites and ratings with it. Its recipes, meal plans, lists and comments stay, without an owner.
+- Only a group or household without people can be deleted, and a group keeps at least one household. A delete takes the recipes, plans, lists and cookbooks of the group or household with it, and removes the image and file folders of its recipes.
+- A new name of a group keeps its slug, so the addresses of its public pages keep working.
+- The clean-up removes folders under `DATA_DIR/recipes` whose recipe is gone, and image and backup uploads that did not finish, when they are older than an hour. It also removes the folder of a restore that stopped, after a day. Other files stay.
+- The Checks page also tries the ingredient reader (`POST /api/v1/ingredients/parse`) with the rules or the model.
+- The settings themselves (`BASE_URL`, SMTP, AI, `TZ`) are env vars in Dockhand. The pages show them and do not change them.
+
+The code is in `internal/admin` and `internal/api/admin.go`.
+
+### Backups
+
+A backup is one zip file with every row of the database and the images and files of the recipes. The admin page Backups makes, uploads, downloads, restores and deletes them. The files are in `DATA_DIR/backups`, so the volume of the data folder holds them; copy them off the server too.
+
+| Endpoint                                     | What it does                                                    |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `GET`, `POST /api/v1/admin/backups`          | The backups, the newest first; makes a backup now               |
+| `POST /api/v1/admin/backups/upload?name=`    | Keeps a backup sent as the body (`application/zip`), up to 8 GB |
+| `GET`, `DELETE /api/v1/admin/backups/{name}` | Downloads or deletes a backup                                   |
+| `POST /api/v1/admin/backups/{name}/restore`  | Replaces all the data with the backup                           |
+
+- The zip has `mealie-backup.json` (format, version, database version, tables with their columns and row counts), `database/<table>.tsv` in the text format of `COPY`, and `data/recipes/...`. The rows come from one snapshot (a repeatable-read transaction), so they fit together.
+- The tables of goose, River and the instance id are not in a backup. Jobs that wait in River stay on the server.
+- A backup restores only on a server with the same database version (the last migration). An older backup needs a server of its version: restore it there, then upgrade. The page says which backups fit.
+- A restore checks the whole file first: the manifest, the columns of every table, and the names of the files, so nothing lands outside `DATA_DIR/recipes`. Then one transaction empties the tables and copies the rows in the order of their foreign keys, and the recipe folder is swapped. If anything fails, nothing changes.
+- The sessions and API tokens come from the backup. A person whose session is not in the backup is signed out, the admin who restores too.
+- A backup has password hashes, API token hashes and webhook secrets. Keep the downloads safe.
+- There are no automatic backups. For a schedule, call `POST /api/v1/admin/backups` with an API token of an admin, or back up the Postgres database and the data folder with the tools of the host.
+
+The code is in `internal/backup` and `internal/api/backups.go`.
+
 ## Ingredient parser
 
 `POST /api/v1/ingredients/parse` reads ingredient lines such as `2 cups flour, sifted` into a quantity, a unit, a food and a note. It takes up to 500 lines and saves nothing. The recipe editor uses it for the button **Read the ingredients**.
@@ -616,6 +710,8 @@ Not copied in this version: recipe actions, webhooks, notifiers, invites, API to
 | `internal/api`          | API operations (Huma)                                                  |
 | `internal/server`       | Router and middleware (standard library ServeMux)                      |
 | `internal/auth`         | Passwords, sessions, API tokens, invites and resets                    |
+| `internal/admin`        | Work of the instance admin: people, groups, households, clean-up       |
+| `internal/backup`       | Backups of the whole server, and restore                               |
 | `internal/mail`         | SMTP sender                                                            |
 | `internal/slug`         | URL slugs for group and household names                                |
 | `internal/catalog`      | Tags, categories, tools, labels, units and foods                       |

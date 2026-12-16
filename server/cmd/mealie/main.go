@@ -15,10 +15,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/goatcheese82/mealie/server/internal/admin"
 	"github.com/goatcheese82/mealie/server/internal/ai"
 	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/backup"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
@@ -81,6 +83,18 @@ func run() error {
 		Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUser, Password: cfg.SMTPPassword,
 		From: cfg.SMTPFrom, Security: cfg.SMTPSecurity,
 	}, log)
+	var directory auth.Directory
+	if cfg.LDAPEnabled {
+		if directory, err = auth.NewLDAP(auth.LDAPConfig{
+			URL: cfg.LDAPServerURL, StartTLS: cfg.LDAPStartTLS, Insecure: cfg.LDAPTLSInsecure, CACertFile: cfg.LDAPTLSCACertFile,
+			BaseDN: cfg.LDAPBaseDN, BindDN: cfg.LDAPQueryBind, BindPassword: cfg.LDAPQueryPassword,
+			UserFilter: cfg.LDAPUserFilter, AdminFilter: cfg.LDAPAdminFilter,
+			IDAttribute: cfg.LDAPIDAttribute, MailAttribute: cfg.LDAPMailAttribute, NameAttribute: cfg.LDAPNameAttribute,
+		}); err != nil {
+			return err
+		}
+		log.Info("LDAP sign-in is on", "server", cfg.LDAPServerURL)
+	}
 	authSvc := auth.NewService(pool, sender, auth.Config{
 		BaseURL:          strings.TrimRight(cfg.BaseURL, "/"),
 		SessionTTL:       time.Duration(cfg.SessionDays) * 24 * time.Hour,
@@ -89,8 +103,15 @@ func run() error {
 		AllowSignup:      cfg.AllowSignup,
 		InviteTTL:        7 * 24 * time.Hour,
 		ResetTTL:         time.Hour,
+		SignupGroup:      cfg.DefaultGroup,
+		SignupHousehold:  cfg.DefaultHousehold,
+		LDAP:             directory,
 	}, log)
 	go cleanupSessions(ctx, store.New(pool), log)
+	signIn, err := signInMethods(cfg, authSvc)
+	if err != nil {
+		return err
+	}
 
 	files := media.New(cfg.DataDir)
 	if !files.CanConvertImages() {
@@ -152,6 +173,7 @@ func run() error {
 		Scrape:        scrapeSvc,
 		Imports:       importSvc,
 		SecureCookies: cfg.SecureCookies(), EmailEnabled: sender.Enabled(), Log: log,
+		SignIn: signIn.info, OIDC: signIn.oidc, Proxy: signIn.proxy,
 		Ingredients:  ingredientSvc,
 		RecipeFiles:  recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
 		AI:           models,
@@ -162,6 +184,13 @@ func run() error {
 		Sharing:      sharingSvc,
 		Integrations: integrationSvc,
 		BaseURL:      cfg.BaseURL,
+		Admin:        admin.New(pool, files, cfg.DataDir, log),
+		Backups:      backup.New(pool, cfg.DataDir, version.Version, log),
+		Instance: api.InstanceInfo{
+			DataDir: cfg.DataDir, TimeZone: cfg.TimeZone, AllowSignup: cfg.AllowSignup,
+			HTTPAllowHosts: cfg.HTTPAllowHosts, NotifierServices: cfg.NotifierServices,
+		},
+		Mail: sender,
 	}
 	srv := &http.Server{
 		Addr:              cfg.Address(),
@@ -305,4 +334,34 @@ func openWithRetry(ctx context.Context, url string, log *slog.Logger) (*pgxpool.
 		case <-time.After(2 * time.Second):
 		}
 	}
+}
+
+type signIn struct {
+	info  api.SignInInfo
+	oidc  *auth.OIDC
+	proxy *auth.ProxyConfig
+}
+
+// signInMethods sets up OpenID Connect and the reverse proxy.
+func signInMethods(cfg config.Config, authSvc *auth.Service) (signIn, error) {
+	out := signIn{info: api.SignInInfo{OIDCName: cfg.OIDCProviderName, OIDCAutoRedirect: cfg.OIDCAutoRedirect, LDAP: cfg.LDAPEnabled}}
+	if cfg.OIDCEnabled {
+		o, err := authSvc.NewOIDC(auth.OIDCConfig{
+			Issuer: cfg.OIDCConfigurationURL, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret,
+			RedirectURL: strings.TrimRight(cfg.BaseURL, "/") + "/api/v1/auth/oidc/callback",
+			Signup:      cfg.OIDCSignup, RequireVerifiedEmail: cfg.OIDCRequireVerified,
+			UserGroup: cfg.OIDCUserGroup, AdminGroup: cfg.OIDCAdminGroup,
+			UserClaim: cfg.OIDCUserClaim, NameClaim: cfg.OIDCNameClaim, GroupsClaim: cfg.OIDCGroupsClaim,
+			Scopes: cfg.OIDCScopes, CACertFile: cfg.OIDCTLSCACertFile,
+		})
+		if err != nil {
+			return out, err
+		}
+		out.oidc = o
+	}
+	if cfg.ProxyEnabled {
+		out.proxy = &auth.ProxyConfig{Header: cfg.ProxyHeader, Secret: cfg.ProxySecret, SecretHeader: cfg.ProxySecretHeader, Signup: cfg.ProxySignup}
+		out.info.Proxy = true
+	}
+	return out, nil
 }
