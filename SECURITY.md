@@ -1,45 +1,29 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+Only the latest version gets security fixes.
 
-Since this software is still considered beta/WIP support is always only given for the latest version. Security patches are only available for the latest version and not back-ported to older versions.
+## Report a vulnerability
 
-## Reporting a Vulnerability
+Use [private vulnerability reporting](../../security/advisories/new) on the Security tab of this repository. Do not open a public issue for a security report.
 
-This repository has [private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/privately-reporting-a-security-vulnerability) enabled. To confidentially report a security issue, click the **"Report a vulnerability"** button on the [Security tab](../../security/advisories/new) of this repository. This allows you to submit details directly to the maintainers without public disclosure.
+## Behavior by design
 
-For non-sensitive issues or general feedback, feel free to open a GitHub issue or contribute a fix via pull request.
+`server/README.md` tells about each of these and the settings that control them.
 
-Please do not open public issues for security reports.
+### The server sends requests to addresses that people choose
 
-## Intended Behavior
+Recipe imports from an address, image downloads, webhooks, recipe actions and notifiers make the server send a request. `internal/safehttp` checks every request, also for notifier services that do not use HTTP, such as `smtp` and `mqtt`. It refuses loopback, private, link-local, carrier NAT, multicast and reserved addresses, unless the admin adds the host to `HTTP_ALLOW_HOSTS`. Hosts in `HTTP_DENY_HOSTS` are always refused.
 
-The following behavior is by design and is not treated as a vulnerability. See the [security documentation](https://docs.mealie.io/documentation/getting-started/installation/security/) for details and the settings that control it.
+Only a person who can manage the household can read and change webhooks and notifiers. Only a person who can organize can make, change and delete recipe actions.
 
-### Notifiers can reach internal hosts
+The API has no rate limit. Use a reverse proxy to limit requests if you need to.
 
-Notifiers send through [Apprise](https://github.com/caronc/apprise) and can target any host, including private and loopback addresses, because self-hosted instances often notify services on the same network. Only users with the **Manage household** permission can create, change, or test notifiers. Admins can limit the usable services with `APPRISE_ALLOWED_SCHEMAS`.
+### Public recipes and calendar feeds need no sign-in
 
-### Webhooks and recipe actions can send requests to URLs a user chooses
+The image and the files of a public recipe load without a sign-in, so that public and shared pages work. For a recipe that is not public, these addresses answer 401 without a sign-in.
 
-Only users with the **Manage household** permission can manage webhooks, and only users with the **Organize group data** permission can manage recipe actions. Requests to private, loopback, link-local, and carrier-grade NAT addresses are blocked by default.
+The calendar feed of a meal plan has a secret token in its address, because a calendar app cannot sign in. Anyone with the address can read the plan. A person who can manage the household can make a new address, which stops the old one.
 
-### Admin-allowed targets are reachable
+## In scope
 
-Hosts or networks that an admin adds to `HTTP_ALLOW_LIST` can be reached by recipe imports, webhooks, recipe actions, and image downloads.
-
-### Recipe imports from a URL make the server fetch that URL
-
-Requests to non-public addresses are blocked, but the API is not rate limited. Use a reverse proxy to rate limit if you need to.
-
-### Notifier requests are blind
-
-Mealie does not return the response from a notification service to the user, so a notifier that reaches an internal host cannot read data from it. A report about notifiers must show impact beyond the server sending the request.
-
-### Recipe media is served to anyone with its URL
-
-Recipe images, timeline images, and assets under `/api/media/recipes/` do not require a login, so they load on public and shared recipe pages. These URLs contain the recipe's random UUID, which cannot be guessed or enumerated. Anyone who has seen a recipe, for example through a share link or while it was public, can keep using its media URLs after the share is revoked or the recipe becomes private.
-
-## In Scope
-
-Reports that show a way around these controls, for example reaching a blocked address without an admin allowing it, or managing notifiers without the required permission, are in scope.
+A report that shows a way around these controls is in scope. For example: a request to a refused address without an admin allowing it, or a change to webhooks or notifiers without the permission.
