@@ -244,13 +244,34 @@ func TestAdmin(t *testing.T) {
 		mk(filepath.Join(e.dataDir, "recipes", soup.ID, "images", ".upload-123", "upload.jpg"), "1234567", old)
 		mk(filepath.Join(e.dataDir, "recipes", soup.ID, "images", "original.webp"), "1", time.Now())
 		mk(filepath.Join(e.dataDir, "recipes", "notes.txt", "x"), "1", old)
+		// Files of backups and restores that stopped.
+		put := func(path, data string, age time.Time, touch ...string) {
+			t.Helper()
+			if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(data), 0o640); err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range append(touch, path) {
+				if err := os.Chtimes(p, age, age); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		put(filepath.Join(e.dataDir, "backups", ".new-1"), "1234", old)
+		put(filepath.Join(e.dataDir, "backups", ".new-2"), "1", time.Now())
+		put(filepath.Join(e.dataDir, "backups", "kept.zip"), "12", old)
+		put(filepath.Join(e.dataDir, ".restore-1", "recipes", "x"), "123", time.Now().Add(-25*time.Hour), filepath.Join(e.dataDir, ".restore-1"))
+		put(filepath.Join(e.dataDir, ".restore-2", "recipes", "x"), "123", old, filepath.Join(e.dataDir, ".restore-2"))
 
 		var storage struct {
-			DataBytes, RecipeBytes, OrphanBytes, StaleBytes int64
-			OrphanFolders, StaleUploads                     int
+			DataBytes, RecipeBytes, BackupBytes, OrphanBytes, StaleBytes int64
+			OrphanFolders, StaleUploads                                  int
 		}
 		ben.want(200, "GET", "/api/v1/admin/maintenance", nil, &storage)
-		if storage.OrphanFolders != 1 || storage.OrphanBytes != 5 || storage.StaleUploads != 1 || storage.StaleBytes != 7 || storage.RecipeBytes != 17 || storage.DataBytes < 17 {
+		if storage.OrphanFolders != 1 || storage.OrphanBytes != 5 || storage.StaleUploads != 3 || storage.StaleBytes != 14 ||
+			storage.RecipeBytes != 17 || storage.BackupBytes != 7 || storage.DataBytes < 30 {
 			t.Errorf("storage: %+v", storage)
 		}
 		var cleaned struct {
@@ -258,7 +279,7 @@ func TestAdmin(t *testing.T) {
 			Bytes                       int64
 		}
 		ben.want(200, "POST", "/api/v1/admin/maintenance/clean", nil, &cleaned)
-		if cleaned.OrphanFolders != 1 || cleaned.StaleUploads != 1 || cleaned.Bytes != 12 {
+		if cleaned.OrphanFolders != 1 || cleaned.StaleUploads != 3 || cleaned.Bytes != 19 {
 			t.Errorf("cleaned: %+v", cleaned)
 		}
 		for path, want := range map[string]bool{
@@ -267,6 +288,11 @@ func TestAdmin(t *testing.T) {
 			filepath.Join(e.dataDir, "recipes", soup.ID, "images", ".upload-123"):   false,
 			filepath.Join(e.dataDir, "recipes", soup.ID, "images", "original.webp"): true,
 			filepath.Join(e.dataDir, "recipes", "notes.txt"):                        true,
+			filepath.Join(e.dataDir, "backups", ".new-1"):                           false,
+			filepath.Join(e.dataDir, "backups", ".new-2"):                           true,
+			filepath.Join(e.dataDir, "backups", "kept.zip"):                         true,
+			filepath.Join(e.dataDir, ".restore-1"):                                  false,
+			filepath.Join(e.dataDir, ".restore-2"):                                  true,
 		} {
 			if _, err := os.Stat(path); (err == nil) != want {
 				t.Errorf("%s is there: %v, want %v", path, err == nil, want)

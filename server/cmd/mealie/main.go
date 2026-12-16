@@ -20,6 +20,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/aiimport"
 	"github.com/goatcheese82/mealie/server/internal/api"
 	"github.com/goatcheese82/mealie/server/internal/auth"
+	"github.com/goatcheese82/mealie/server/internal/backup"
 	"github.com/goatcheese82/mealie/server/internal/catalog"
 	"github.com/goatcheese82/mealie/server/internal/config"
 	"github.com/goatcheese82/mealie/server/internal/cookbooks"
@@ -164,6 +165,7 @@ func run() error {
 		Integrations: integrationSvc,
 		BaseURL:      cfg.BaseURL,
 		Admin:        admin.New(pool, files, cfg.DataDir, log),
+		Backups:      backup.New(pool, cfg.DataDir, version.Version, log),
 		Instance: api.InstanceInfo{
 			DataDir: cfg.DataDir, TimeZone: cfg.TimeZone, AllowSignup: cfg.AllowSignup,
 			HTTPAllowHosts: cfg.HTTPAllowHosts, NotifierServices: cfg.NotifierServices,

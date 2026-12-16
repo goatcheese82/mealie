@@ -13,6 +13,7 @@
 		{ href: resolve('/(app)/admin/users'), label: m.admin_nav_users, exact: false },
 		{ href: resolve('/(app)/admin/groups'), label: m.admin_nav_groups, exact: false },
 		{ href: resolve('/(app)/admin/households'), label: m.admin_nav_households, exact: false },
+		{ href: resolve('/(app)/admin/backups'), label: m.admin_nav_backups, exact: false },
 		{ href: resolve('/(app)/admin/maintenance'), label: m.admin_nav_maintenance, exact: false },
 		{ href: resolve('/(app)/admin/checks'), label: m.admin_nav_checks, exact: false }
 	];

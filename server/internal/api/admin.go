@@ -160,9 +160,10 @@ type StorageOut struct {
 	DataBytes     int64 `json:"dataBytes"`
 	RecipeBytes   int64 `json:"recipeBytes" doc:"Images and files of recipes"`
 	ImportBytes   int64 `json:"importBytes" doc:"Uploaded files that wait for an import"`
+	BackupBytes   int64 `json:"backupBytes" doc:"The backups"`
 	OrphanFolders int   `json:"orphanFolders" doc:"Folders of recipes that are gone"`
 	OrphanBytes   int64 `json:"orphanBytes"`
-	StaleUploads  int   `json:"staleUploads" doc:"Image uploads that did not finish"`
+	StaleUploads  int   `json:"staleUploads" doc:"Uploads of images and backups, and restores, that did not finish"`
 	StaleBytes    int64 `json:"staleBytes"`
 }
 
@@ -214,6 +215,7 @@ func (h *handlers) registerAdmin(a huma.API) {
 	h.registerAdminGroups(a)
 	h.registerAdminHouseholds(a)
 	h.registerAdminServer(a)
+	h.registerAdminBackups(a)
 }
 
 func (h *handlers) registerAdminUsers(a huma.API) {
@@ -632,7 +634,7 @@ func (h *handlers) registerAdminServer(a huma.API) {
 			return nil, h.fail(ctx, "admin storage", err)
 		}
 		return &storageOutput{Body: StorageOut{
-			DataBytes: s.DataBytes, RecipeBytes: s.RecipeBytes, ImportBytes: s.ImportBytes,
+			DataBytes: s.DataBytes, RecipeBytes: s.RecipeBytes, ImportBytes: s.ImportBytes, BackupBytes: s.BackupBytes,
 			OrphanFolders: s.OrphanFolders, OrphanBytes: s.OrphanBytes, StaleUploads: s.StaleUploads, StaleBytes: s.StaleBytes,
 		}}, nil
 	})

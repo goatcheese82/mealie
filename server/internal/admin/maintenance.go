@@ -16,6 +16,10 @@ import (
 // An upload that runs is younger.
 const StaleAfter = time.Hour
 
+// staleRestoreAfter is the age of the folder of a restore that stopped.
+// A restore of a large backup can take long, so it is older than StaleAfter.
+const staleRestoreAfter = 24 * time.Hour
+
 // Storage is what the data folder holds.
 type Storage struct {
 	// DataBytes is the size of the whole data folder.
@@ -24,12 +28,14 @@ type Storage struct {
 	RecipeBytes int64
 	// ImportBytes is the size of the uploaded files that wait for an import.
 	ImportBytes int64
+	// BackupBytes is the size of the backups.
+	BackupBytes int64
 	// OrphanFolders are folders of recipes that are gone, older than
 	// StaleAfter, and OrphanBytes their size.
 	OrphanFolders int
 	OrphanBytes   int64
-	// StaleUploads are folders of image uploads that did not finish, and
-	// StaleBytes their size.
+	// StaleUploads are image uploads, backup uploads and restores that did
+	// not finish, and StaleBytes their size.
 	StaleUploads int
 	StaleBytes   int64
 }
@@ -69,20 +75,44 @@ func size(path string) (int64, error) {
 	return total, err
 }
 
-// leftovers finds the folders that the clean-up removes: the folders of
-// recipes that are gone, and the folders of unfinished image uploads.
+// unfinished finds the files of backups and restores that stopped.
+func (s *Service) unfinished(now time.Time) []string {
+	var out []string
+	old := func(dir, prefix string, age time.Duration) {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		for _, e := range entries {
+			if !strings.HasPrefix(e.Name(), prefix) {
+				continue
+			}
+			if info, err := e.Info(); err == nil && now.Sub(info.ModTime()) > age {
+				out = append(out, filepath.Join(dir, e.Name()))
+			}
+		}
+	}
+	old(s.dataDir, ".restore-", staleRestoreAfter)
+	old(filepath.Join(s.dataDir, "backups"), ".new-", StaleAfter)
+	return out
+}
+
+// leftovers finds what the clean-up removes: the folders of recipes that
+// are gone, and the image uploads, backup uploads and restores that did
+// not finish.
 func (s *Service) leftovers(ctx context.Context, now time.Time) (orphans, stale []string, err error) {
 	ids, err := s.q.ListAllRecipeIDs(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
+	stale = s.unfinished(now)
 	known := make(map[uuid.UUID]bool, len(ids))
 	for _, id := range ids {
 		known[id] = true
 	}
 	entries, err := os.ReadDir(s.recipesDir())
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil, nil
+		return nil, stale, nil
 	}
 	if err != nil {
 		return nil, nil, err
@@ -131,6 +161,9 @@ func (s *Service) Storage(ctx context.Context) (Storage, error) {
 	if out.ImportBytes, err = size(filepath.Join(s.dataDir, "imports")); err != nil {
 		return out, err
 	}
+	if out.BackupBytes, err = size(filepath.Join(s.dataDir, "backups")); err != nil {
+		return out, err
+	}
 	orphans, stale, err := s.leftovers(ctx, time.Now())
 	if err != nil {
 		return out, err
@@ -154,27 +187,25 @@ func (s *Service) Storage(ctx context.Context) (Storage, error) {
 }
 
 // Clean removes the folders of recipes that are gone and the unfinished
-// image uploads that are older than StaleAfter.
+// uploads and restores.
 func (s *Service) Clean(ctx context.Context) (Cleaned, error) {
 	var out Cleaned
 	orphans, stale, err := s.leftovers(ctx, time.Now())
 	if err != nil {
 		return out, err
 	}
-	for _, list := range [][]string{orphans, stale} {
+	remove := func(list []string, count *int) {
 		for _, p := range list {
 			n, _ := size(p)
 			if err := os.RemoveAll(p); err != nil {
-				s.log.WarnContext(ctx, "a folder of the clean-up was not removed", "folder", p, "error", err)
+				s.log.WarnContext(ctx, "a file of the clean-up was not removed", "path", p, "error", err)
 				continue
 			}
 			out.Bytes += n
-			if strings.Contains(filepath.Base(p), ".upload-") {
-				out.StaleUploads++
-			} else {
-				out.OrphanFolders++
-			}
+			*count++
 		}
 	}
+	remove(orphans, &out.OrphanFolders)
+	remove(stale, &out.StaleUploads)
 	return out, nil
 }

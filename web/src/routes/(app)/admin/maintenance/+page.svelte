@@ -58,8 +58,8 @@
 
 {#if storage}
 	<Card title={m.admin_maintenance_storage()}>
-		<dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-			{#each [[m.admin_maintenance_data(), storage.dataBytes], [m.admin_maintenance_recipes(), storage.recipeBytes], [m.admin_maintenance_imports(), storage.importBytes]] as [label, bytes] (label)}
+		<dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+			{#each [[m.admin_maintenance_data(), storage.dataBytes], [m.admin_maintenance_recipes(), storage.recipeBytes], [m.admin_maintenance_imports(), storage.importBytes], [m.admin_maintenance_backups(), storage.backupBytes]] as [label, bytes] (label)}
 				<div class="rounded-md border p-3">
 					<dt class="text-muted-foreground">{label}</dt>
 					<dd class="text-xl font-semibold">{formatBytes(Number(bytes))}</dd>
