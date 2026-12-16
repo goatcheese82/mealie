@@ -216,6 +216,7 @@ func newEnvWith(t *testing.T, allowSignup bool, models *ai.Client, videos *video
 	if err != nil {
 		t.Fatal(err)
 	}
+	recipeSvc.OnChange(integrationSvc.RecipeChanged)
 	if err := integrationSvc.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
