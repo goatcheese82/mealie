@@ -179,6 +179,63 @@ class MealieClient:
         """Add an entry with a recipe that the server picks."""
         return await self._json("POST", "/api/v1/meal-plan/entries/random", json=body)
 
+    async def shopping_lists(self) -> list[dict[str, Any]]:
+        """Return the shopping lists of the household, without their items."""
+        data = await self._json("GET", "/api/v1/shopping-lists")
+        return list(data.get("items") or [])
+
+    async def shopping_list(self, list_id: str) -> dict[str, Any]:
+        """Return a shopping list with its items."""
+        return await self._json("GET", f"/api/v1/shopping-lists/{_id(list_id)}")
+
+    async def add_shopping_item(
+        self, list_id: str, body: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Put an item on a shopping list, and return the whole list.
+
+        The item can become one with an item that the list has.
+        """
+        return await self._json(
+            "POST",
+            f"/api/v1/shopping-lists/{_id(list_id)}/items",
+            json={"items": [body]},
+        )
+
+    async def update_shopping_item(
+        self, list_id: str, item_id: str, body: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Change an item, and return the whole list. The body is the whole item."""
+        return await self._json(
+            "PUT",
+            f"/api/v1/shopping-lists/{_id(list_id)}/items/{_id(item_id)}",
+            json=body,
+        )
+
+    async def delete_shopping_item(self, list_id: str, item_id: str) -> dict[str, Any]:
+        """Remove an item, and return the whole list."""
+        return await self._json(
+            "DELETE", f"/api/v1/shopping-lists/{_id(list_id)}/items/{_id(item_id)}"
+        )
+
+    async def check_shopping_item(
+        self, list_id: str, item_id: str, checked: bool
+    ) -> dict[str, Any]:
+        """Check or uncheck an item, and return the whole list."""
+        return await self._json(
+            "PUT",
+            f"/api/v1/shopping-lists/{_id(list_id)}/checked",
+            json={"checked": checked, "itemIds": [_id(item_id)]},
+        )
+
+    async def read_lines(self, lines: list[str]) -> list[dict[str, Any]]:
+        """Read lines such as "2 cups flour" into their parts. Saves nothing."""
+        data = await self._json(
+            "POST",
+            "/api/v1/ingredients/parse",
+            json={"lines": lines, "reader": "nlp"},
+        )
+        return list(data.get("items") or [])
+
     async def image(self, path: str) -> tuple[bytes, str]:
         """Return the bytes and the content type of an image of a recipe.
 

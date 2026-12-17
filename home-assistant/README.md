@@ -1,6 +1,6 @@
 # Mealie (Go) for Home Assistant
 
-A Home Assistant integration for this server. It shows the meal plan of a household, and the recipes of the day with their pictures, ingredients and steps. You can also change the plan from a dashboard.
+A Home Assistant integration for this server. It shows the meal plan of a household, and the recipes of the day with their pictures, ingredients and steps. You can also change the plan from a dashboard. The shopping lists are to-do lists in Home Assistant, and a shopping list can have a link with a list of another app, such as Microsoft To Do.
 
 The integration of Home Assistant with the name "Mealie" is for the original Mealie, and does not work with this server. This one has the domain `mealie_go`, so the two can be in one Home Assistant.
 
@@ -12,9 +12,11 @@ The code is in [`custom_components/mealie_go`](../custom_components/mealie_go). 
 - **Calendars.** One calendar with the whole plan, and one calendar for each meal.
 - **Sensors.** One sensor for each meal of today, with the recipe in its attributes, and one sensor with the plan of the next 7 days.
 - **Pictures.** One image entity for each meal of today.
+- **Shopping lists.** One to-do list for each shopping list, for dashboards, voice and automations.
+- **Links.** A shopping list and a to-do list of another integration stay the same.
 - **Actions.** Get the plan, get a recipe, find recipes, and add, change or remove a meal.
 
-Home Assistant asks the server for the plan each 5 minutes, and at midnight. "Today" is the day in the time zone of Home Assistant.
+Home Assistant asks the server for the plan each 5 minutes, and at midnight. It asks for the shopping lists each 30 seconds. "Today" is the day in the time zone of Home Assistant.
 
 ## Install
 
@@ -111,6 +113,43 @@ To change a recipe itself, use **Open in Mealie**.
 
 The cards read the pictures through Home Assistant, so a tablet on the wall needs no sign-in to Mealie.
 
+## Shopping lists
+
+Each shopping list of the household is a to-do list in Home Assistant, with the name of the list. A new list in Mealie shows here after 30 seconds, and a list that you delete in Mealie goes away.
+
+You can add, change, check and remove items on the page **To-do lists**, with a to-do card, with the actions of `todo`, and by voice when you expose the list to your assistant.
+
+Mealie reads a new item as it does in its own app: "2 cups milk" becomes a quantity, a unit and a food, so the item goes below the right label and adds to the milk that the list has. When Mealie would lose a word, as in "2 dozen eggs", the item stays the text that you gave.
+
+### Link a shopping list to Microsoft To Do
+
+A link keeps a shopping list and a to-do list of another integration the same. The recipes of the week go to the list on your phone, and what you tick off in the store is checked in Mealie.
+
+The other list can be of any integration that lets Home Assistant add, change and remove items. For Microsoft To Do, use the integration [MS365 To Do](https://github.com/RogerSelwyn/MS365-ToDo) and turn on **Enable update services** in its setup.
+
+1. Open **Settings > Devices & services > Mealie (Go)**.
+2. Select **Link a shopping list**.
+3. Choose the shopping list and the other list.
+
+The first look puts the items of each list on the other one too. The same item on the two lists stays one item. After that:
+
+| You do this                              | This happens                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| Add an item on one side                  | The other side gets it                                            |
+| Add an item that the list has already    | Mealie adds the amounts, and the other list has the item one time |
+| Change the text or the amount            | The other side gets the new text                                  |
+| Check an item on one side                | The other side ticks it off, and the other way for an open item   |
+| Remove an item in Mealie                 | The other list loses it, when it is not ticked off                |
+| Remove or move an item in the other list | Mealie checks the item. A link never deletes an item in Mealie    |
+
+- **Time.** A change in Mealie needs up to 30 seconds. Microsoft To Do is read each 30 seconds too. Its integration hides an item that is ticked off, so the link waits for a second look before it checks the item in Mealie. That takes 1 to 2 minutes.
+- **Two changes of the same text.** When the text changes on the two sides at the same time, the one of Mealie stays.
+- **No answer.** When one of the two does not answer, the link waits and changes nothing.
+- **End a link.** Delete it on the page of the integration. The two lists keep their items.
+- **A list that is gone.** A repair tells you, and the link does nothing. The items of the other list stay.
+
+A shopping list can have one link, and so can the other list.
+
 ## Entities
 
 The names below are for a household with the name "Family".
@@ -122,6 +161,7 @@ The names below are for a household with the name "Family".
 | `sensor.mealie_family_meals_today`            | The number of entries for today                |
 | `sensor.mealie_family_dinner_today` and so on | The names of the entries, or `unknown`         |
 | `image.mealie_family_dinner_today` and so on  | The picture of the first recipe with a picture |
+| `todo.mealie_family_groceries` and so on      | The number of open items of the shopping list  |
 
 Breakfast, lunch and dinner are on at the start. The entities of side, snack, drink and dessert are off: enable them on the page of the device.
 
@@ -205,16 +245,18 @@ ruff --config ruff.toml check ../custom_components .
 ruff --config ruff.toml format --check ../custom_components .
 ```
 
-| Path                                         | Contents                                                |
-| -------------------------------------------- | ------------------------------------------------------- |
-| `custom_components/mealie_go/api.py`         | The client of the API                                   |
-| `custom_components/mealie_go/models.py`      | Entries and recipes, and the text of an ingredient line |
-| `custom_components/mealie_go/coordinator.py` | Reads the plan, and the recipes of today                |
-| `custom_components/mealie_go/services.py`    | The actions                                             |
-| `custom_components/mealie_go/frontend/`      | The two cards, in one file without a build step         |
-| `custom_components/mealie_go/http.py`        | Gives the pictures of recipes to the cards              |
-| `home-assistant/tests/`                      | The tests                                               |
+| Path                                         | Contents                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| `custom_components/mealie_go/api.py`         | The client of the API                                                   |
+| `custom_components/mealie_go/models.py`      | Entries, recipes and shopping lists, and the text of an ingredient line |
+| `custom_components/mealie_go/coordinator.py` | Reads the plan, the recipes of today and the shopping lists             |
+| `custom_components/mealie_go/todo.py`        | The shopping lists as to-do lists                                       |
+| `custom_components/mealie_go/link.py`        | The link between a shopping list and another list                       |
+| `custom_components/mealie_go/services.py`    | The actions                                                             |
+| `custom_components/mealie_go/frontend/`      | The two cards, in one file without a build step                         |
+| `custom_components/mealie_go/http.py`        | Gives the pictures of recipes to the cards                              |
+| `home-assistant/tests/`                      | The tests                                                               |
 
-`models.py` writes an ingredient line with the rules of `web/src/lib/recipes/ingredient-text.ts`. Change the two together.
+`models.py` writes an ingredient line with the rules of `web/src/lib/recipes/ingredient-text.ts`, and a shopping item with the rules of `web/src/lib/shopping/items.ts`. Change them together.
 
-The integration uses these operations of the API: `GET /api/v1/health`, `GET /api/v1/me`, `GET /api/v1/households/self`, `GET` and `POST /api/v1/meal-plan/entries`, `GET`, `PUT` and `DELETE /api/v1/meal-plan/entries/{id}`, `POST /api/v1/meal-plan/entries/random`, `GET /api/v1/recipes`, `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}` and `GET /api/v1/recipes/{id}/images/{file}`.
+The integration uses these operations of the API: `GET /api/v1/health`, `GET /api/v1/me`, `GET /api/v1/households/self`, `GET` and `POST /api/v1/meal-plan/entries`, `GET`, `PUT` and `DELETE /api/v1/meal-plan/entries/{id}`, `POST /api/v1/meal-plan/entries/random`, `GET /api/v1/recipes`, `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}`, `GET /api/v1/recipes/{id}/images/{file}`, `GET /api/v1/shopping-lists`, `GET /api/v1/shopping-lists/{id}`, `POST /api/v1/shopping-lists/{id}/items`, `PUT` and `DELETE /api/v1/shopping-lists/{id}/items/{itemId}`, `PUT /api/v1/shopping-lists/{id}/checked` and `POST /api/v1/ingredients/parse`.

@@ -6,18 +6,38 @@ from collections.abc import Mapping
 from datetime import time
 from typing import Any
 
+from homeassistant.components.todo import (
+    DOMAIN as TODO_DOMAIN,
+    TodoListEntityFeature,
+)
 from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
+    ConfigSubentryFlow,
     OptionsFlowWithReload,
+    SubentryFlowResult,
 )
-from homeassistant.const import CONF_API_TOKEN, CONF_URL
+from homeassistant.const import (
+    ATTR_FRIENDLY_NAME,
+    ATTR_SUPPORTED_FEATURES,
+    CONF_API_TOKEN,
+    CONF_URL,
+)
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -34,11 +54,14 @@ from .api import (
 from .const import (
     CONF_EVENT_MINUTES,
     CONF_MEAL_TIMES,
+    CONF_SHOPPING_LIST,
+    CONF_TODO_LIST,
     CONF_VERIFY_SSL,
     DEFAULT_EVENT_MINUTES,
     DOMAIN,
     LOGGER,
     MEALS,
+    SUBENTRY_LINK,
 )
 from .coordinator import MealieGoConfigEntry
 from .schema import vol
@@ -76,6 +99,14 @@ class MealieGoConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> MealieGoOptionsFlow:
         """Return the flow for the times of the meals."""
         return MealieGoOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Return the flow that links a shopping list to another to-do list."""
+        return {SUBENTRY_LINK: LinkFlow}
 
     async def _check(
         self, user_input: dict[str, Any]
@@ -245,3 +276,105 @@ class MealieGoOptionsFlow(OptionsFlowWithReload):
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
         )
+
+
+# A link adds, changes and removes the items of the other list.
+LINK_FEATURES = (
+    TodoListEntityFeature.CREATE_TODO_ITEM
+    | TodoListEntityFeature.UPDATE_TODO_ITEM
+    | TodoListEntityFeature.DELETE_TODO_ITEM
+)
+
+
+class LinkFlow(ConfigSubentryFlow):
+    """Links a shopping list to a to-do list of another integration."""
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for the two lists."""
+        entry: MealieGoConfigEntry = self._get_entry()
+        if entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="entry_not_loaded")
+        linked = {
+            link.data[CONF_SHOPPING_LIST]
+            for link in entry.subentries.values()
+            if link.subentry_type == SUBENTRY_LINK
+        }
+        shopping_lists = entry.runtime_data.shopping.data
+        names = {i: one.name for i, one in shopping_lists.items() if i not in linked}
+        if not names:
+            return self.async_abort(reason="all_linked" if linked else "no_lists")
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            entity_id: str = user_input[CONF_TODO_LIST]
+            if error := self._problem(entity_id):
+                errors[CONF_TODO_LIST] = error
+            else:
+                registered = er.async_get(self.hass).async_get(entity_id)
+                list_id: str = user_input[CONF_SHOPPING_LIST]
+                return self.async_create_entry(
+                    title=f"{names[list_id]} ↔ {self._name(entity_id)}",
+                    data={
+                        CONF_SHOPPING_LIST: list_id,
+                        # The id stays the same when a person renames the entity.
+                        CONF_TODO_LIST: registered.id if registered else entity_id,
+                    },
+                    unique_id=list_id,
+                )
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_SHOPPING_LIST, default=next(iter(names))): (
+                    SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(value=i, label=name)
+                                for i, name in names.items()
+                            ],
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
+                    )
+                ),
+                vol.Required(CONF_TODO_LIST): EntitySelector(
+                    EntitySelectorConfig(
+                        domain=TODO_DOMAIN, exclude_entities=self._own_lists()
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or {}),
+            errors=errors,
+        )
+
+    def _own_lists(self) -> list[str]:
+        return [
+            entity.entity_id
+            for entity in er.async_get(self.hass).entities.values()
+            if entity.platform == DOMAIN and entity.domain == TODO_DOMAIN
+        ]
+
+    def _name(self, entity_id: str) -> str:
+        state = self.hass.states.get(entity_id)
+        return state.attributes.get(ATTR_FRIENDLY_NAME, entity_id) if state else ""
+
+    def _problem(self, entity_id: str) -> str | None:
+        """Return the error for a list that a link cannot use."""
+        if (state := self.hass.states.get(entity_id)) is None:
+            return "list_not_found"
+        if entity_id in self._own_lists():
+            return "list_of_mealie"
+        registry = er.async_get(self.hass)
+        for entry in self.hass.config_entries.async_entries(DOMAIN):
+            for link in entry.subentries.values():
+                if link.subentry_type == SUBENTRY_LINK and entity_id == (
+                    er.async_resolve_entity_id(registry, link.data[CONF_TODO_LIST])
+                ):
+                    return "list_has_link"
+        features = state.attributes.get(ATTR_SUPPORTED_FEATURES, 0)
+        if features & LINK_FEATURES != LINK_FEATURES:
+            return "list_read_only"
+        return None

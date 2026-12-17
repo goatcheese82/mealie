@@ -13,10 +13,23 @@ CONF_MEAL_TIMES = "meal_times"
 CONF_EVENT_MINUTES = "event_minutes"
 DEFAULT_EVENT_MINUTES = 60
 
+# A link between a shopping list and another to-do list is a subentry.
+SUBENTRY_LINK = "link"
+CONF_SHOPPING_LIST = "shopping_list"
+# The id of the entity in the registry, or its entity id when it has none.
+CONF_TODO_LIST = "todo_list"
+
+# A link between a shopping list and another to-do list is a subentry.
+SUBENTRY_LINK = "link"
+CONF_SHOPPING_LIST = "shopping_list"
+# The id of the entity in the registry, or its entity id when it has none.
+CONF_TODO_LIST = "todo_list"
+
 MEALS = ("breakfast", "lunch", "dinner", "side", "snack", "drink", "dessert")
 MAIN_MEALS = ("breakfast", "lunch", "dinner")
 
 UPDATE_INTERVAL = timedelta(minutes=5)
+SHOPPING_INTERVAL = timedelta(seconds=30)
 # The coordinator keeps the entries of these days around today.
 DAYS_BEFORE = 1
 DAYS_AFTER = 14

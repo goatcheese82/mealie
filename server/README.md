@@ -583,11 +583,14 @@ The code is in `internal/integrations`. The sends to the webhooks are River jobs
 
 The repository has a Home Assistant integration in `custom_components/mealie_go`. It is a client of this API, and the server has no code and no setting for it. A person makes an API token on the page **API tokens** of the profile, and gives it to Home Assistant with the address of the server. `home-assistant/README.md` has the guide.
 
-The integration reads the meal plan of the household of the token each 5 minutes, and the recipes of the entries of today. Its card for the meal plan can add, change and remove entries, and it searches the recipes for that. It uses these operations:
+The integration reads the meal plan of the household of the token each 5 minutes, and the recipes of the entries of today. Its card for the meal plan can add, change and remove entries, and it searches the recipes for that. It reads the shopping lists each 30 seconds, and changes their items. It uses these operations:
 
 - `GET /api/v1/health`, `GET /api/v1/me` and `GET /api/v1/households/self`
 - `GET` and `POST /api/v1/meal-plan/entries`, `GET`, `PUT` and `DELETE /api/v1/meal-plan/entries/{id}`, and `POST /api/v1/meal-plan/entries/random`
 - `GET /api/v1/recipes` with `q` and `limit`, `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}` and `GET /api/v1/recipes/{id}/images/{file}`
+- `GET /api/v1/shopping-lists`, `GET /api/v1/shopping-lists/{id}`, `POST …/{id}/items`, `PUT` and `DELETE …/{id}/items/{itemId}`, `PUT …/{id}/checked`, and `POST /api/v1/ingredients/parse`
+
+The integration reads a list again only when `updatedAt` of the list changes, so each change of an item must change it.
 
 A change to the answer of one of them needs the same change in `custom_components/mealie_go/models.py`, and the tests in `home-assistant/tests` must pass.
 

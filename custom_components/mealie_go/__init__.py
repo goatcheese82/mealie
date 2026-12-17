@@ -1,4 +1,4 @@
-"""The Mealie (Go) integration: the meal plan and the recipes of the day."""
+"""The Mealie (Go) integration: the meal plan, the recipes and the shopping lists."""
 
 from __future__ import annotations
 
@@ -14,12 +14,18 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api import MealieAuthError, MealieClient, MealieError
 from .const import CONF_VERIFY_SSL, DOMAIN
-from .coordinator import MealieGoConfigEntry, MealieGoData, MealPlanCoordinator
+from .coordinator import (
+    MealieGoConfigEntry,
+    MealieGoData,
+    MealPlanCoordinator,
+    ShoppingCoordinator,
+)
 from .frontend import async_register_cards
 from .http import RecipeImageView
+from .link import ShoppingLinks, links_store
 from .services import async_setup_services
 
-PLATFORMS = [Platform.CALENDAR, Platform.IMAGE, Platform.SENSOR]
+PLATFORMS = [Platform.CALENDAR, Platform.IMAGE, Platform.SENSOR, Platform.TODO]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -33,7 +39,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MealieGoConfigEntry) -> bool:
-    """Set up the meal plan of one household."""
+    """Set up the meal plan and the shopping lists of one household."""
     client = MealieClient(
         async_get_clientsession(hass),
         entry.data[CONF_URL],
@@ -55,13 +61,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: MealieGoConfigEntry) -> 
         ) from err
 
     coordinator = MealPlanCoordinator(hass, entry, client)
+    shopping = ShoppingCoordinator(hass, entry, client)
+    links = ShoppingLinks(hass, entry, shopping)
     entry.runtime_data = MealieGoData(
         client=client,
         coordinator=coordinator,
+        shopping=shopping,
+        links=links,
         household_name=str(household.get("name") or entry.title),
         version=str(health.get("version") or ""),
     )
     await coordinator.async_config_entry_first_refresh()
+    await shopping.async_config_entry_first_refresh()
 
     @callback
     def _new_day(_now: datetime) -> None:
@@ -72,9 +83,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: MealieGoConfigEntry) -> 
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await links.async_start()
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: MealieGoConfigEntry) -> bool:
-    """Unload the meal plan of one household."""
+    """Unload the meal plan and the shopping lists of one household."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: MealieGoConfigEntry) -> None:
+    """Remove the file with the pairs of the linked lists."""
+    await links_store(hass, entry.entry_id).async_remove()
