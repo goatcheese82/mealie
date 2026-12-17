@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import date, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -14,6 +14,9 @@ from homeassistant.const import CONF_API_TOKEN, CONF_URL
 from homeassistant.core import HomeAssistant
 
 from custom_components.mealie_go.const import CONF_VERIFY_SSL, DOMAIN
+
+if TYPE_CHECKING:
+    from .shopping import ShoppingServer
 
 URL = "http://mealie.test:9000"
 TOKEN = "secret-token"
@@ -168,10 +171,21 @@ def plan() -> list[dict[str, Any]]:
 
 
 @pytest.fixture
+def shopping() -> ShoppingServer:
+    """Return the shopping lists that the mocked server has: none at the start."""
+    from .shopping import ShoppingServer
+
+    return ShoppingServer()
+
+
+@pytest.fixture
 def server(
-    aioclient_mock: AiohttpClientMocker, plan: list[dict[str, Any]]
+    aioclient_mock: AiohttpClientMocker,
+    plan: list[dict[str, Any]],
+    shopping: ShoppingServer,
 ) -> Iterator[AiohttpClientMocker]:
     """Mock the API of the server."""
+    shopping.mock(aioclient_mock)
 
     async def entries(method: str, url: Any, data: Any) -> Any:
         first = date.fromisoformat(url.query["from"])

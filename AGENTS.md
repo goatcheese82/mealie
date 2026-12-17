@@ -66,7 +66,8 @@ Before a pull request, run `make check` in `server/`, and `npm run lint`, `npm r
 
 - `home-assistant/README.md` is the reference. Keep it true after a change.
 - The integration uses only the public API with an API token. When an operation that it uses changes, change `custom_components/mealie_go/models.py` and its tests in the same pull request. `server/README.md` lists the operations in "Home Assistant".
-- `models.py` writes an ingredient line with the rules of `web/src/lib/recipes/ingredient-text.ts`. Change the two together.
+- `models.py` writes an ingredient line with the rules of `web/src/lib/recipes/ingredient-text.ts`, and a shopping item with the rules of `web/src/lib/shopping/items.ts`. Change them together.
+- `link.py` keeps a shopping list and a to-do list of another integration the same. It never deletes an item in Mealie. Test a change there with an error on each side.
 - The cards in `frontend/mealie-go-cards.js` have no build step. Put the text of a recipe in the page as text, never as HTML.
 - The texts that people read are in `translations/en.json`.
 

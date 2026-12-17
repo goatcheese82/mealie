@@ -19,6 +19,9 @@
       "snack": { "default": "mdi:cookie" },
       "drink": { "default": "mdi:cup" },
       "dessert": { "default": "mdi:cupcake" }
+    },
+    "todo": {
+      "shopping_list": { "default": "mdi:cart" }
     }
   },
   "services": {

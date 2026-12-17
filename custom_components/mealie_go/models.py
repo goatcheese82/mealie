@@ -1,10 +1,11 @@
-"""The meal plan and the recipes as the entities use them."""
+"""The meal plan, the recipes and the shopping lists as the entities use them."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import math
+import re
 from typing import Any
 
 from .const import LOGGER, MEALS
@@ -358,3 +359,151 @@ def entry_dict(
         if recipe
         else None,
     }
+
+
+def shopping_item_text(item: dict[str, Any]) -> str:
+    """Write a shopping item as the web app does: "2 cups milk, whole"."""
+    if item.get("food"):
+        return ingredient_text(item)
+    # Without a food, the note is the name: "2 paper towels".
+    amount = ingredient_text(
+        {"quantity": item.get("quantity"), "unit": item.get("unit")}
+    )
+    return " ".join(p for p in (amount, (item.get("note") or "").strip()) if p)
+
+
+# Words without a meaning for a shopping list, and words that are a quantity.
+_SMALL_WORDS = {"a", "an", "of", "the"}
+_NUMBER_WORDS = {
+    *("one", "two", "three", "four", "five", "six"),
+    *("seven", "eight", "nine", "ten", "eleven", "twelve"),
+    *("half", "quarter", "third"),
+}
+
+
+def _is_form_of(a: str, b: str) -> bool:
+    """Return True for the same word, also for a plural: "lb" and "lbs"."""
+    short, long = sorted((a, b), key=len)
+    return long in (short, f"{short}s") or (len(short) > 3 and long.startswith(short))
+
+
+def _has_all_words(line: dict[str, Any], text: str) -> bool:
+    """Return True when the parts of the line have each word of the text.
+
+    The reader of the server can lose a word: it reads "2 dozen eggs" as 2 eggs.
+    """
+    unit = line.get("unit") or {}
+    parts = [line.get(key) or "" for key in ("unitText", "foodText", "note")]
+    parts += [
+        unit.get(key) or ""
+        for key in ("name", "pluralName", "abbreviation", "pluralAbbreviation")
+    ]
+    kept = " ".join(parts).casefold()
+    if not line.get("quantity") and set(re.findall(r"\d+", text)) - set(
+        re.findall(r"\d+", kept)
+    ):
+        return False
+    words = set(re.findall(r"[^\W\d_]+", text.casefold())) - _SMALL_WORDS
+    if line.get("quantity"):
+        words -= _NUMBER_WORDS
+    known = re.findall(r"[^\W\d_]+", kept)
+    return all(any(_is_form_of(word, k) for k in known) for word in words)
+
+
+def shopping_item_body(line: dict[str, Any], text: str) -> dict[str, Any]:
+    """Return the item for a text that the server read into its parts.
+
+    The text stays as it is when the server found nothing in it, and when the
+    parts do not have all of its words. A unit that the group does not have, or
+    a food that it does not have, goes to the note.
+    """
+    unit = line.get("unit") or None
+    food = line.get("food") or None
+    quantity = float(line.get("quantity") or 0)
+    if not (quantity or unit or food) or not _has_all_words(line, text):
+        return {"quantity": 0.0, "note": text.strip()}
+    lead = " ".join(
+        p
+        for p in (
+            "" if unit else line.get("unitText") or "",
+            "" if food else line.get("foodText") or "",
+        )
+        if p
+    )
+    note = ", ".join(p for p in (lead, line.get("note") or "") if p)
+    body: dict[str, Any] = {
+        "quantity": quantity,
+        "note": note if food else note or text.strip(),
+    }
+    if unit:
+        body["unitId"] = unit["id"]
+    if food:
+        body["foodId"] = food["id"]
+    return body
+
+
+@dataclass(frozen=True, slots=True)
+class ShoppingItem:
+    """One item of a shopping list."""
+
+    id: str
+    position: int
+    checked: bool
+    text: str
+    quantity: float
+    unit_id: str | None
+    food_id: str | None
+    note: str
+    # The label that a person gave to the item. None for the label of the food.
+    label_id: str | None
+    updated_at: datetime
+
+    @classmethod
+    def from_api(cls, data: dict[str, Any]) -> ShoppingItem:
+        """Read an item from the JSON of the server."""
+        return cls(
+            id=str(data["id"]),
+            position=int(data.get("position") or 0),
+            checked=bool(data.get("checked")),
+            text=shopping_item_text(data),
+            quantity=float(data.get("quantity") or 0),
+            unit_id=(data.get("unit") or {}).get("id"),
+            food_id=(data.get("food") or {}).get("id"),
+            note=str(data.get("note") or ""),
+            label_id=data.get("ownLabelId"),
+            updated_at=datetime.fromisoformat(data["updatedAt"]),
+        )
+
+    def is_same_as(self, body: dict[str, Any]) -> bool:
+        """Return True when the body is for the same thing and the same amount."""
+        return (
+            self.food_id == body.get("foodId")
+            and self.unit_id == body.get("unitId")
+            and math.isclose(self.quantity, body["quantity"], abs_tol=1e-3)
+            and self.note.strip().casefold() == body["note"].strip().casefold()
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ShoppingList:
+    """A shopping list with its items, in their order."""
+
+    id: str
+    name: str
+    updated_at: datetime
+    items: tuple[ShoppingItem, ...]
+
+    @classmethod
+    def from_api(cls, data: dict[str, Any]) -> ShoppingList:
+        """Read a list from the JSON of the server."""
+        items = [ShoppingItem.from_api(item) for item in data.get("items") or ()]
+        return cls(
+            id=str(data["id"]),
+            name=str(data.get("name") or ""),
+            updated_at=datetime.fromisoformat(data["updatedAt"]),
+            items=tuple(sorted(items, key=lambda i: (i.position, i.id))),
+        )
+
+    def item(self, item_id: str) -> ShoppingItem | None:
+        """Return the item with the id, or None."""
+        return next((i for i in self.items if i.id == item_id), None)

@@ -9,6 +9,19 @@ from .const import DOMAIN
 from .coordinator import MealieGoConfigEntry, MealPlanCoordinator
 
 
+def household_device(entry: MealieGoConfigEntry) -> DeviceInfo:
+    """Return the device that has the entities of the household."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
+        name=f"Mealie {entry.title}",
+        manufacturer="Mealie (Go)",
+        model="Household",
+        sw_version=entry.runtime_data.version or None,
+        entry_type=DeviceEntryType.SERVICE,
+        configuration_url=entry.runtime_data.client.url,
+    )
+
+
 class MealieGoEntity(CoordinatorEntity[MealPlanCoordinator]):
     """An entity of the meal plan of one household."""
 
@@ -20,12 +33,4 @@ class MealieGoEntity(CoordinatorEntity[MealPlanCoordinator]):
         self._entry = entry
         self._base_url: str = entry.runtime_data.client.url
         self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
-            name=f"Mealie {entry.title}",
-            manufacturer="Mealie (Go)",
-            model="Household",
-            sw_version=entry.runtime_data.version or None,
-            entry_type=DeviceEntryType.SERVICE,
-            configuration_url=self._base_url,
-        )
+        self._attr_device_info = household_device(entry)

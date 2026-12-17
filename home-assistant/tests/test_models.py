@@ -12,6 +12,7 @@ from custom_components.mealie_go.models import (
     format_quantity,
     ingredient_text,
     read_entries,
+    shopping_item_body,
 )
 
 CUP = {
@@ -124,3 +125,62 @@ def test_a_day_lists_its_entries_before_the_entries_of_its_week() -> None:
 def test_an_entry_that_cannot_be_read_is_left_out() -> None:
     entries = read_entries([_entry(1, "not a day"), _entry(2, "2026-12-16")])
     assert [e.id for e in entries] == ["2"]
+
+
+GALLON = {"id": "u2", "name": "gallon", "pluralName": "gallons", "abbreviation": ""}
+EGG = {"id": "f3", "name": "egg", "pluralName": "eggs"}
+MILK = {"id": "f4", "name": "milk", "pluralName": ""}
+
+
+@pytest.mark.parametrize(
+    ("text", "line", "body"),
+    [
+        (
+            "12 eggs",
+            {"quantity": 12, "food": EGG, "foodText": "eggs"},
+            {"quantity": 12, "note": "", "foodId": "f3"},
+        ),
+        (
+            "two gallons of milk, whole",
+            {
+                "quantity": 2,
+                "unit": GALLON,
+                "unitText": "gallons",
+                "food": MILK,
+                "foodText": "milk",
+                "note": "whole",
+            },
+            {"quantity": 2, "note": "whole", "unitId": "u2", "foodId": "f4"},
+        ),
+        # The reader of the server leaves out "dozen" and "half".
+        (
+            "2 dozen eggs",
+            {"quantity": 2, "food": EGG, "foodText": "eggs"},
+            {"quantity": 0, "note": "2 dozen eggs"},
+        ),
+        (
+            "half gallon of milk",
+            {
+                "unit": GALLON,
+                "unitText": "gallons",
+                "food": MILK,
+                "foodText": "milk",
+            },
+            {"quantity": 0, "note": "half gallon of milk"},
+        ),
+        # Nothing that the server knows.
+        (
+            "birthday card for mom",
+            {"foodText": "birthday card", "note": "for mom"},
+            {"quantity": 0, "note": "birthday card for mom"},
+        ),
+        (
+            "6 paper towels",
+            {"quantity": 6, "foodText": "paper towels"},
+            {"quantity": 6, "note": "paper towels"},
+        ),
+        ("bread", {}, {"quantity": 0, "note": "bread"}),
+    ],
+)
+def test_shopping_item_body(text: str, line: dict, body: dict) -> None:
+    assert shopping_item_body(line, text) == body

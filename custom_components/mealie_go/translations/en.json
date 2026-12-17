@@ -62,6 +62,38 @@
       }
     }
   },
+  "config_subentries": {
+    "link": {
+      "initiate_flow": {
+        "user": "Link a shopping list"
+      },
+      "entry_type": "Linked shopping list",
+      "step": {
+        "user": {
+          "title": "Link a shopping list",
+          "description": "Home Assistant keeps the two lists the same: what you add, change or tick off in one shows up in the other. The items that each list has now go on the other one too.",
+          "data": {
+            "shopping_list": "Shopping list in Mealie",
+            "todo_list": "The other to-do list"
+          },
+          "data_description": {
+            "todo_list": "For example, a list of Microsoft To Do"
+          }
+        }
+      },
+      "error": {
+        "list_not_found": "Home Assistant does not have that list.",
+        "list_of_mealie": "That is a list of Mealie. Choose a list of another integration.",
+        "list_has_link": "That list has a link already.",
+        "list_read_only": "Home Assistant can only read that list. For Microsoft To Do, reconfigure its integration and turn on Enable update services."
+      },
+      "abort": {
+        "entry_not_loaded": "Mealie is not connected now. Try again when it is.",
+        "no_lists": "Mealie has no shopping list. Make one in Mealie first.",
+        "all_linked": "Each shopping list has a link already."
+      }
+    }
+  },
   "entity": {
     "calendar": {
       "meal_plan": { "name": "Meal plan" },
@@ -117,7 +149,20 @@
     "end_before_start": { "message": "The end date is before the start date." },
     "range_too_long": { "message": "The range can be {days} days at most." },
     "recipe_or_title": { "message": "Give a recipe, a title, or the two." },
-    "meal_not_found": { "message": "The meal plan has no entry with that id." }
+    "meal_not_found": { "message": "The meal plan has no entry with that id." },
+    "item_not_found": {
+      "message": "The shopping list does not have that item any more."
+    }
+  },
+  "issues": {
+    "shopping_list_gone": {
+      "title": "A linked shopping list is gone",
+      "description": "The link {link} does nothing, because Mealie does not have the shopping list any more. Delete the link on the page of the Mealie (Go) integration. To link another shopping list, add a new link there."
+    },
+    "todo_list_gone": {
+      "title": "A linked to-do list is gone",
+      "description": "The link {link} does nothing, because Home Assistant does not have the other to-do list any more. Delete the link on the page of the Mealie (Go) integration, and add a new one for the list that you use now."
+    }
   },
   "services": {
     "get_meal_plan": {
