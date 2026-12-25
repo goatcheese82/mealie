@@ -54,6 +54,16 @@ How the Go and Svelte rewrite of Mealie is built, shipped and run on the homelab
 
 The compose file uses `${VAR:?...}` for the required ones, so the stack refuses to start without them. It passes every other variable through, so a variable set in Dockhand reaches the container. An empty value means the default.
 
+### Microsoft To Do (optional)
+
+A household can keep a shopping list and a list of Microsoft To Do the same. The server needs an app registration of Microsoft for it. `server/README.md` ("Microsoft To Do") has the steps. The redirect URI there is `https://mealie.euphoriatech.xyz/api/v1/microsoft-todo/callback`.
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `MSTODO_CLIENT_ID` | Empty: the link is off | The client id of the app registration |
+| `MSTODO_CLIENT_SECRET` | Empty | The value of its client secret. It goes in Dockhand's env editor only |
+| `MSTODO_TENANT` | `common` | `common` takes personal and work accounts |
+
 ### Sign-in with LDAP, OpenID Connect or a reverse proxy (optional)
 
 All three are off by default, and passwords always work. A person without an account gets one on the first sign-in, in the household of `DEFAULT_GROUP` and `DEFAULT_HOUSEHOLD`. An existing account is found by its username or email, so imported people can use these too. `server/README.md` ("LDAP, OpenID Connect and a reverse proxy") has the details.

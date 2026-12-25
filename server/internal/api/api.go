@@ -20,6 +20,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/ingredient"
 	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/mail"
+	"github.com/goatcheese82/mealie/server/internal/mstodo"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
@@ -78,6 +79,9 @@ type Deps struct {
 	Mail mail.Sender
 	// Avatars keeps the pictures of the users.
 	Avatars *avatar.Service
+	// Todo keeps shopping lists and lists of Microsoft To Do the same. It
+	// is nil when the server only builds the OpenAPI spec.
+	Todo *mstodo.Service
 }
 
 // Config returns the Huma configuration for the Mealie API.
@@ -125,6 +129,7 @@ func Register(a huma.API, d Deps) {
 	h.registerSocial(a)
 	h.registerSharing(a)
 	h.registerIntegrations(a)
+	h.registerMicrosoftTodo(a)
 }
 
 type handlers struct {

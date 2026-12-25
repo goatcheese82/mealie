@@ -1343,6 +1343,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/microsoft-todo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The link of your household with Microsoft To Do
+         * @description A household can connect one Microsoft account and keep a shopping list and a list of Microsoft To Do the same. New items, new texts and checks go from each side to the other. The server speaks with Microsoft for that, so no other program is necessary.
+         *
+         *     The server needs an app registration of Microsoft: the settings MSTODO_CLIENT_ID and MSTODO_CLIENT_SECRET. Without them, enabled is false.
+         *
+         *     Only a person who can manage the household can read and change this.
+         */
+        get: operations["get-microsoft-todo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/microsoft-todo/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take the Microsoft account away
+         * @description The links of the account end. The shopping lists and the lists of Microsoft To Do keep their items. The answer is 404 when your household has no account.
+         */
+        delete: operations["disconnect-microsoft-todo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/microsoft-todo/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The answer of Microsoft to a sign-in
+         * @description Microsoft sends the browser here. The server checks the answer, keeps the account for your household and sends the browser to the page /household/microsoft-todo. When it fails, the page gets ?error= with session (nobody is signed in to Mealie, or the person cannot manage the household), state, denied, refused, unreachable or failed.
+         *
+         *     The app registration of Microsoft must have this address as a redirect URI.
+         */
+        get: operations["microsoft-todo-callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/microsoft-todo/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Connect a Microsoft account
+         * @description Open this address in the browser. It sends the browser to Microsoft, where a person signs in and lets the server read and change the tasks of the account. After that, Microsoft sends the browser to the callback.
+         *
+         *     A household has one account. A sign-in with another account ends the links of the old one.
+         */
+        get: operations["connect-microsoft-todo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/microsoft-todo/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link a shopping list with a list of Microsoft To Do
+         * @description The first look starts at once. It puts the items of each list on the other one too, and the same item on the two lists stays one item. So choose a list of Microsoft To Do that is for shopping, or leave todoListId out for a new one.
+         *
+         *     After that:
+         *
+         *     - A new item on one side goes to the other side. In Mealie, an item that the list has already adds to that item.
+         *     - A new text goes to the other side. When the text changed on the two sides, the text of Mealie stays.
+         *     - A check on one side ticks the task off on the other side, and the other way for an open item.
+         *     - An item that is removed in Mealie goes off the other list when it is not ticked off.
+         *     - A task that is deleted or moved in Microsoft To Do checks the item in Mealie. A link never deletes an item in Mealie.
+         *
+         *     A shopping list can have one link, and so can a list of Microsoft To Do: the answer is 409 for a second one. It is 404 for a shopping list of another household, and 422 for a list that the account does not have.
+         */
+        post: operations["create-microsoft-todo-link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/microsoft-todo/links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End a link
+         * @description The two lists keep their items. The answer is 404 for a link of another household.
+         */
+        delete: operations["delete-microsoft-todo-link"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/microsoft-todo/links/{id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look at a link now
+         * @description The server brings the changes of each list to the other one and waits for the end. The answer is 200 also when the look did not work: read problem and detail.
+         */
+        post: operations["sync-microsoft-todo-link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/microsoft-todo/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The lists of Microsoft To Do of the account
+         * @description The server asks Microsoft for the lists, in the order of Microsoft. The answer is 409 when your household has no account, or Microsoft takes the sign-in no more, and 502 when Microsoft has an error.
+         */
+        get: operations["list-microsoft-todo-lists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/microsoft-todo/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Messages of Microsoft about changed tasks
+         * @description Microsoft calls this address when a task of a linked list changes, and the server then looks at the link. It is not for people. A message must have the secret of its subscription in clientState; one without it does nothing. The answer is 202, or 200 with the validation token as text.
+         */
+        post: operations["microsoft-todo-notifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifiers": {
         parameters: {
             query?: never;
@@ -5491,6 +5689,98 @@ export interface components {
             image?: components["schemas"]["RecipeImageOut"];
             name: string;
             slug: string;
+        };
+        TodoAccountOut: {
+            /** Format: date-time */
+            connectedAt: string;
+            /** @description The name that Microsoft gives for the account, such as its email address */
+            name: string;
+            /**
+             * @description Empty when the account works. sign_in: Microsoft takes the sign-in no more, and a person must connect the account again.
+             * @enum {string}
+             */
+            problem: "" | "sign_in";
+        };
+        TodoLinkBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TodoLinkBody.json
+             */
+            readonly $schema?: string;
+            /** @description The shopping list */
+            listId: string;
+            /** @description The name of the new list. Without it, the name of the shopping list. */
+            newListName?: string;
+            /** @description The list of Microsoft To Do. Leave it out to make a new list there. */
+            todoListId?: string;
+        };
+        TodoLinkOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TodoLinkOut.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description More about a look that failed */
+            detail: string;
+            id: string;
+            /** @description The shopping list */
+            listId: string;
+            listName: string;
+            /**
+             * @description How the last look ended. Empty when it worked. list_gone: the list is no longer in Microsoft To Do, so end the link. failed: Microsoft or the server had an error, and the link tries again.
+             * @enum {string}
+             */
+            problem: "" | "list_gone" | "failed";
+            /** @description True when Microsoft tells the server about each change of this list. If not, the server asks each half minute. */
+            push: boolean;
+            /**
+             * Format: date-time
+             * @description The last look that worked. Absent before the first one.
+             */
+            syncedAt?: string;
+            /** @description The list of Microsoft To Do */
+            todoListId: string;
+            /** @description The name of that list when the link was made */
+            todoListName: string;
+        };
+        TodoListOut: {
+            /** @description True for the list Tasks, which every account has */
+            default: boolean;
+            id: string;
+            /** @description True when the list has a link already */
+            linked: boolean;
+            name: string;
+            /** @description True when other people see the list too */
+            shared: boolean;
+        };
+        TodoListsOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TodoListsOut.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["TodoListOut"][];
+        };
+        TodoStatusOut: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/api/schemas/TodoStatusOut.json
+             */
+            readonly $schema?: string;
+            /** @description The account of your household. Absent when it has none. */
+            account?: components["schemas"]["TodoAccountOut"];
+            /** @description False when the server has no app registration of Microsoft (the settings MSTODO_CLIENT_ID and MSTODO_CLIENT_SECRET). Nothing else works then. */
+            enabled: boolean;
+            /** @description The links, in the order of the names of the shopping lists */
+            items: components["schemas"]["TodoLinkOut"][];
+            /** @description The redirect URI that the app registration of Microsoft must have */
+            redirectUri: string;
         };
         ToolOut: {
             /**
@@ -11651,6 +11941,540 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ErrorModel"];
                 };
+            };
+        };
+    };
+    "get-microsoft-todo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodoStatusOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "disconnect-microsoft-todo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "microsoft-todo-callback": {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                /** @description The error of Microsoft, for example access_denied */
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                mealie_mstodo?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location?: string;
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "connect-microsoft-todo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location?: string;
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-microsoft-todo-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoLinkBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodoLinkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-microsoft-todo-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "sync-microsoft-todo-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodoLinkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-microsoft-todo-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodoListsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "microsoft-todo-notifications": {
+        parameters: {
+            query?: {
+                /** @description Microsoft sends it when the server makes a subscription, and wants it back as text */
+                validationToken?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The validation token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description The server took the messages */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

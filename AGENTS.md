@@ -54,6 +54,8 @@ Before a pull request, run `make check` in `server/`, and `npm run lint`, `npm r
 - Errors are RFC 9457 problem JSON, as Huma makes them.
 - A schema change is a new goose file in `db/migrations`. Do not change a migration that is on `mealie-next`.
 - Requests to addresses that people give go through `internal/safehttp`.
+- `internal/shopping/text.go` writes a shopping item as text, and `internal/mstodo/text.go` reads a text as an item, with the rules of `web/src/lib/shopping/items.ts`. Change them together, and with `models.py` of the Home Assistant integration.
+- `internal/mstodo` keeps a shopping list and a list of Microsoft To Do the same. It never deletes an item in Mealie. Test a change there against `mstodotest.Fake`, with an error on each side.
 
 ## Web rules
 

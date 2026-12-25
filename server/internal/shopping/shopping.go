@@ -9,6 +9,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -164,7 +165,13 @@ type Service struct {
 	pool    *pgxpool.Pool
 	q       *store.Queries
 	recipes *recipes.Service
+	changed atomic.Pointer[func(listID uuid.UUID)]
 }
+
+// OnChange sets the function that hears of each change of the items of a
+// list, after the change is saved. It runs in the request and must not
+// take long.
+func (s *Service) OnChange(fn func(listID uuid.UUID)) { s.changed.Store(&fn) }
 
 // New returns a Service.
 func New(pool *pgxpool.Pool, recipeSvc *recipes.Service) *Service {
@@ -395,6 +402,11 @@ func (s *Service) change(ctx context.Context, a recipes.Actor, listID uuid.UUID,
 		out, err = s.read(ctx, q, a, row)
 		return err
 	})
+	if err == nil {
+		if fn := s.changed.Load(); fn != nil {
+			(*fn)(listID)
+		}
+	}
 	return out, mapErr(err)
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/imports"
 	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/media"
+	"github.com/goatcheese82/mealie/server/internal/mstodo"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
@@ -39,6 +40,7 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		noModel    *ai.ProviderError
 		badAddress *integrations.AddressError
 		blocked    *recipes.BlockedError
+		microsoft  *mstodo.GraphError
 		ready      huma.StatusError
 	)
 	switch {
@@ -87,6 +89,25 @@ func (h *handlers) fail(ctx context.Context, op string, err error) error {
 		return huma.Error422UnprocessableEntity("The server runs only the actions that send. The browser opens a link action.")
 	case errors.Is(err, integrations.ErrTooMany):
 		return huma.Error409Conflict("Your household has the most actions or webhooks it can have. Remove one first.")
+	case errors.Is(err, mstodo.ErrOff):
+		return huma.Error409Conflict("This server is not set up for Microsoft To Do. Its administrator can set MSTODO_CLIENT_ID and MSTODO_CLIENT_SECRET.")
+	case errors.Is(err, mstodo.ErrNotFound):
+		return huma.Error404NotFound("Not found.")
+	case errors.Is(err, mstodo.ErrNoAccount):
+		return huma.Error409Conflict("Your household has no Microsoft account. Connect one first.")
+	case errors.Is(err, mstodo.ErrSignIn):
+		return huma.Error409Conflict("Microsoft does not take the sign-in of the account any more. Connect the account again.")
+	case errors.Is(err, mstodo.ErrLinked):
+		return huma.Error409Conflict("The shopping list or the list of Microsoft To Do has a link already.")
+	case errors.Is(err, mstodo.ErrNoTodoList):
+		return huma.Error422UnprocessableEntity("The Microsoft account does not have that list.")
+	case errors.As(err, &microsoft):
+		// The answer of Microsoft stays in the log.
+		h.Log.WarnContext(ctx, "Microsoft answered with an error", "op", op, "error", err)
+		return huma.Error502BadGateway("Microsoft answered with an error. Try again later.")
+	case errors.Is(err, mstodo.ErrUnreachable):
+		h.Log.WarnContext(ctx, "Microsoft did not answer", "op", op, "error", err)
+		return huma.Error502BadGateway("Microsoft did not answer. Try again later.")
 	case errors.Is(err, sharing.ErrTooMany):
 		return huma.Error409Conflict("This recipe has the most share links it can have. Delete one first.")
 	case errors.Is(err, sharing.ErrBadDays):

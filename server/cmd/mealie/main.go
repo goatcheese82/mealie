@@ -33,6 +33,7 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
+	"github.com/goatcheese82/mealie/server/internal/mstodo"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
@@ -176,6 +177,22 @@ func run() error {
 		return fmt.Errorf("start the webhook workers: %w", err)
 	}
 	go runWebhooks(ctx, integrationSvc, log)
+	// The worker keeps the shopping lists and the lists of Microsoft To Do the same.
+	shoppingSvc := shopping.New(pool, recipeSvc)
+	todoSvc := mstodo.New(mstodo.Config{
+		Pool: pool, Shopping: shoppingSvc, Ingredients: ingredientSvc, HTTP: fetcher.HTTPClient(),
+		ClientID: cfg.MSTodoClientID, ClientSecret: cfg.MSTodoClientSecret, Tenant: cfg.MSTodoTenant,
+		BaseURL: cfg.BaseURL, Log: log,
+	})
+	shoppingSvc.OnChange(todoSvc.ListChanged)
+	todoDone := make(chan struct{})
+	go func() {
+		defer close(todoDone)
+		todoSvc.Run(ctx)
+	}()
+	if todoSvc.Enabled() {
+		log.Info("Microsoft To Do is on", "redirect_uri", todoSvc.RedirectURL(), "push", todoSvc.Push())
+	}
 	deps := api.Deps{
 		DB: pool, Version: version.Version, Auth: authSvc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes:       recipeSvc,
@@ -187,7 +204,8 @@ func run() error {
 		RecipeFiles:  recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
 		AI:           models,
 		Planner:      plannerSvc,
-		Shopping:     shopping.New(pool, recipeSvc),
+		Shopping:     shoppingSvc,
+		Todo:         todoSvc,
 		Cookbooks:    cookbooks.New(pool),
 		Social:       socialSvc,
 		Sharing:      sharingSvc,
@@ -234,6 +252,11 @@ func run() error {
 		}
 		if err := integrationSvc.Stop(stopCtx); err != nil {
 			log.Warn("stop the webhook workers", "error", err)
+		}
+		select {
+		case <-todoDone:
+		case <-stopCtx.Done():
+			log.Warn("a look at a link with Microsoft To Do did not end in time")
 		}
 	}
 	return nil

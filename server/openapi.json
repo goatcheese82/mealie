@@ -6441,6 +6441,229 @@
         ],
         "type": "object"
       },
+      "TodoAccountOut": {
+        "additionalProperties": false,
+        "properties": {
+          "connectedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name that Microsoft gives for the account, such as its email address",
+            "type": "string"
+          },
+          "problem": {
+            "description": "Empty when the account works. sign_in: Microsoft takes the sign-in no more, and a person must connect the account again.",
+            "enum": [
+              "",
+              "sign_in"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "problem",
+          "connectedAt"
+        ],
+        "type": "object"
+      },
+      "TodoLinkBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TodoLinkBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "listId": {
+            "description": "The shopping list",
+            "type": "string"
+          },
+          "newListName": {
+            "description": "The name of the new list. Without it, the name of the shopping list.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "todoListId": {
+            "description": "The list of Microsoft To Do. Leave it out to make a new list there.",
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "listId"
+        ],
+        "type": "object"
+      },
+      "TodoLinkOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TodoLinkOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {
+            "description": "More about a look that failed",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "listId": {
+            "description": "The shopping list",
+            "type": "string"
+          },
+          "listName": {
+            "type": "string"
+          },
+          "problem": {
+            "description": "How the last look ended. Empty when it worked. list_gone: the list is no longer in Microsoft To Do, so end the link. failed: Microsoft or the server had an error, and the link tries again.",
+            "enum": [
+              "",
+              "list_gone",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "push": {
+            "description": "True when Microsoft tells the server about each change of this list. If not, the server asks each half minute.",
+            "type": "boolean"
+          },
+          "syncedAt": {
+            "description": "The last look that worked. Absent before the first one.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "todoListId": {
+            "description": "The list of Microsoft To Do",
+            "type": "string"
+          },
+          "todoListName": {
+            "description": "The name of that list when the link was made",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "listId",
+          "listName",
+          "todoListId",
+          "todoListName",
+          "problem",
+          "detail",
+          "push",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "TodoListOut": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "description": "True for the list Tasks, which every account has",
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "linked": {
+            "description": "True when the list has a link already",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shared": {
+            "description": "True when other people see the list too",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "default",
+          "shared",
+          "linked"
+        ],
+        "type": "object"
+      },
+      "TodoListsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TodoListsOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TodoListOut"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "TodoStatusOut": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/api/schemas/TodoStatusOut.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "account": {
+            "$ref": "#/components/schemas/TodoAccountOut",
+            "description": "The account of your household. Absent when it has none."
+          },
+          "enabled": {
+            "description": "False when the server has no app registration of Microsoft (the settings MSTODO_CLIENT_ID and MSTODO_CLIENT_SECRET). Nothing else works then.",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "The links, in the order of the names of the shopping lists",
+            "items": {
+              "$ref": "#/components/schemas/TodoLinkOut"
+            },
+            "type": "array"
+          },
+          "redirectUri": {
+            "description": "The redirect URI that the app registration of Microsoft must have",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "redirectUri",
+          "items"
+        ],
+        "type": "object"
+      },
       "ToolOut": {
         "additionalProperties": false,
         "properties": {
@@ -15061,6 +15284,718 @@
         "summary": "Change a rule of the meal plan",
         "tags": [
           "Meal plan"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo": {
+      "get": {
+        "description": "A household can connect one Microsoft account and keep a shopping list and a list of Microsoft To Do the same. New items, new texts and checks go from each side to the other. The server speaks with Microsoft for that, so no other program is necessary.\n\nThe server needs an app registration of Microsoft: the settings MSTODO_CLIENT_ID and MSTODO_CLIENT_SECRET. Without them, enabled is false.\n\nOnly a person who can manage the household can read and change this.",
+        "operationId": "get-microsoft-todo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoStatusOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "The link of your household with Microsoft To Do",
+        "tags": [
+          "Microsoft To Do"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo/account": {
+      "delete": {
+        "description": "The links of the account end. The shopping lists and the lists of Microsoft To Do keep their items. The answer is 404 when your household has no account.",
+        "operationId": "disconnect-microsoft-todo",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Take the Microsoft account away",
+        "tags": [
+          "Microsoft To Do"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo/callback": {
+      "get": {
+        "description": "Microsoft sends the browser here. The server checks the answer, keeps the account for your household and sends the browser to the page /household/microsoft-todo. When it fails, the page gets ?error= with session (nobody is signed in to Mealie, or the person cannot manage the household), state, denied, refused, unreachable or failed.\n\nThe app registration of Microsoft must have this address as a redirect URI.",
+        "operationId": "microsoft-todo-callback",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "maxLength": 8192,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The error of Microsoft, for example access_denied",
+            "explode": false,
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "description": "The error of Microsoft, for example access_denied",
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "mealie_mstodo",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "The answer of Microsoft to a sign-in",
+        "tags": [
+          "Microsoft To Do"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo/connect": {
+      "get": {
+        "description": "Open this address in the browser. It sends the browser to Microsoft, where a person signs in and lets the server read and change the tasks of the account. After that, Microsoft sends the browser to the callback.\n\nA household has one account. A sign-in with another account ends the links of the old one.",
+        "operationId": "connect-microsoft-todo",
+        "responses": {
+          "302": {
+            "description": "Found",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Connect a Microsoft account",
+        "tags": [
+          "Microsoft To Do"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo/links": {
+      "post": {
+        "description": "The first look starts at once. It puts the items of each list on the other one too, and the same item on the two lists stays one item. So choose a list of Microsoft To Do that is for shopping, or leave todoListId out for a new one.\n\nAfter that:\n\n- A new item on one side goes to the other side. In Mealie, an item that the list has already adds to that item.\n- A new text goes to the other side. When the text changed on the two sides, the text of Mealie stays.\n- A check on one side ticks the task off on the other side, and the other way for an open item.\n- An item that is removed in Mealie goes off the other list when it is not ticked off.\n- A task that is deleted or moved in Microsoft To Do checks the item in Mealie. A link never deletes an item in Mealie.\n\nA shopping list can have one link, and so can a list of Microsoft To Do: the answer is 409 for a second one. It is 404 for a shopping list of another household, and 422 for a list that the account does not have.",
+        "operationId": "create-microsoft-todo-link",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoLinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoLinkOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Link a shopping list with a list of Microsoft To Do",
+        "tags": [
+          "Microsoft To Do"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo/links/{id}": {
+      "delete": {
+        "description": "The two lists keep their items. The answer is 404 for a link of another household.",
+        "operationId": "delete-microsoft-todo-link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "End a link",
+        "tags": [
+          "Microsoft To Do"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo/links/{id}/sync": {
+      "post": {
+        "description": "The server brings the changes of each list to the other one and waits for the end. The answer is 200 also when the look did not work: read problem and detail.",
+        "operationId": "sync-microsoft-todo-link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoLinkOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "Look at a link now",
+        "tags": [
+          "Microsoft To Do"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo/lists": {
+      "get": {
+        "description": "The server asks Microsoft for the lists, in the order of Microsoft. The answer is 409 when your household has no account, or Microsoft takes the sign-in no more, and 502 when Microsoft has an error.",
+        "operationId": "list-microsoft-todo-lists",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoListsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "summary": "The lists of Microsoft To Do of the account",
+        "tags": [
+          "Microsoft To Do"
+        ]
+      }
+    },
+    "/api/v1/microsoft-todo/notifications": {
+      "post": {
+        "description": "Microsoft calls this address when a task of a linked list changes, and the server then looks at the link. It is not for people. A message must have the secret of its subscription in clientState; one without it does nothing. The answer is 202, or 200 with the validation token as text.",
+        "operationId": "microsoft-todo-notifications",
+        "parameters": [
+          {
+            "description": "Microsoft sends it when the server makes a subscription, and wants it back as text",
+            "explode": false,
+            "in": "query",
+            "name": "validationToken",
+            "schema": {
+              "description": "Microsoft sends it when the server makes a subscription, and wants it back as text",
+              "maxLength": 4096,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The validation token"
+          },
+          "202": {
+            "description": "The server took the messages"
+          }
+        },
+        "summary": "Messages of Microsoft about changed tasks",
+        "tags": [
+          "Microsoft To Do"
         ]
       }
     },

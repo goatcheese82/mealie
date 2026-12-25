@@ -47,6 +47,9 @@ npm run dev
 | `HTTP_ALLOW_HOSTS`                      | empty                                                              | Private hosts that a recipe import can read, and that a webhook, a recipe action or a notifier can send to. See below                                     |
 | `HTTP_DENY_HOSTS`                       | empty                                                              | Hosts that the server must never read or send to                                                                                                          |
 | `NOTIFIER_SERVICES`                     | empty                                                              | Shoutrrr services that notifiers can use, with commas, such as `ntfy,discord`. Empty allows all                                                           |
+| `MSTODO_CLIENT_ID`                      | empty                                                              | The client id of an app registration of Microsoft. Empty turns the link with Microsoft To Do off. See “Microsoft To Do”                                   |
+| `MSTODO_CLIENT_SECRET`                  | empty                                                              | The client secret of that app registration. Dockhand's env editor only                                                                                    |
+| `MSTODO_TENANT`                         | `common`                                                           | The tenant of the sign-in: `common` for personal and work accounts, `consumers` for personal ones only, or the id of a directory                          |
 | `AI_MODEL`                              | empty                                                              | Model that makes a recipe from text. Empty turns the AI imports off. See “Import with an AI model”                                                        |
 | `AI_BASE_URL`                           | `https://api.openai.com/v1`                                        | Address of an API that works as the OpenAI chat completions API does                                                                                      |
 | `AI_API_KEY`                            | empty                                                              | Key for that API. A secret                                                                                                                                |
@@ -593,6 +596,69 @@ The integration reads the meal plan of the household of the token each 5 minutes
 The integration reads a list again only when `updatedAt` of the list changes, so each change of an item must change it.
 
 A change to the answer of one of them needs the same change in `custom_components/mealie_go/models.py`, and the tests in `home-assistant/tests` must pass.
+
+## Microsoft To Do
+
+A link keeps a shopping list and a list of Microsoft To Do the same, in both directions. The server talks to Microsoft Graph itself, so the link needs no Home Assistant and no other program. It is off until the server has an app registration of Microsoft.
+
+| Operation                                     | What it does                                                                                 |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /api/v1/microsoft-todo`                  | If the link is on, the redirect URI, the account of your household and its links             |
+| `GET /api/v1/microsoft-todo/connect`          | Sends the browser to the sign-in of Microsoft. For a browser, not for a program              |
+| `GET /api/v1/microsoft-todo/callback`         | Microsoft sends the browser back here. The server keeps the account and opens the page again |
+| `DELETE /api/v1/microsoft-todo/account`       | Takes the account away and ends all links. The lists keep their items                        |
+| `GET /api/v1/microsoft-todo/lists`            | The lists of Microsoft To Do of the account                                                  |
+| `POST /api/v1/microsoft-todo/links`           | Links a shopping list to a list of Microsoft To Do, or to a new list there                   |
+| `DELETE /api/v1/microsoft-todo/links/{id}`    | Ends a link. The two lists keep their items                                                  |
+| `POST /api/v1/microsoft-todo/links/{id}/sync` | Looks at the two lists now, and answers with the link after the look                         |
+| `POST /api/v1/microsoft-todo/notifications`   | Microsoft calls it when a task changes. It needs no sign-in, and it is not for people        |
+
+**Set it up.** The person who runs the server does this one time:
+
+1. Open the [Microsoft Entra admin center](https://entra.microsoft.com), then **App registrations > New registration**. A personal Microsoft account has no directory of its own for this: it gets one with a free Azure account.
+2. For the account types, choose the accounts of any directory **and** personal Microsoft accounts. Do not choose “Personal Microsoft accounts only”.
+3. Add the redirect URI of the platform **Web**: `BASE_URL/api/v1/microsoft-todo/callback`. The page **Household > Microsoft To Do** shows it. Microsoft takes only an `https` address, or `http://localhost`.
+4. On **API permissions**, add the delegated permission `Tasks.ReadWrite` of Microsoft Graph. The server also asks for `offline_access`, so that it can work when nobody is signed in.
+5. On **Certificates & secrets**, make a client secret. Put the client id in `MSTODO_CLIENT_ID` and the value of the secret in `MSTODO_CLIENT_SECRET`, in Dockhand's env editor, and start the container again. A secret of Microsoft ends after 2 years at most. After that, each sign-in fails until the server has a new one.
+
+Then a person who can manage a household opens **Household > Microsoft To Do**, connects a Microsoft account, and links a shopping list to a list there. A household has one account, and all its links use it.
+
+**What a link does.** The first look puts the items of each list on the other one too. The same item on the two lists stays one item. After that:
+
+| You do this                           | This happens                                                       |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| Add an item on one side               | The other side gets it                                             |
+| Add a task that the shopping list has | Mealie adds the amounts, and Microsoft To Do has the item one time |
+| Change the text or the amount         | The other side gets the new text                                   |
+| Check an item on one side             | The other side ticks it off, and the other way for an open item    |
+| Remove an item in Mealie              | Microsoft To Do loses the task, when it is not ticked off          |
+| Delete a task in Microsoft To Do      | Mealie checks the item. A link never deletes an item in Mealie     |
+
+- The text of a task is the item as the app shows it, such as "2 cups milk". The server reads a new task as the app reads a new item (`POST /api/v1/ingredients/parse`), so "2 cups milk" becomes a quantity, a unit and a food. When that would lose a word, the item stays the text of the task. `internal/shopping/text.go` and `internal/mstodo/text.go` have these rules. They are the rules of `web/src/lib/shopping/items.ts` and of `custom_components/mealie_go/models.py`, so change them together.
+- A task that the server makes has a link to the shopping list in Mealie.
+- When the text changes on the two sides between two looks, the text of Mealie stays.
+- A title in Microsoft To Do has 255 characters at most. The server cuts a longer item there, and does not take the short text back as a change.
+
+**When the server looks.**
+
+- After a change of the shopping list, within about 2 seconds.
+- When Microsoft says that a task changed. For that, the server makes a subscription for each linked list and gives it more time before it ends. Microsoft must reach the server, so `BASE_URL` must be a public `https` address. Each message has a secret of the link, and a message without it does nothing.
+- Without a subscription, each 30 seconds. With one, each 10 minutes too, for a message that did not come. The link shows which of the two it has in `push`.
+- `POST …/links/{id}/sync` looks now.
+
+**Problems.**
+
+- `sign_in` on the account: Microsoft takes the sign-in no more, for example after a new password. The links wait until a person connects the same account again. A sign-in with another account ends the links, because they are of the lists of the old account.
+- `list_gone` on a link: the list is no longer in Microsoft To Do. The link does nothing more, so end it.
+- `failed` on a link: Microsoft or the server had an error. `detail` says more. The link tries again, and the next look sees the same changes.
+- An error with one item does not stop the others. After three errors in one look, the look ends and the next one goes on.
+
+**Rules.**
+
+- Only a person who can manage the household can read and change the account and the links. Another household never sees them.
+- The server keeps the refresh token of the account in the database, and the API never gives it back. A backup of the database has it too. `DELETE …/account` removes it, and ends the subscriptions at Microsoft.
+- A shopping list has one link, and a list of Microsoft To Do has one link. A shopping list that is deleted takes its link with it.
+- A list needs one link only. The Home Assistant integration can also link a shopping list to Microsoft To Do (`home-assistant/README.md`). With both links on the same two lists, each change is written two times, so end one of them.
 
 ## Notifiers
 
