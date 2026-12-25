@@ -46,6 +46,11 @@ services:
       # Logs and notifiers.
       LOG_LEVEL: "${LOG_LEVEL:-}"
       NOTIFIER_SERVICES: "${NOTIFIER_SERVICES:-}"
+      # The link of shopping lists with Microsoft To Do. Off without a client id.
+      # MSTODO_CLIENT_SECRET is a secret. Set it only in Dockhand's env editor.
+      MSTODO_CLIENT_ID: "${MSTODO_CLIENT_ID:-}"
+      MSTODO_CLIENT_SECRET: "${MSTODO_CLIENT_SECRET:-}"
+      MSTODO_TENANT: "${MSTODO_TENANT:-}"
       # Sign-in with LDAP, OpenID Connect or a reverse proxy. All are off by default.
       # Secrets among them: LDAP_QUERY_PASSWORD, OIDC_CLIENT_SECRET and
       # REVERSE_PROXY_AUTH_SECRET. Set them only in Dockhand's env editor.

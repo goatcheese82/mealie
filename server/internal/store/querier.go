@@ -86,6 +86,8 @@ type Querier interface {
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateShoppingList(ctx context.Context, arg CreateShoppingListParams) (ShoppingList, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
+	// The shopping list must be of the household. No row: it is not.
+	CreateTodoLink(ctx context.Context, arg CreateTodoLinkParams) (TodoLink, error)
 	CreateTool(ctx context.Context, arg CreateToolParams) (Tool, error)
 	CreateUnit(ctx context.Context, arg CreateUnitParams) (Unit, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
@@ -129,6 +131,10 @@ type Querier interface {
 	DeleteShoppingListItems(ctx context.Context, arg DeleteShoppingListItemsParams) error
 	DeleteShoppingListLabels(ctx context.Context, listID uuid.UUID) error
 	DeleteTag(ctx context.Context, arg DeleteTagParams) (int64, error)
+	// The links of the account go with it.
+	DeleteTodoAccount(ctx context.Context, householdID uuid.UUID) (TodoAccount, error)
+	DeleteTodoLink(ctx context.Context, arg DeleteTodoLinkParams) (TodoLink, error)
+	DeleteTodoPairs(ctx context.Context, linkID uuid.UUID) error
 	DeleteTool(ctx context.Context, arg DeleteToolParams) (int64, error)
 	DeleteUnit(ctx context.Context, arg DeleteUnitParams) (int64, error)
 	DeleteUserImage(ctx context.Context, userID uuid.UUID) (int64, error)
@@ -171,6 +177,13 @@ type Querier interface {
 	GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error)
 	GetShoppingList(ctx context.Context, arg GetShoppingListParams) (ShoppingList, error)
 	GetTag(ctx context.Context, arg GetTagParams) (Tag, error)
+	GetTodoAccount(ctx context.Context, householdID uuid.UUID) (TodoAccount, error)
+	GetTodoLink(ctx context.Context, arg GetTodoLinkParams) (GetTodoLinkRow, error)
+	// The link that a message of Microsoft is for.
+	GetTodoLinkBySubscription(ctx context.Context, subscriptionID string) (GetTodoLinkBySubscriptionRow, error)
+	// A link for the worker, with the account and the state of its shopping list.
+	GetTodoLinkForSync(ctx context.Context, id uuid.UUID) (GetTodoLinkForSyncRow, error)
+	GetTodoLinkIDByList(ctx context.Context, listID uuid.UUID) (uuid.UUID, error)
 	GetTool(ctx context.Context, arg GetToolParams) (GetToolRow, error)
 	GetUnit(ctx context.Context, arg GetUnitParams) (Unit, error)
 	GetUser(ctx context.Context, id uuid.UUID) (User, error)
@@ -239,6 +252,9 @@ type Querier interface {
 	InsertRecipeTools(ctx context.Context, arg InsertRecipeToolsParams) error
 	InsertShoppingListItemRecipes(ctx context.Context, arg InsertShoppingListItemRecipesParams) error
 	InsertShoppingListLabels(ctx context.Context, arg InsertShoppingListLabelsParams) (int64, error)
+	// rows is a JSON array of objects with task_id, item_id, item_text,
+	// task_text and done.
+	InsertTodoPairs(ctx context.Context, arg InsertTodoPairsParams) error
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]ListAPITokensRow, error)
 	ListAllRecipeIDs(ctx context.Context) ([]uuid.UUID, error)
 	// Keyset page ordered by search rank, then name. Pass after_rank -1 for the first page.
@@ -338,6 +354,10 @@ type Querier interface {
 	// one 'created' entry for each recipe, with the id of the recipe. The
 	// person of a 'created' entry is the owner of the recipe.
 	ListTimeline(ctx context.Context, arg ListTimelineParams) ([]ListTimelineRow, error)
+	ListTodoLinks(ctx context.Context, householdID uuid.UUID) ([]ListTodoLinksRow, error)
+	// All links, for the worker that looks at them from time to time.
+	ListTodoLinksForSync(ctx context.Context) ([]ListTodoLinksForSyncRow, error)
+	ListTodoPairs(ctx context.Context, linkID uuid.UUID) ([]TodoPair, error)
 	ListTools(ctx context.Context, arg ListToolsParams) ([]ListToolsRow, error)
 	// The units of a group that convert to other units.
 	ListUnitMeasures(ctx context.Context, groupID uuid.UUID) ([]ListUnitMeasuresRow, error)
@@ -370,6 +390,8 @@ type Querier interface {
 	// One change at a time for a list, so two requests cannot merge into the
 	// same item or give the same position.
 	LockShoppingList(ctx context.Context, arg LockShoppingListParams) (ShoppingList, error)
+	// One change at a time for the account and the links of a household.
+	LockTodoAccounts(ctx context.Context, householdID uuid.UUID) error
 	MarkPlannedMealsLogged(ctx context.Context, ids []uuid.UUID) error
 	MergeFoodIngredients(ctx context.Context, arg MergeFoodIngredientsParams) error
 	MergeFoodOnHand(ctx context.Context, arg MergeFoodOnHandParams) error
@@ -421,6 +443,13 @@ type Querier interface {
 	SetRecipeRating(ctx context.Context, arg SetRecipeRatingParams) error
 	// Changes the settings that are not null, and marks the recipe as changed.
 	SetRecipeSettings(ctx context.Context, arg SetRecipeSettingsParams) (Recipe, error)
+	SetTodoAccountProblem(ctx context.Context, arg SetTodoAccountProblemParams) error
+	// Microsoft gives a new refresh token with an access token.
+	SetTodoAccountToken(ctx context.Context, arg SetTodoAccountTokenParams) error
+	// Writes down how a look ended. delta_link and list_seen_at stay as they
+	// are when the look had a problem, so the next look sees the same changes.
+	SetTodoLinkResult(ctx context.Context, arg SetTodoLinkResultParams) error
+	SetTodoLinkSubscription(ctx context.Context, arg SetTodoLinkSubscriptionParams) error
 	SetToolOnHand(ctx context.Context, arg SetToolOnHandParams) error
 	SetUnitAliases(ctx context.Context, arg SetUnitAliasesParams) error
 	SetUserAdmin(ctx context.Context, arg SetUserAdminParams) (User, error)
@@ -460,6 +489,10 @@ type Querier interface {
 	// Writes new items and items that changed. The rows are JSON because
 	// sqlc does not accept unnest() with more than one array.
 	UpsertShoppingListItems(ctx context.Context, arg UpsertShoppingListItemsParams) error
+	// Connects an account to a household. A household that has one already
+	// keeps its links only when it is the same account of Microsoft: the
+	// caller deletes the old one first when it is another.
+	UpsertTodoAccount(ctx context.Context, arg UpsertTodoAccountParams) (TodoAccount, error)
 	// Takes one use from a live invite. No row means the invite is used up, expired or unknown.
 	UseInvite(ctx context.Context, tokenHash []byte) (UseInviteRow, error)
 	UsePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)

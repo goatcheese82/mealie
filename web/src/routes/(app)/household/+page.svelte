@@ -198,6 +198,15 @@
 				</a>
 				<p class="text-muted-foreground">{m.household_notifiers_hint()}</p>
 			</li>
+			<li>
+				<a
+					href={resolve('/(app)/household/microsoft-todo')}
+					class="font-medium text-link underline-offset-4 hover:underline"
+				>
+					{m.household_mstodo_link()}
+				</a>
+				<p class="text-muted-foreground">{m.household_mstodo_hint()}</p>
+			</li>
 		{/if}
 	</ul>
 </Card>

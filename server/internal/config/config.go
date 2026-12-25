@@ -89,6 +89,17 @@ type Config struct {
 	// uses for video sites that want a login.
 	YTDLPCookiesFile string `env:"YTDLP_COOKIES_FILE"`
 
+	// Microsoft To Do. MSTodoClientID and MSTodoClientSecret are of an app
+	// registration in Microsoft Entra, which lets a household keep a
+	// shopping list and a list of Microsoft To Do the same. The feature is
+	// off when MSTodoClientID is empty.
+	MSTodoClientID     string `env:"MSTODO_CLIENT_ID"`
+	MSTodoClientSecret string `env:"MSTODO_CLIENT_SECRET"`
+	// MSTodoTenant says which accounts can sign in: common for all
+	// accounts, consumers for personal accounts only, or the id of the
+	// directory of an organization.
+	MSTodoTenant string `env:"MSTODO_TENANT" envDefault:"common"`
+
 	// DefaultGroup and DefaultHousehold name the household that people
 	// join when LDAP, OpenID Connect or a reverse proxy makes their account.
 	// Empty means the oldest group and its oldest household.
@@ -167,6 +178,13 @@ func Load() (Config, error) {
 	}
 	if err := cfg.checkSignIn(); err != nil {
 		return Config{}, err
+	}
+	cfg.MSTodoClientID, cfg.MSTodoTenant = strings.TrimSpace(cfg.MSTodoClientID), strings.TrimSpace(cfg.MSTodoTenant)
+	if cfg.MSTodoClientID != "" && strings.TrimSpace(cfg.MSTodoClientSecret) == "" {
+		return Config{}, fmt.Errorf("MSTODO_CLIENT_ID needs MSTODO_CLIENT_SECRET, the client secret of the app registration")
+	}
+	if strings.ContainsAny(cfg.MSTodoTenant, "/?# ") {
+		return Config{}, fmt.Errorf("MSTODO_TENANT must be common, consumers, organizations or the id of a directory, got %q", cfg.MSTodoTenant)
 	}
 	return cfg, nil
 }

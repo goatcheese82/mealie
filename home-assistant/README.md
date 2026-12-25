@@ -125,6 +125,8 @@ Mealie reads a new item as it does in its own app: "2 cups milk" becomes a quant
 
 A link keeps a shopping list and a to-do list of another integration the same. The recipes of the week go to the list on your phone, and what you tick off in the store is checked in Mealie.
 
+Mealie can also link a shopping list to Microsoft To Do by itself, on its page **Household > Microsoft To Do**. That link needs no Home Assistant, and it does not wait for the next look of Home Assistant. Use one of the two for a list: with both, each change is written two times.
+
 The other list can be of any integration that lets Home Assistant add, change and remove items. For Microsoft To Do, use the integration [MS365 To Do](https://github.com/RogerSelwyn/MS365-ToDo) and turn on **Enable update services** in its setup.
 
 1. Open **Settings > Devices & services > Mealie (Go)**.
@@ -257,6 +259,6 @@ ruff --config ruff.toml format --check ../custom_components .
 | `custom_components/mealie_go/http.py`        | Gives the pictures of recipes to the cards                              |
 | `home-assistant/tests/`                      | The tests                                                               |
 
-`models.py` writes an ingredient line with the rules of `web/src/lib/recipes/ingredient-text.ts`, and a shopping item with the rules of `web/src/lib/shopping/items.ts`. Change them together.
+`models.py` writes an ingredient line with the rules of `web/src/lib/recipes/ingredient-text.ts`, and a shopping item with the rules of `web/src/lib/shopping/items.ts`. The server has the rules of the shopping item too, in `server/internal/shopping/text.go` and `server/internal/mstodo/text.go`. Change them together.
 
 The integration uses these operations of the API: `GET /api/v1/health`, `GET /api/v1/me`, `GET /api/v1/households/self`, `GET` and `POST /api/v1/meal-plan/entries`, `GET`, `PUT` and `DELETE /api/v1/meal-plan/entries/{id}`, `POST /api/v1/meal-plan/entries/random`, `GET /api/v1/recipes`, `GET /api/v1/recipes/{id}`, `GET /api/v1/recipes/slug/{slug}`, `GET /api/v1/recipes/{id}/images/{file}`, `GET /api/v1/shopping-lists`, `GET /api/v1/shopping-lists/{id}`, `POST /api/v1/shopping-lists/{id}/items`, `PUT` and `DELETE /api/v1/shopping-lists/{id}/items/{itemId}`, `PUT /api/v1/shopping-lists/{id}/checked` and `POST /api/v1/ingredients/parse`.

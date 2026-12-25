@@ -34,6 +34,8 @@ import (
 	"github.com/goatcheese82/mealie/server/internal/integrations"
 	"github.com/goatcheese82/mealie/server/internal/mail"
 	"github.com/goatcheese82/mealie/server/internal/media"
+	"github.com/goatcheese82/mealie/server/internal/mstodo"
+	"github.com/goatcheese82/mealie/server/internal/mstodo/mstodotest"
 	"github.com/goatcheese82/mealie/server/internal/planner"
 	"github.com/goatcheese82/mealie/server/internal/recipes"
 	"github.com/goatcheese82/mealie/server/internal/recipezip"
@@ -166,6 +168,8 @@ type env struct {
 	dataDir string
 	// integrations sends to the webhooks. The tests tell it the time.
 	integrations *integrations.Service
+	// todo keeps the links with Microsoft To Do.
+	todo *mstodo.Service
 }
 
 func newEnv(t *testing.T, allowSignup bool) *env {
@@ -189,6 +193,12 @@ type envConfig struct {
 	ldap auth.Directory
 	// signIn adds OpenID Connect or the proxy, with the address of the server.
 	signIn func(base string, svc *auth.Service, deps *api.Deps)
+	// microsoft is the stand-in for Microsoft. With it, the server has the
+	// link with Microsoft To Do. todoPush lets the stand-in tell the server
+	// about a changed task, and todoWorker runs the worker of the links.
+	microsoft  *mstodotest.Fake
+	todoPush   bool
+	todoWorker bool
 }
 
 func newEnvConfig(t *testing.T, ec envConfig) *env {
@@ -246,6 +256,7 @@ func newEnvConfig(t *testing.T, ec envConfig) *env {
 		defer cancel()
 		_ = integrationSvc.Stop(ctx)
 	})
+	shoppingSvc := shopping.New(pool, recipeSvc)
 	deps := api.Deps{
 		DB: pool, Version: "test", Auth: svc, Store: store.New(pool), Catalog: catalogSvc,
 		Recipes: recipeSvc, Scrape: scrapeSvc, Imports: importSvc,
@@ -254,7 +265,7 @@ func newEnvConfig(t *testing.T, ec envConfig) *env {
 		RecipeFiles:  recipezip.NewService(recipeSvc, catalogSvc, ingredientSvc, log),
 		AI:           models,
 		Planner:      plannerSvc,
-		Shopping:     shopping.New(pool, recipeSvc),
+		Shopping:     shoppingSvc,
 		Cookbooks:    cookbooks.New(pool),
 		Social:       socialSvc,
 		Sharing:      sharing.New(pool, recipeSvc),
@@ -271,10 +282,39 @@ func newEnvConfig(t *testing.T, ec envConfig) *env {
 	if ec.signIn != nil {
 		ec.signIn("http://"+srv.Listener.Addr().String(), svc, &deps)
 	}
+	todoCfg := mstodo.Config{Pool: pool, Shopping: shoppingSvc, Ingredients: ingredientSvc, BaseURL: testBaseURL, Log: log}
+	if ms := ec.microsoft; ms != nil {
+		todoCfg.ClientID, todoCfg.ClientSecret = "client", "secret"
+		todoCfg.AuthURL, todoCfg.GraphURL = ms.URL, ms.GraphURL()
+		// The public address of the test server is not a real one, so
+		// the stand-in sends its messages to the address of the machine.
+		todoCfg.NotifyURL = "http://" + srv.Listener.Addr().String() + mstodo.NotifyPath
+		if !ec.todoPush {
+			ms.Lock(func() { ms.NoSubscriptions = true })
+		}
+	} else {
+		// A server without an app registration does not ask Microsoft.
+		todoCfg.BaseURL = "http://mealie.test"
+	}
+	todoSvc := mstodo.New(todoCfg)
+	shoppingSvc.OnChange(todoSvc.ListChanged)
+	deps.Todo = todoSvc
+	if ec.todoWorker {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			todoSvc.Run(ctx)
+		}()
+		t.Cleanup(func() {
+			cancel()
+			<-done
+		})
+	}
 	srv.Config.Handler = New(log, deps, ui)
 	srv.Start()
 	t.Cleanup(srv.Close)
-	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir, integrations: integrationSvc}
+	return &env{url: srv.URL, pool: pool, auth: svc, box: box, dataDir: dataDir, integrations: integrationSvc, todo: todoSvc}
 }
 
 // setup creates the first admin and returns a signed-in client.

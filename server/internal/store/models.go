@@ -439,6 +439,49 @@ type Tag struct {
 	UpdatedAt time.Time
 }
 
+type TodoAccount struct {
+	ID           uuid.UUID
+	GroupID      uuid.UUID
+	HouseholdID  uuid.UUID
+	UserID       *uuid.UUID
+	AccountName  string
+	Subject      string
+	RefreshToken string
+	Problem      string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type TodoLink struct {
+	ID                    uuid.UUID
+	GroupID               uuid.UUID
+	HouseholdID           uuid.UUID
+	AccountID             uuid.UUID
+	ListID                uuid.UUID
+	TodoListID            string
+	TodoListName          string
+	DeltaLink             string
+	SubscriptionID        string
+	SubscriptionSecret    string
+	SubscriptionExpiresAt *time.Time
+	SubscriptionTriedAt   *time.Time
+	ListSeenAt            *time.Time
+	CheckedAt             *time.Time
+	SyncedAt              *time.Time
+	Problem               string
+	Detail                string
+	CreatedAt             time.Time
+}
+
+type TodoPair struct {
+	LinkID   uuid.UUID
+	TaskID   string
+	ItemID   *uuid.UUID
+	ItemText string
+	TaskText string
+	Done     bool
+}
+
 type Tool struct {
 	ID        uuid.UUID
 	GroupID   uuid.UUID
